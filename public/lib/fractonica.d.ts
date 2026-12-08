@@ -88,6 +88,10 @@ export type Quantity = (typeof Quantity)[keyof typeof Quantity];
 export declare const PathOp: { readonly MOVE: 0; readonly LINE: 1; readonly CUBIC: 2; readonly DOT: 3 };
 export type PathOp = (typeof PathOp)[keyof typeof PathOp];
 
+/** frc_bounce_t: how a raw amplitude came back onto the wave (SPEC 17.2). */
+export declare const Bounce: { readonly NONE: 0; readonly CREST: 1; readonly TROUGH: 2; readonly TOUCH: 3 };
+export type Bounce = (typeof Bounce)[keyof typeof Bounce];
+
 /** frc_civil_form_t: the Earth wordings of formatCivilText. */
 export declare const CivilForm: {
   readonly DATE_TIME: 0;
@@ -184,6 +188,73 @@ export interface Glyph {
   readonly strokes: number;
   /** Balanced ternary, `strokes` of them, trits[0] least significant (drawn at the top). */
   readonly trits: readonly number[];
+}
+
+/** frc_wave_t: a wave digit (SPEC 17.1). As an argument, sigma may also be 0 at ±M. */
+export interface Wave {
+  /** amplitude, -M .. +M */
+  readonly x: number;
+  /** +1 rising (no dot), -1 falling (the dot); +1 at -M and +M */
+  readonly sigma: number;
+}
+
+/** frc_wave_sum_t: W1 ⊕ W2 or W1 ⊖ W2 with its working (SPEC 17.3). */
+export interface WaveSum {
+  readonly out: Wave;
+  /** W2, or ⊖W2 for a difference */
+  readonly addend: Wave;
+  /** y = s (s1 x1 + s2 x2), -2M .. 2M, before R */
+  readonly raw: number;
+  /** s = s1 s2 */
+  readonly rawSigma: number;
+  /** 1 both rising, 2 one of each, 3 both falling */
+  readonly rule: 1 | 2 | 3;
+  readonly bounce: Bounce;
+}
+
+/** frc_wave_interference_t: W1 ⊞ W2 with its working (SPEC 17.4). */
+export interface WaveInterference {
+  /** in one digit: R(sum, sigma) */
+  readonly out: Wave;
+  /** with the carry kept: (sum - carry (2M + 1), sigma) */
+  readonly low: Wave;
+  /** S = x1 + x2 */
+  readonly sum: number;
+  /** v = sigma (M - |x|) of W1 and of W2 */
+  readonly velocities: readonly [number, number];
+  /** V = v1 + v2 */
+  readonly net: number;
+  /** the sign of V; W1's sigma when V = 0 */
+  readonly sigma: number;
+  /** +1 past +M, -1 past -M, else 0 */
+  readonly carry: -1 | 0 | 1;
+  readonly bounce: Bounce;
+}
+
+/** frc_wave_scale_t: W1 ⊗ W2 with its working (SPEC 17.5). */
+export interface WaveScale {
+  /** the digit at `phase` */
+  readonly out: Wave;
+  /** factor × times, exact */
+  readonly product: bigint;
+  /** product mod 4M */
+  readonly phase: number;
+  /** the phase of W1, 0 .. 4M-1 */
+  readonly factor: number;
+  /** the signed phase of W2, -2M < times <= 2M */
+  readonly times: number;
+}
+
+/** frc_wave_pair_t: the beat and the carrier, and what comes back from them (SPEC 17.6). */
+export interface WavePair {
+  /** W1 ⊖ W2 */
+  readonly beat: Wave;
+  /** W1 ⊕ W2 */
+  readonly carrier: Wave;
+  /** W1 is one of these: the digit at half the phase of beat ⊕ carrier, then the one half a wave on */
+  readonly firsts: readonly [Wave, Wave];
+  /** W2 is one of these, from carrier ⊖ beat */
+  readonly seconds: readonly [Wave, Wave];
 }
 
 /** frc_odometer_t: k glyphs side by side, coarsest first. */
@@ -576,6 +647,32 @@ export declare class Fractonica {
   glyphSvgPath(glyph: Glyph, placement?: GlyphPlacement): { readonly stroke: string; readonly fill: string; readonly lineWidth: number };
   /** The same as Path2D objects (browser only). */
   glyphPath2D(glyph: Glyph, placement?: GlyphPlacement): { readonly stroke: Path2D; readonly fill: Path2D | null; readonly lineWidth: number };
+
+  /* wave digits (SPEC 17): `extreme` is M (glyphExtreme, or 12 for the balanced base-5 glyph) */
+  /** frc_wave_phase: 0 .. 4M-1 */
+  wavePhase(extreme: number, w: Wave): number;
+  /** frc_wave_at_phase: any whole phase, taken mod 4M */
+  waveAtPhase(extreme: number, phase: bigint | number): Wave;
+  /** frc_wave_signed_phase: -2M < result <= 2M */
+  waveSignedPhase(extreme: number, phase: bigint | number): number;
+  /** frc_wave_reflect: R(raw, sigma) for raw in -2M .. 2M */
+  waveReflect(extreme: number, raw: number, sigma: number): { readonly out: Wave; readonly bounce: Bounce };
+  /** frc_wave_negate: ⊖W */
+  waveNegate(extreme: number, w: Wave): Wave;
+  /** frc_wave_add: W1 ⊕ W2 */
+  waveAdd(extreme: number, a: Wave, b: Wave): WaveSum;
+  /** frc_wave_subtract: W1 ⊖ W2 */
+  waveSubtract(extreme: number, a: Wave, b: Wave): WaveSum;
+  /** frc_wave_interfere: W1 ⊞ W2 */
+  waveInterfere(extreme: number, a: Wave, b: Wave): WaveInterference;
+  /** frc_wave_scale: W1 ⊗ W2 */
+  waveScale(extreme: number, a: Wave, b: Wave): WaveScale;
+  /** frc_wave_pair: beat and carrier */
+  wavePair(extreme: number, a: Wave, b: Wave): WavePair;
+  /** frc_format_wave: "9", "9̇", "−9̇" */
+  formatWave(extreme: number, w: Wave): string;
+  /** frc_parse_wave; throws FRC_ERR_PARSE (also for "") or FRC_ERR_RANGE */
+  parseWave(extreme: number, text: string): { readonly wave: Wave; readonly dotDropped: boolean };
 
   /* Pentads and notation */
   /** frc_format_pentad */

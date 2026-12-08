@@ -79,6 +79,7 @@ test('every enumerator of fractonica.h is in the binding\'s enum objects', { ski
     frc_quantity_t: [binding.Quantity, 'FRC_QUANTITY_'],
     frc_path_op_t: [binding.PathOp, 'FRC_PATH_'],
     frc_civil_form_t: [binding.CivilForm, 'FRC_CIVIL_'],
+    frc_bounce_t: [binding.Bounce, 'FRC_BOUNCE_'],
   };
   const enums = headerEnums(headerText());
   assert.deepEqual(Object.keys(enums).sort(), Object.keys(map).sort(), 'an enum was added to or removed from the header');
@@ -99,7 +100,7 @@ test('every enumerator of fractonica.h is in the binding\'s enum objects', { ski
 /**
  * The wasm32 layout, typed in: [sizeof, alignof, 'field:offset+type[count] ...'].
  * Types are the letters of glue.c (B u8, b i8, H u16, h i16, I u32, i i32,
- * Q u64, q i64, f float, P pointer, T nested frc_threshold_t).
+ * Q u64, q i64, f float, P pointer, T nested frc_threshold_t, W nested frc_wave_t).
  */
 const SNAPSHOT = {
   frc_catalogue_t: [12, 4, 'instants_ms:0P count:4H series:6H anchor:8H'],
@@ -120,6 +121,11 @@ const SNAPSHOT = {
   frc_speed_t: [16, 8, 'num:0Q den:8Q'],
   frc_arc_t: [20, 4, 'cx:0f cy:4f radius:8f start:12f sweep:16f'],
   frc_civil_t: [16, 4, 'year:0i month:4B day:5B hour:6B minute:7B second:8B weekday:9B microsecond:12I'],
+  frc_wave_t: [8, 4, 'x:0i sigma:4b'],
+  frc_wave_sum_t: [24, 4, 'out:0W addend:8W raw:16i raw_sigma:20b rule:21B bounce:22B'],
+  frc_wave_interference_t: [36, 4, 'out:0W low:8W sum:16i velocity:20i2 net:28i sigma:32b carry:33b bounce:34B'],
+  frc_wave_scale_t: [32, 8, 'out:0W product:8q phase:16I factor:20I times:24i'],
+  frc_wave_pair_t: [48, 4, 'beat:0W carrier:8W first:16W2 second:32W2'],
 };
 
 test('the wasm32 layout of every struct is the one typed in here', () => {
@@ -142,8 +148,9 @@ test('fields are aligned, inside their struct, and do not overlap', () => {
     assert.equal(struct.size % struct.align, 0, `${name}: size is a multiple of the alignment`);
     let end = 0;
     for (const [field, f] of Object.entries(struct.fields)) {
-      const size = f.type === 'T' ? frc.layout.frc_threshold_t.size : width[f.type] * f.count;
-      const align = f.type === 'T' ? frc.layout.frc_threshold_t.align : width[f.type];
+      const nested = { T: frc.layout.frc_threshold_t, W: frc.layout.frc_wave_t }[f.type];
+      const size = nested ? nested.size * f.count : width[f.type] * f.count;
+      const align = nested ? nested.align : width[f.type];
       assert.ok(size > 0, `${name}.${field}: a known type`);
       assert.equal(f.offset % align, 0, `${name}.${field}: aligned`);
       assert.ok(f.offset >= end, `${name}.${field}: after the field before it`);

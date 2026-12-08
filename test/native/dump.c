@@ -621,6 +621,210 @@ static void dump_phases(void)
     }
 }
 
+/* Wave digits (SPEC S17). Texts the reader is given; crosscheck-lines.js has the same list. */
+static const char *const WAVE_TEXTS[] = {
+    "0", "-0", "9^", " \xE2\x88\x92" "9\xCC\x87 ", "+3.", "12^", "13", "", "9^^", "1 2",
+    "x", "\xE2\x88\x92", "4294967296", "99999999999999999999", "2\xCB\x99", "-12 ^",
+};
+#define WAVE_TEXT_COUNT (sizeof WAVE_TEXTS / sizeof WAVE_TEXTS[0])
+
+static void put_wave(const frc_wave_t *w)
+{
+    printf(" %" PRId32 " %d", w->x, (int)w->sigma);
+}
+
+/* " | " and a status, or " |" alone when FRC_OK (the caller prints the result) */
+static int put_bar(frc_status_t status)
+{
+    printf(" |");
+    if (status != FRC_OK) {
+        printf(" %s", status_name(status));
+        return 0;
+    }
+    return 1;
+}
+
+static void dump_wave_pair(uint32_t m, const frc_wave_t *a, const frc_wave_t *b)
+{
+    frc_wave_sum_t sum;
+    frc_wave_interference_t met;
+    frc_wave_scale_t scaled;
+    frc_wave_pair_t both;
+
+    printf("wavepair %" PRIu32, m);
+    put_wave(a);
+    put_wave(b);
+    if (put_bar(frc_wave_add(m, a, b, &sum))) {
+        put_wave(&sum.out);
+        put_wave(&sum.addend);
+        printf(" %" PRId32 " %d %u %u", sum.raw, (int)sum.raw_sigma, sum.rule, sum.bounce);
+    }
+    if (put_bar(frc_wave_subtract(m, a, b, &sum))) {
+        put_wave(&sum.out);
+        put_wave(&sum.addend);
+        printf(" %" PRId32 " %d %u %u", sum.raw, (int)sum.raw_sigma, sum.rule, sum.bounce);
+    }
+    if (put_bar(frc_wave_interfere(m, a, b, &met))) {
+        put_wave(&met.out);
+        put_wave(&met.low);
+        printf(" %" PRId32 " %" PRId32 " %" PRId32 " %" PRId32 " %d %d %u", met.sum, met.velocity[0], met.velocity[1],
+               met.net, (int)met.sigma, (int)met.carry, met.bounce);
+    }
+    if (put_bar(frc_wave_scale(m, a, b, &scaled))) {
+        put_wave(&scaled.out);
+        printf(" %" PRId64 " %" PRIu32 " %" PRIu32 " %" PRId32, scaled.product, scaled.phase, scaled.factor, scaled.times);
+    }
+    if (put_bar(frc_wave_pair(m, a, b, &both))) {
+        put_wave(&both.beat);
+        put_wave(&both.carrier);
+        put_wave(&both.first[0]);
+        put_wave(&both.first[1]);
+        put_wave(&both.second[0]);
+        put_wave(&both.second[1]);
+    }
+    printf("\n");
+}
+
+/* Every wave function on a few extremes: digits at marked and random phases, digits a caller may hand in
+ * (a dotted or derivative-0 extreme, and three that are refused), every pair of them, phases, reflections,
+ * readings; then two extremes the functions refuse. */
+static void dump_waves(void)
+{
+    static const uint32_t extremes[] = {1u, 2u, 4u, 12u, 13u, 40u, FRC_WAVE_MAX_EXTREME};
+    static const int sigmas[] = {1, -1, 0};
+    static const uint32_t bad[] = {0u, FRC_WAVE_MAX_EXTREME + 1u};
+    uint32_t seed = 20261008u; /* the generator of lcg(), started afresh as crosscheck-lines.js does */
+    size_t e, i, j;
+
+    for (e = 0; e < sizeof extremes / sizeof extremes[0]; e++) {
+        uint32_t m = extremes[e];
+        int32_t mm = (int32_t)m;
+        int64_t big = (int64_t)m;
+        frc_wave_t digits[32];
+        size_t count = 0;
+        const int64_t phases[] = {0, 1, -1, 2 * big, 2 * big + 1, 4 * big, -4 * big - 1, INT64_MIN, INT64_MAX,
+                                  INT64_C(1234567890123)};
+        const int64_t raws[] = {-2 * big - 1, -2 * big, -big - 1, -big, -1, 0, 1, big - 1, big, big + 1, 2 * big,
+                                2 * big + 1};
+
+        if (m <= 4u) {
+            for (i = 0; i < 4u * m; i++) {
+                frc_wave_at_phase(m, (int64_t)i, &digits[count++]);
+            }
+        } else {
+            const uint32_t marks[12] = {0u, 1u, m - 1u, m, m + 1u, 2u * m - 1u, 2u * m, 2u * m + 1u,
+                                        3u * m - 1u, 3u * m, 3u * m + 1u, 4u * m - 1u};
+            for (i = 0; i < 12; i++) {
+                frc_wave_at_phase(m, (int64_t)marks[i], &digits[count++]);
+            }
+            for (i = 0; i < 6; i++) {
+                seed = seed * 1664525u + 1013904223u;
+                frc_wave_at_phase(m, (int64_t)(seed % (4u * m)), &digits[count++]);
+            }
+        }
+        digits[count].x = mm;
+        digits[count++].sigma = -1;
+        digits[count].x = mm;
+        digits[count++].sigma = 0;
+        digits[count].x = -mm;
+        digits[count++].sigma = 0;
+        digits[count].x = 0;
+        digits[count++].sigma = 0;
+        digits[count].x = mm + 1;
+        digits[count++].sigma = 1;
+        digits[count].x = 1;
+        digits[count++].sigma = 2;
+
+        for (i = 0; i < count; i++) {
+            uint32_t phase;
+            frc_wave_t turned;
+            char buf[32];
+
+            printf("wavedigit %" PRIu32, m);
+            put_wave(&digits[i]);
+            if (put_bar(frc_wave_phase(m, &digits[i], &phase))) {
+                printf(" %" PRIu32, phase);
+            }
+            if (put_bar(frc_wave_negate(m, &digits[i], &turned))) {
+                put_wave(&turned);
+            }
+            printf(" |");
+            put_text(frc_format_wave(m, &digits[i], buf, sizeof buf), buf);
+            printf("\n");
+        }
+        for (i = 0; i < count; i++) {
+            for (j = 0; j < count; j++) {
+                dump_wave_pair(m, &digits[i], &digits[j]);
+            }
+        }
+        for (i = 0; i < sizeof phases / sizeof phases[0]; i++) {
+            frc_wave_t at;
+            int32_t signed_phase;
+
+            printf("wavephase %" PRIu32 " %" PRId64, m, phases[i]);
+            if (put_bar(frc_wave_at_phase(m, phases[i], &at))) {
+                put_wave(&at);
+            }
+            if (put_bar(frc_wave_signed_phase(m, phases[i], &signed_phase))) {
+                printf(" %" PRId32, signed_phase);
+            }
+            printf("\n");
+        }
+        for (i = 0; i < sizeof raws / sizeof raws[0]; i++) {
+            for (j = 0; j < sizeof sigmas / sizeof sigmas[0]; j++) {
+                frc_wave_t back;
+                frc_bounce_t bounce;
+
+                printf("wavereflect %" PRIu32 " %" PRId64 " %d", m, raws[i], sigmas[j]);
+                if (put_bar(frc_wave_reflect(m, (int32_t)raws[i], sigmas[j], &back, &bounce))) {
+                    put_wave(&back);
+                    printf(" %d", (int)bounce);
+                }
+                printf("\n");
+            }
+        }
+        for (i = 0; i < WAVE_TEXT_COUNT; i++) {
+            frc_wave_t read;
+            int dropped;
+
+            printf("waveparse %" PRIu32 " %u", m, (unsigned)i);
+            if (put_bar(frc_parse_wave(m, WAVE_TEXTS[i], &read, &dropped))) {
+                put_wave(&read);
+                printf(" %d", dropped);
+            }
+            printf("\n");
+        }
+    }
+    for (e = 0; e < sizeof bad / sizeof bad[0]; e++) {
+        uint32_t m = bad[e];
+        frc_wave_t zero = {0, 1};
+        frc_wave_t w;
+        uint32_t phase;
+        int32_t signed_phase;
+        frc_bounce_t bounce;
+        frc_wave_sum_t sum;
+        frc_wave_interference_t met;
+        frc_wave_scale_t scaled;
+        frc_wave_pair_t both;
+        char buf[32];
+        int dropped;
+
+        printf("wavebad %" PRIu32, m);
+        printf(" %s", status_name(frc_wave_phase(m, &zero, &phase)));
+        printf(" %s", status_name(frc_wave_at_phase(m, 0, &w)));
+        printf(" %s", status_name(frc_wave_signed_phase(m, 0, &signed_phase)));
+        printf(" %s", status_name(frc_wave_reflect(m, 0, 1, &w, &bounce)));
+        printf(" %s", status_name(frc_wave_negate(m, &zero, &w)));
+        printf(" %s", status_name(frc_wave_add(m, &zero, &zero, &sum)));
+        printf(" %s", status_name(frc_wave_subtract(m, &zero, &zero, &sum)));
+        printf(" %s", status_name(frc_wave_interfere(m, &zero, &zero, &met)));
+        printf(" %s", status_name(frc_wave_scale(m, &zero, &zero, &scaled)));
+        printf(" %s", status_name(frc_wave_pair(m, &zero, &zero, &both)));
+        put_text(frc_format_wave(m, &zero, buf, sizeof buf), buf);
+        printf(" %s\n", status_name(frc_parse_wave(m, "0", &w, &dropped)));
+    }
+}
+
 static void dump_arcs(void)
 {
     static const uint8_t factors[] = {5, 5, 5, 13, 7, 11, 9, 4}; /* SPEC 3.1 (3.0.0) */
@@ -881,6 +1085,7 @@ static void dump_static(void)
     dump_ladder_on("zero", interval);
     dump_glyphs();
     dump_phases();
+    dump_waves();
     dump_arcs();
     dump_civil_and_text();
     dump_sync_numbers();

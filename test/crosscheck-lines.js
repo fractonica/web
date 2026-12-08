@@ -293,6 +293,86 @@ function phaseLines(out, frc) {
   }
 }
 
+/** dump.c: WAVE_TEXTS, the texts the wave reader is given. */
+const WAVE_TEXTS = ['0', '-0', '9^', ' \u22129\u0307 ', '+3.', '12^', '13', '', '9^^', '1 2', 'x', '\u2212', '4294967296', '99999999999999999999', '2\u02d9', '-12 ^'];
+
+const waveText = (w) => `${w.x} ${w.sigma}`;
+const sumText = (r) => `${waveText(r.out)} ${waveText(r.addend)} ${r.raw} ${r.rawSigma} ${r.rule} ${r.bounce}`;
+
+/** dump.c: dump_waves. */
+function waveLines(out, frc) {
+  const lcg = makeLcg();
+  for (const m of [1, 2, 4, 12, 13, 40, frc.constants.WAVE_MAX_EXTREME]) {
+    const big = BigInt(m);
+    const digits = [];
+    if (m <= 4) {
+      for (let p = 0; p < 4 * m; p++) digits.push(frc.waveAtPhase(m, p));
+    } else {
+      for (const p of [0, 1, m - 1, m, m + 1, 2 * m - 1, 2 * m, 2 * m + 1, 3 * m - 1, 3 * m, 3 * m + 1, 4 * m - 1]) digits.push(frc.waveAtPhase(m, p));
+      for (let i = 0; i < 6; i++) digits.push(frc.waveAtPhase(m, lcg() % (4 * m)));
+    }
+    digits.push({ x: m, sigma: -1 }, { x: m, sigma: 0 }, { x: -m, sigma: 0 }, { x: 0, sigma: 0 }, { x: m + 1, sigma: 1 }, { x: 1, sigma: 2 });
+
+    for (const w of digits) {
+      out.push(`wavedigit ${m} ${waveText(w)} | ${attempt(() => frc.wavePhase(m, w))} | ${attempt(() => waveText(frc.waveNegate(m, w)))} | ${text(() => frc.formatWave(m, w))}`);
+    }
+    for (const a of digits) {
+      for (const b of digits) {
+        const parts = [
+          attempt(() => sumText(frc.waveAdd(m, a, b))),
+          attempt(() => sumText(frc.waveSubtract(m, a, b))),
+          attempt(() => {
+            const r = frc.waveInterfere(m, a, b);
+            return `${waveText(r.out)} ${waveText(r.low)} ${r.sum} ${r.velocities[0]} ${r.velocities[1]} ${r.net} ${r.sigma} ${r.carry} ${r.bounce}`;
+          }),
+          attempt(() => {
+            const r = frc.waveScale(m, a, b);
+            return `${waveText(r.out)} ${r.product} ${r.phase} ${r.factor} ${r.times}`;
+          }),
+          attempt(() => {
+            const r = frc.wavePair(m, a, b);
+            return [r.beat, r.carrier, ...r.firsts, ...r.seconds].map(waveText).join(' ');
+          }),
+        ];
+        out.push(`wavepair ${m} ${waveText(a)} ${waveText(b)} | ${parts.join(' | ')}`);
+      }
+    }
+    for (const p of [0n, 1n, -1n, 2n * big, 2n * big + 1n, 4n * big, -4n * big - 1n, -(2n ** 63n), 2n ** 63n - 1n, 1234567890123n]) {
+      out.push(`wavephase ${m} ${p} | ${attempt(() => waveText(frc.waveAtPhase(m, p)))} | ${attempt(() => frc.waveSignedPhase(m, p))}`);
+    }
+    for (const raw of [-2 * m - 1, -2 * m, -m - 1, -m, -1, 0, 1, m - 1, m, m + 1, 2 * m, 2 * m + 1]) {
+      for (const sigma of [1, -1, 0]) {
+        out.push(`wavereflect ${m} ${raw} ${sigma} | ${attempt(() => {
+          const r = frc.waveReflect(m, raw, sigma);
+          return `${waveText(r.out)} ${r.bounce}`;
+        })}`);
+      }
+    }
+    WAVE_TEXTS.forEach((typed, i) => {
+      out.push(`waveparse ${m} ${i} | ${attempt(() => {
+        const r = frc.parseWave(m, typed);
+        return `${waveText(r.wave)} ${B(r.dotDropped)}`;
+      })}`);
+    });
+  }
+  const zero = { x: 0, sigma: 1 };
+  for (const m of [0, frc.constants.WAVE_MAX_EXTREME + 1]) {
+    const statuses = [
+      statusOf(() => frc.wavePhase(m, zero)),
+      statusOf(() => frc.waveAtPhase(m, 0)),
+      statusOf(() => frc.waveSignedPhase(m, 0)),
+      statusOf(() => frc.waveReflect(m, 0, 1)),
+      statusOf(() => frc.waveNegate(m, zero)),
+      statusOf(() => frc.waveAdd(m, zero, zero)),
+      statusOf(() => frc.waveSubtract(m, zero, zero)),
+      statusOf(() => frc.waveInterfere(m, zero, zero)),
+      statusOf(() => frc.waveScale(m, zero, zero)),
+      statusOf(() => frc.wavePair(m, zero, zero)),
+    ];
+    out.push(`wavebad ${m} ${statuses.join(' ')} ${text(() => frc.formatWave(m, zero))} ${statusOf(() => frc.parseWave(m, '0'))}`);
+  }
+}
+
 function arcLines(out, frc) {
   const factors = [5, 5, 5, 13, 7, 11, 9, 4]; // SPEC 3.1 (3.0.0), as dump.c
   const fractions = [0, 0.25, 0.5, 0.8125, 1];
@@ -452,6 +532,7 @@ export function staticLines(frc, custom) {
   ladderLines(out, frc, 'zero', { num: 0n, den: 1n });
   glyphLines(out, frc);
   phaseLines(out, frc);
+  waveLines(out, frc);
   arcLines(out, frc);
   civilAndTextLines(out, frc);
   syncNumberLines(out, frc, cat);

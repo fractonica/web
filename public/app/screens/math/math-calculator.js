@@ -1,8 +1,8 @@
 /**
  * math-calculator.js - the MATH screen's calculator: two wave digits (glyphs WITH their derivative, the dot), one
- * operation of math-arithmetic.js computed on their amplitudes and dots, and an animation that plays it on the
- * phases (the owner's guide, 2026-12-08). Its form controls are the GLYPHS converter's (.gl-form, .gl-input,
- * .gl-choice, .gl-note, .gl-caption in styles/glyphs.css); the rest is styles/math.css.
+ * operation the core computes on their amplitudes and dots (math-arithmetic.js, SPEC §17), and an animation that
+ * plays it on the phases (the owner's guide, 2026-12-08). Its form controls are the GLYPHS converter's (.gl-form,
+ * .gl-input, .gl-choice, .gl-note, .gl-caption in styles/glyphs.css); the rest is styles/math.css.
  *
  *   section.ma-calc
  *     .ma-inputs     A and B: a state back, the field ("9^" is the falling 9; Up / Down in the field step it too),
@@ -28,7 +28,7 @@ import { quinaryInk, quinarySvg, quinaryTop } from '../../drawing/glyphs.js';
 import { prefersReducedMotion } from '../../instrument/motion.js';
 import { h, setText, setWords, svg } from '../../shell/dom.js';
 import { steadyCaret } from '../../shell/steady-caret.js';
-import { OPERATE, OPERATIONS, extremeOf, parseWave, phaseOf, walkOf, waveAt, waveText } from './math-arithmetic.js';
+import { OPERATIONS, extremeOf, waveArithmetic } from './math-arithmetic.js';
 
 /** The figures in their own units. */
 export const CALC = Object.freeze({
@@ -71,6 +71,7 @@ export function operationMark(op) {
  * @returns {{ element: HTMLElement, destroy: () => void }}
  */
 export function buildCalculator(frc, remembered, { resized = () => {} } = {}) {
+  const { OPERATE, parseWave, phaseOf, walkOf, waveAt, waveText } = waveArithmetic(frc);
   // --- the operands --------------------------------------------------------------------------
   const operands = [0, 1].map((which) => buildOperand(frc, which, (text) => {
     remembered.texts[remembered.strokes][which] = text;
@@ -126,7 +127,7 @@ export function buildCalculator(frc, remembered, { resized = () => {} } = {}) {
     const M = extremeOf(remembered.strokes);
     const read = parseWave(remembered.texts[remembered.strokes][which], M);
     const phase = read.ok ? phaseOf(read.wave, M) : 0;
-    const text = waveText(waveAt(phase + delta, M));
+    const text = waveText(waveAt(phase + delta, M), M);
     remembered.texts[remembered.strokes][which] = text;
     compute({});
   }
@@ -180,6 +181,7 @@ export function buildCalculator(frc, remembered, { resized = () => {} } = {}) {
 
 /** One operand: a state back, the field, a state on, its glyph, its phase and slope. */
 function buildOperand(frc, which, ontext, onstep) {
+  const { parseWave, phaseOf } = waveArithmetic(frc);
   const name = which === 0 ? 'a' : 'b';
   const input = h('input', { type: 'text', class: 'goto-input gl-input ma-input', 'aria-label': `Wave digit ${name.toUpperCase()}: a whole number, ^ after it for the falling one`, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', maxlength: '6', placeholder: '9^' });
   const form = h('form', { class: 'gl-form ma-form', onsubmit: (event) => event.preventDefault() }, input);
@@ -232,6 +234,7 @@ const slopeWords = ({ x, sigma }, M) => (x === M ? 'peak' : x === -M ? 'valley' 
 
 /** The result in words, for assistive technology (the live note). */
 function spokenResult(frc, { op, M, a, b, result }) {
+  const { phaseOf } = waveArithmetic(frc);
   const said = (w) => `${frc.formatCountSigned(w.x)} ${slopeWords(w, M)}`;
   const head = `a ${said(a)} ${SPOKEN[op]} b ${said(b)}`;
   if (op === 'pair') return `${head}: beat ${said(result.beat)}, carrier ${said(result.carrier)}`;
@@ -261,6 +264,7 @@ const line = (...parts) => h('div', { class: 'ma-line' }, ...parts.flat());
 
 /** The computation, line by line, and the result's glyphs. */
 function drawResult(frc, out, lines, { op, strokes, M, a, b, result }) {
+  const { phaseOf, waveText } = waveArithmetic(frc);
   const t = tokens(frc);
   const T = 4 * M;
   const pa = phaseOf(a, M);
@@ -354,7 +358,7 @@ function drawResult(frc, out, lines, { op, strokes, M, a, b, result }) {
   }
   out.replaceChildren(...cells);
   lines.replaceChildren(...rows);
-  out.dataset.result = op === 'pair' ? `${waveText(result.beat)} ${waveText(result.carrier)}` : waveText(result.out);
+  out.dataset.result = op === 'pair' ? `${waveText(result.beat, M)} ${waveText(result.carrier, M)}` : waveText(result.out, M);
   out.dataset.phase = op === 'pair' ? `${phaseOf(result.beat, M)} ${phaseOf(result.carrier, M)}` : String(phaseOf(result.out, M));
 }
 
@@ -365,6 +369,7 @@ function drawResult(frc, out, lines, { op, strokes, M, a, b, result }) {
  * @param {import('../../../lib/fractonica.js').Fractonica} frc
  */
 function buildFigure(frc) {
+  const { phaseOf, waveAt } = waveArithmetic(frc);
   const C = CALC.circle;
   const W = CALC.wave;
   const roots = [0, 1].map((half) => frc.arcWaveRoot(half));

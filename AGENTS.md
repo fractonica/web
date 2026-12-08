@@ -209,8 +209,9 @@ web/
         glyphs-figures.js         its figures: buildCycle (one SVG: rail, ticks, 48 + 8 glyphs, the centre),
                                   buildScalarChart (the 5 x 5 grid and the line of five)
       math/math.js                the MATH screen: its head and the calculator
-        math-arithmetic.js        wave digits (x, sigma) and their phases: reflect, add, negate, subtract, interfere,
-                                  scale, pair, parseWave; walkOf (the walk the animation plays), no DOM
+        math-arithmetic.js        wave digits (x, sigma) as the calculator reads them, over the core's frc_wave_*
+                                  (SPEC §17): waveArithmetic(frc) gives reflect, add, negate, subtract, interfere,
+                                  scale, pair, parseWave, waveText and walkOf (the walk the animation plays), no DOM
         math-calculator.js        buildCalculator: the operands, the operation, the figure (the circle of phases, the
                                   double arc wave, the amplitude rule) and its player, the computation line by line
   tools/
@@ -708,17 +709,21 @@ glyphs are the shim's, as on GLYPHS. Sigil: a ring with the arms of a cross, a c
   THE DERIVATIVE") · `.ma-body` (scrolls, `.more-below`) holding `section.ma-calc`: `.ma-caption`, `.ma-inputs` (two
   `.ma-operand[data-operand]`), `.ma-ops`, `.ma-figure`, `.ma-result`. A phone shows them in one column; a desktop puts
   the inputs, the operations and the result in a 320 px column beside the figure.
-- **The arithmetic** (`math-arithmetic.js`, no DOM; the owner's guide "Binary Operations Between Two Wave Digits",
-  2026-12-08). A wave digit is W = (x, sigma): amplitude x in −M..M and the sign of its derivative, +1 rising (no
-  dot) or −1 falling (the dot; the extremes never carry it), written `9^` for the falling 9. Its phase is x mod 4M rising, (2M − x)
-  mod 4M falling: exactly the glyph's state index. The operations are computed on amplitudes and dots, no table:
-  add `reflect(s1 s2 (s1 x1 + s2 x2), s1 s2)` (the guide's three rules in one formula; `reflect` bounces a raw sum
+- **The arithmetic is the core's** (SPEC §17, `frc_wave_*`, reached through `frc.waveAdd` ... `frc.parseWave`;
+  the owner's guide "Binary Operations Between Two Wave Digits", 2026-12-08). `math-arithmetic.js` (no DOM) only
+  names the core's results the way the calculator's lines read them (`waveArithmetic(frc)`, one per loaded core),
+  reads a typed digit through `frc.parseWave` (FRC_ERR_PARSE is "form", FRC_ERR_RANGE "range"), writes one with
+  `frc.formatWave` in ASCII, and plans the walk the animation plays (`walkOf`), whose states are the core's too.
+  M comes from the quinary glyph shim (2 or 12). A wave digit is W = (x, sigma): amplitude x in −M..M and the
+  sign of its derivative, +1 rising (no dot) or −1 falling (the dot; the extremes never carry it), written `9^`
+  for the falling 9. Its phase is x mod 4M rising, (2M − x) mod 4M falling: exactly the glyph's state index. The
+  operations: add `R(s1 s2 (s1 x1 + s2 x2), s1 s2)` (the guide's three rules in one formula; R bounces a raw sum
   past ±M back off the peak or the valley and flips the dot), negate (−x, sigma), subtract, interfere
   (displacements add, the dot from the net velocity, one digit reflected or two with a carry: NOT a phase
   operation), scale (phase × B's signed phase), pair (beat and carrier, and back from them up to half a wave).
-  `test/math-arithmetic.test.js` holds every pair of one stroke and of two against the phase arithmetic. Where
-  the guide disagrees with its own phase map the phase map wins: (−)(−12) is +12, −12 (+) −12 is the dotted 0, the
-  falling 7 (+) the falling −5 is −2.
+  `test/math-arithmetic.test.js` holds every pair of one stroke and of two against the phase arithmetic, and the
+  crosscheck compares every `frc_wave_*` native and in the wasm. Where the guide disagrees with its own phase map
+  the phase map wins: (−)(−12) is +12, −12 (+) −12 is the dotted 0, the falling 7 (+) the falling −5 is −2.
 - **Inputs** (`math-calculator.js`): per operand a field (`.ma-input`, `^` or a dot after the number for the dot;
   Up / Down step a state) with a state back / on (`.ma-step`); the operation (`.gl-choice[data-op]`: add, subtract, interfere, scale, pair) and
   the strokes (`[data-arith-strokes]`, each with its own two numbers: 10 and 5, or 1 and 2). Typing plays the
@@ -743,8 +748,8 @@ glyphs are the shim's, as on GLYPHS. Sigil: a ring with the arms of a cross, a c
 ## 5. The binding: `public/lib/fractonica.js`
 
 ```js
-import { load, Unit, Quarter, DateForm, PentadForm, Medium, Band, Quantity, PathOp, LevelKind, CivilForm, Status,
-         FractonicaError, Fractonica, Catalogue } from './lib/fractonica.js';
+import { load, Unit, Quarter, DateForm, PentadForm, Medium, Band, Quantity, PathOp, LevelKind, CivilForm, Bounce,
+         Status, FractonicaError, Fractonica, Catalogue } from './lib/fractonica.js';
 const frc = await load();          // one per page; no state between calls
 const cat = frc.saros141;          // everything read at an instant hangs off a Catalogue
 ```
@@ -776,13 +781,13 @@ const cat = frc.saros141;          // everything read at an instant hangs off a 
 | `load(source?)` → `Promise<Fractonica>` | no argument: `../fractonica.wasm` beside the file (fetch in a browser, file read in Node). Also takes a URL, string, bytes, `WebAssembly.Module`, `Response` or a promise of one |
 | `Fractonica`, `Catalogue` | the two classes (made by `load` / `frc.catalogue`, not with `new`) |
 | `FractonicaError` | `{ status, code, call }` |
-| `Status`, `LevelKind { MAJOR, UNIT, BETWEEN, SUB }`, `Unit { ALPHA, BETA, GAMMA, DELTA, NUCLIDE, HELION, PREON, FLAVON, BLINK }`, `Quarter { PEAK, NODE, VALLEY, END }`, `PentadForm { FULL, SHORT, ASCII, NUMERAL }`, `DateForm { FULL, SHORT, LETTERS, SHORT_LETTERS }`, `Medium { VACUUM, BOUNDED, DIAMOND, WATER, AIR, NERVE, CHEMICAL }`, `Band { NONE, AUDIBLE, RADIO, MICROWAVE, INFRARED, VISIBLE, ULTRAVIOLET, XRAY, GAMMA }`, `Quantity { TIME, FREQUENCY, LENGTH }`, `PathOp { MOVE, LINE, CUBIC, DOT }`, `CivilForm { DATE_TIME, DATE, TIME, MINUTE, DAY_MONTH, DAY_MONTH_TIME, MONTH_YEAR, OFFSET, DAY_MONTH_YEAR, DAY_MONTH_SECONDS, ISO_DATE, WEEKDAY, MONTH, YEAR }` | frozen enum objects, numbers; checked against the module at load |
+| `Status`, `LevelKind { MAJOR, UNIT, BETWEEN, SUB }`, `Unit { ALPHA, BETA, GAMMA, DELTA, NUCLIDE, HELION, PREON, FLAVON, BLINK }`, `Quarter { PEAK, NODE, VALLEY, END }`, `PentadForm { FULL, SHORT, ASCII, NUMERAL }`, `DateForm { FULL, SHORT, LETTERS, SHORT_LETTERS }`, `Medium { VACUUM, BOUNDED, DIAMOND, WATER, AIR, NERVE, CHEMICAL }`, `Band { NONE, AUDIBLE, RADIO, MICROWAVE, INFRARED, VISIBLE, ULTRAVIOLET, XRAY, GAMMA }`, `Quantity { TIME, FREQUENCY, LENGTH }`, `PathOp { MOVE, LINE, CUBIC, DOT }`, `CivilForm { DATE_TIME, DATE, TIME, MINUTE, DAY_MONTH, DAY_MONTH_TIME, MONTH_YEAR, OFFSET, DAY_MONTH_YEAR, DAY_MONTH_SECONDS, ISO_DATE, WEEKDAY, MONTH, YEAR }`, `Bounce { NONE, CREST, TROUGH, TOUCH }` | frozen enum objects, numbers; checked against the module at load |
 
 **`frc` properties:** `version` ("0.2.0"), `specVersion` ("2.2.0"), `saros141` (Catalogue), `referenceInterval`
 (`{ num: 568972877000n, den: 1n }`, the scale SPEC's tables use), `constants` (`LEVEL_COUNT` 63, `CLOCK_MAX_LEVEL`
 21, `SEQUENCE_LENGTH`, `LEVEL_NONE`, `MAX_STROKES` 5, `MAX_DIGITS` 4, `SYNC_LEVEL` 6, `SYNC_CYCLES` 19, `SYNC_DAYS`
 4, `UNIT_COUNT` 9, `RATE_COUNT` 11, `MEDIUM_COUNT` 7, `SCI_DIGITS`, `PREFIX_FACTORS_SIZE` 429, `GLYPH_UNIT` 100, `GLYPH_INK` 30,
-`GLYPH_DOT_RADIUS`, `GLYPH_DOT_Y`, `FRAC_HALF`, `FRAC_QUARTER`, `US_PER_SECOND`, `VERSION_*`, `PI` (float32);
+`GLYPH_DOT_RADIUS`, `GLYPH_DOT_Y`, `FRAC_HALF`, `FRAC_QUARTER`, `WAVE_MAX_EXTREME` 1 073 741 823, `BOUNCE_COUNT` 4, `US_PER_SECOND`, `VERSION_*`, `PI` (float32);
 BigInt: `US_PER_DAY`, `INTERVAL_REFERENCE_MS`, `GREGORIAN_REFORM_MS`), `layout`, `raw` (the module's exports),
 `memory`.
 
@@ -830,6 +835,11 @@ BigInt: `US_PER_DAY`, `INTERVAL_REFERENCE_MS`, `GREGORIAN_REFORM_MS`), `layout`,
 | outline: straight segments | `frc.glyphSegments(glyph, curveSteps = 8)` → `[[x0, y0, x1, y1]]` (no dot) |
 | ink bounds | `frc.glyphBounds(strokes)` → `{ minX, minY, maxX, maxY }` |
 | **ready to draw** (SVG / canvas) | `frc.glyphSvgPath(glyph, { scale, x, y })` → `{ stroke, fill, lineWidth }`; `frc.glyphPath2D(...)` → Path2D pair. `scale` = px per design unit; stroke `stroke` with `lineWidth`, round caps and joins; fill `fill` (the dot, `""` / `null` if none) |
+| **Wave digits** (SPEC §17; `M` the extreme, `w` = `{ x, sigma }`, sigma +1 rising, −1 the dot) | |
+| a digit's phase / the digit at a phase | `frc.wavePhase(M, w)` → 0 .. 4M − 1; `frc.waveAtPhase(M, phase)` → Wave (any whole phase, BigInt or Number); `frc.waveSignedPhase(M, phase)` → −2M < p ≤ 2M |
+| R, the reflection | `frc.waveReflect(M, raw, sigma)` → `{ out, bounce: Bounce }` (raw in −2M .. 2M) |
+| ⊕ ⊖ ⊞ ⊗, beat · carrier | `frc.waveAdd(M, a, b)`, `frc.waveSubtract(M, a, b)` → `{ out, addend, raw, rawSigma, rule, bounce }`; `frc.waveNegate(M, w)`; `frc.waveInterfere(M, a, b)` → `{ out, low, sum, velocities, net, sigma, carry, bounce }`; `frc.waveScale(M, a, b)` → `{ out, product (BigInt), phase, factor, times }`; `frc.wavePair(M, a, b)` → `{ beat, carrier, firsts, seconds }` |
+| write / read a digit | `frc.formatWave(M, w)` → "−9̇" (`toAscii`: "-9^"); `frc.parseWave(M, text)` → `{ wave, dotDropped }` (`FRC_ERR_PARSE`, `FRC_ERR_RANGE`) |
 | **Sun** | |
 | the sync at `t` | `cat.syncAt(t)` → Sync (`FRC_ERR_RANGE` in the first / last partial sync too); `helion` = the running Helion's place 0..18 |
 | the instant at a phase of a sync | `cat.timeAtSyncPhase(sync, phase)` → first microsecond at it, or null |
@@ -904,6 +914,10 @@ Rate      { unit: Unit, count, factor: BigInt }
 Interval, Speed  { num: BigInt, den: BigInt }                    Sci { mantissa: BigInt, exp10 }
 Arc       { cx, cy, radius, start, sweep }     radians, like atan2 with y DOWN; negative sweep = counter-clockwise
 Civil     { year, month, day, hour, minute, second, weekday, microsecond }
+Wave      { x: -M..M, sigma: 1|-1 }                              (an argument may have sigma 0 at ±M)
+WaveSum   { out, addend: Wave, raw, rawSigma, rule: 1|2|3, bounce: Bounce }
+WaveInterference { out, low: Wave, sum, velocities: [v1, v2], net, sigma, carry: -1|0|1, bounce: Bounce }
+WaveScale { out: Wave, product: BigInt, phase, factor, times }   WavePair { beat, carrier: Wave, firsts, seconds: [Wave, Wave] }
 ```
 
 ### 5.2 Recipes for the app
@@ -1017,11 +1031,11 @@ platform's, appended by the app). In the app: `model/earth.js` chooses the forms
 | `notation.test.js` | SPEC 15.6 literally; 15.2 – 15.5 examples; Pentad forms (NUMERAL, `first`, `sync.helion`); the pure wordings (kind, signed count, "8 of 9", "9 θ", "11 in ζ", "77 in ε", prefix factors, rates "1 per 65 Blinks"); stamp terms, signed spans, spans in a unit, `spanNextChange` and `spanNextChangeSince`; glyph at a quarter, `timeAtPhase`, `timeAtSyncPhase`; no Earth unit in pure text |
 | `ladder.test.js` | SPEC 16.5: exact rationals rounded to 17 digits with BigInt and compared; 16.1 rows ("no band" where SPEC prints a dash); 16.2 band edges; media; devices |
 | `roundtrip.test.js` | date ↔ instant, stamp ↔ date, civil ↔ instant, cycles / points / thresholds agree, 400 instants each |
-| `crosscheck.test.js` | **the marshalling proof**: `native/dump.c` (host cc, `-ffp-contract=off`) and `crosscheck-lines.js` print every kind of answer for the static facts and ~330 instants; the outputs must be equal byte for byte (floats as IEEE bits) |
+| `crosscheck.test.js` | **the marshalling proof**: `native/dump.c` (host cc, `-ffp-contract=off`) and `crosscheck-lines.js` print every kind of answer for the static facts (every `frc_wave_*` among them) and ~330 instants; the outputs must be equal byte for byte (floats as IEEE bits) |
 | `layout.test.js` | layout and enum tables = the header's text; the wasm32 snapshot; fields aligned and inside |
 | `module.test.js` | no imports, fixed memory, stripped, under 64 KiB; exports = header; binding wraps all; d.ts = js |
 | `memory.test.js` | 10,000 mixed calls: memory, scratch and keep unchanged; memory cannot grow; clean failure when scratch is short |
-| `binding.test.js` | error shape, argument checks, `null` for no-instant, frozen results, time helpers, glyph / arc helpers, the Earth wording (civil text forms, a negative year with U+2212, the offset's ±1 day limit, durations, validation, `parseCivil` with what 0.2.0 refuses and takes) |
+| `binding.test.js` | error shape, argument checks, `null` for no-instant, frozen results, time helpers, glyph / arc helpers, the Earth wording (civil text forms, a negative year with U+2212, the offset's ±1 day limit, durations, validation, `parseCivil` with what 0.2.0 refuses and takes), the wave digits of SPEC §17 (shapes, BigInt product, the written form read back, refusals) |
 | `serve.test.js` | MIME types, 404 / 405, no path escape, the binding loading over HTTP (streaming) |
 | `app.test.js` | the app without a browser: URL contract (instants to the microsecond, the Date range), store (precedence, clamping, cursor, the history: push per screen, popstate, Back), the Content-Security-Policy and its script hash, no sign composed outside a shim, the one shim by name, the closing instant's countdowns, token table (two themes, one shape; CSS variables), **no colour / font literal and no trigonometry outside their one place**, what the instrument and NOW READ at vector A (beads 8 of 9, ζ 1 of 11, the Sun's slot, the path to now), geometry (the design's radii; arcs of every focus stay between bezel and rings), Earth wording, every focus at the catalogue's edges, outside the catalogue |
 | `catalogue.test.js` | the LADDER and the LENS without a browser: `rungFacts` / `rungEarth` against SPEC 16.1 and the pure wordings; **the band rule from `frc.bandEdges` against `frc.band` for every rung of four intervals**; `describeRung` and `readLens` pure-safe for all 63 rungs; the lens at vector A (thresholds `+6ι 16λ`, `−20ι 8λ` ..., quinary glyph states 0 12 24 36, the seven light spans of the header); SPEC 16.4 devices; outside the catalogue; the wheel's geometry |
@@ -1029,7 +1043,7 @@ platform's, appended by the app). In the app: `model/earth.js` chooses the forms
 | `sequence.test.js` | the SEQUENCE without a browser: `readSequence` at vector A (77 entries, Jesse running, the rows of the iOS pictures, YHWH closing, the title), every entry's number, term and name from the core and its meaning from the shim, seven ζ of eleven, **when each name runs next against the core's Helions**, EARTH wordings (zone UTC), pure-safe anywhere in the catalogue, the ends of the catalogue (the first Nuclide, the last one cut short, outside), the circle without ends (`entryIndex`, `nearestPlace`), the spine's and the dial's hit tests |
 | `browser-sequence.test.js` | headless Chrome: the SEQUENCE at vector A on a phone (the large entry, the rows around it, the list box and the slider); keys round the circle (a step, a ζ, Home / End, past YHWH to Adam), the shell's arrows turning the wheel and leaving the focus; drag, tap, mouse wheel; the spine and the desktop dial; EARTH's starts column and back to PURE |
 | `glyphs.test.js` | the GLYPHS without a browser: the shim's one- and two-stroke glyphs against the lab's design, scalar states (`mod(value, 4M)`, undotted), the 5 x 5 chart and the line of five, `describeState` and `oneStrokeUnder`, `parseDecimal` (signs, spaces, what it refuses, the int64 edge), `convert` round-trips for both kinds and both strokes up to ±LARGEST (14 scalar glyphs, 12 phase glyphs) |
-| `math-arithmetic.test.js` | the MATH calculator's arithmetic without a browser: the phase map against the glyph's states, the boundary reflection, the guide's cases (and its three slips, as the phase map has them), **every pair of one stroke and of two computed on amplitudes and dots against the phase arithmetic** (add, subtract, negate, scale, the pair and what comes back from it), the three rules against the one formula, interference (velocities, one digit, the carry), parsing, and the walk the animation plays (it ends on the result, stays on the wave drawn, a state at a time) |
+| `math-arithmetic.test.js` | the MATH calculator's arithmetic without a browser, which is the core's (`frc_wave_*` through the wasm): the phase map against the glyph's states, the boundary reflection, the guide's cases (and its three slips, as the phase map has them), **every pair of one stroke and of two computed on amplitudes and dots against the phase arithmetic** (add, subtract, negate, scale, the pair and what comes back from it), the three rules against the one formula, interference (velocities, one digit, the carry), parsing, and the walk the animation plays (it ends on the result, stays on the wave drawn, a state at a time) |
 | `browser-glyphs.test.js` | headless Chrome: the GLYPHS at vector A on a phone (both charts, all 48 + 8 glyphs of the cycle inked, η's state 39 lit and its one-stroke state 6, the centre's words); a click picks a glyph, the shell's arrows step it round and leave the focus, an outer glyph, the same glyph again lets go; the converter (scalar and phase, one stroke and two, and each reason it gives for showing nothing); on a desktop the cycle clear of the side column; the audit and no console problems |
 | `browser-math.test.js` | headless Chrome: the MATH calculator at vector A: 10 (+) 5 played a state at a time over the peak to the falling 9 on both figures, the computation's lines, every operation, the guide's cases typed, a state on and back (the buttons and the field's arrows, the shell's focus untouched), one stroke, its messages, reduced motion, the desktop arrangement; the audit and no console problems |
 | `browser-wave.test.js` | headless Chrome: the WAVE at the design's positions on the phone; scrubbing with a pointer (20 px = 20 px of time, a release 3 px from the Helion's END takes the END exactly, a thrown wave coasts and rests, NOW ends the coasting, none under reduced motion), keys on the wave and the Sun's lane; tumblers by key, drag and wheel with the core's carries and the catalogue's edges; GO TO; the scrubbed moment on NOW, LADDER and LENS; the limb re-scaling the wave (same picture back at the Helion); **pure mode at focus 0 3 9 13, away and outside the catalogue, on both layouts**; EARTH tumblers; the desktop arrangement; repaints (frozen: none); **anchors**: their instants against the core, a tap selects (label with the stamp, no travel, inside the field), a second tap or the label travels, Escape / a press elsewhere / scrolling away deselects, a drag from a ring still scrubs, Enter and Left / Right by key, the Earth line only in EARTH mode, thinning on a crowded phone |

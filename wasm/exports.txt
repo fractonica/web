@@ -61,6 +61,7 @@ frc_format_span_signed
 frc_format_unit_in_parent
 frc_format_unit_name
 frc_format_unit_symbol
+frc_format_wave
 frc_frac_to_double
 frc_frequency
 frc_frequency_hz
@@ -88,6 +89,7 @@ frc_odometer_at
 frc_odometer_of_phase
 frc_parse_civil
 frc_parse_date
+frc_parse_wave
 frc_pentad_at
 frc_pentad_by_number
 frc_period
@@ -119,3 +121,13 @@ frc_unit_blinks
 frc_unit_level
 frc_unit_of_level
 frc_unit_parts
+frc_wave_add
+frc_wave_at_phase
+frc_wave_interfere
+frc_wave_negate
+frc_wave_pair
+frc_wave_phase
+frc_wave_reflect
+frc_wave_scale
+frc_wave_signed_phase
+frc_wave_subtract

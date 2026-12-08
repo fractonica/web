@@ -146,6 +146,9 @@ export const CivilForm = Object.freeze({
   YEAR: 13, //              "2026"
 });
 
+/** How a raw amplitude came back onto the wave (frc_bounce_t, SPEC 17.2). */
+export const Bounce = Object.freeze({ NONE: 0, CREST: 1, TROUGH: 2, TOUCH: 3 });
+
 /** Each enum above with the prefix its members carry in fractonica.h. */
 const ENUMS = [
   [Status, ''],
@@ -159,6 +162,7 @@ const ENUMS = [
   [Quantity, 'FRC_QUANTITY_'],
   [PathOp, 'FRC_PATH_'],
   [CivilForm, 'FRC_CIVIL_'],
+  [Bounce, 'FRC_BOUNCE_'],
 ];
 
 /** "FRC_UNIT_ALPHA", "FRC_PEAK", ...: the header names of every member above. */
@@ -262,7 +266,7 @@ const GLUE_ABI = 1;
 const TEXT_BYTES = 256;
 
 /** Bytes of each scalar type letter of glue.c's layout table. */
-const WIDTH = { B: 1, b: 1, H: 2, h: 2, I: 4, i: 4, Q: 8, q: 8, f: 4, P: 4, T: 0 };
+const WIDTH = { B: 1, b: 1, H: 2, h: 2, I: 4, i: 4, Q: 8, q: 8, f: 4, P: 4, T: 0, W: 0 };
 
 const utf8Decoder = new TextDecoder('utf-8');
 const utf8Encoder = new TextEncoder();
@@ -321,6 +325,11 @@ class Machine {
       speed: need(layout, 'frc_speed_t', 'num', 'den'),
       arc: need(layout, 'frc_arc_t', 'cx', 'cy', 'radius', 'start', 'sweep'),
       civil: need(layout, 'frc_civil_t', 'year', 'month', 'day', 'hour', 'minute', 'second', 'weekday', 'microsecond'),
+      wave: need(layout, 'frc_wave_t', 'x', 'sigma'),
+      waveSum: need(layout, 'frc_wave_sum_t', 'out', 'addend', 'raw', 'raw_sigma', 'rule', 'bounce'),
+      waveInterference: need(layout, 'frc_wave_interference_t', 'out', 'low', 'sum', 'velocity', 'net', 'sigma', 'carry', 'bounce'),
+      waveScale: need(layout, 'frc_wave_scale_t', 'out', 'product', 'phase', 'factor', 'times'),
+      wavePair: need(layout, 'frc_wave_pair_t', 'beat', 'carrier', 'first', 'second'),
     };
     /** The whole table as the module gave it, for the layout test. */
     this.layout = layout;
@@ -576,6 +585,72 @@ function writeCycle(m, cycle) {
 function readThreshold(m, p) {
   const s = m.S.threshold;
   return freeze({ name: m.get(p, s.name), time: m.time(m.get(p, s.time)) });
+}
+
+function readWave(m, p) {
+  const s = m.S.wave;
+  return freeze({ x: m.get(p, s.x), sigma: m.get(p, s.sigma) });
+}
+
+/** Element `i` of a frc_wave_t field (one nested digit, or an array of them) of the struct at `p`. */
+function readWaveField(m, p, f, i = 0) {
+  return readWave(m, p + f.offset + i * m.S.wave.size);
+}
+
+function writeWave(m, wave, what) {
+  const s = m.S.wave;
+  const p = m.alloc(s.size);
+  object(wave, what);
+  m.set(p, s.x, wave.x, `${what}.x`);
+  m.set(p, s.sigma, wave.sigma, `${what}.sigma`);
+  return p;
+}
+
+function readWaveSum(m, p) {
+  const s = m.S.waveSum;
+  return freeze({
+    out: readWaveField(m, p, s.out),
+    addend: readWaveField(m, p, s.addend),
+    raw: m.get(p, s.raw),
+    rawSigma: m.get(p, s.raw_sigma),
+    rule: m.get(p, s.rule),
+    bounce: m.get(p, s.bounce),
+  });
+}
+
+function readWaveInterference(m, p) {
+  const s = m.S.waveInterference;
+  return freeze({
+    out: readWaveField(m, p, s.out),
+    low: readWaveField(m, p, s.low),
+    sum: m.get(p, s.sum),
+    velocities: freeze([m.get(p, s.velocity, 0), m.get(p, s.velocity, 1)]),
+    net: m.get(p, s.net),
+    sigma: m.get(p, s.sigma),
+    carry: m.get(p, s.carry),
+    bounce: m.get(p, s.bounce),
+  });
+}
+
+function readWaveScale(m, p) {
+  const s = m.S.waveScale;
+  return freeze({
+    out: readWaveField(m, p, s.out),
+    product: m.get(p, s.product),
+    phase: m.get(p, s.phase),
+    factor: m.get(p, s.factor),
+    times: m.get(p, s.times),
+  });
+}
+
+function readWavePair(m, p) {
+  const s = m.S.wavePair;
+  return freeze({
+    beat: readWaveField(m, p, s.beat),
+    carrier: readWaveField(m, p, s.carrier),
+    firsts: freeze([readWaveField(m, p, s.first, 0), readWaveField(m, p, s.first, 1)]),
+    seconds: freeze([readWaveField(m, p, s.second, 0), readWaveField(m, p, s.second, 1)]),
+  });
 }
 
 function readGlyph(m, p) {
@@ -1465,6 +1540,136 @@ export class Fractonica {
     }
     const { stroke, fill, lineWidth } = this.glyphSvgPath(glyph, placement);
     return freeze({ stroke: new Path2D(stroke), fill: fill ? new Path2D(fill) : null, lineWidth });
+  }
+
+  /* ---- wave digits (SPEC 17) ----------------------------------------------- */
+
+  /*
+   * A wave digit is { x, sigma }: x in −M..M, sigma +1 rising (no dot) or −1 falling (the dot); at ±M sigma
+   * may also be 0 and is read as +1. Every method takes the extreme M first (glyphExtreme gives it for the
+   * glyphs of SPEC 4; the balanced base-5 glyph of two strokes is 12) and every digit it returns is
+   * canonical. A digit or M the core refuses is thrown as FRC_ERR_ARG.
+   */
+
+  /** The phase of digit `w`, 0 .. 4M − 1: its glyph state index of SPEC 4.1. */
+  wavePhase(extreme, w) {
+    const m = this.#m;
+    m.begin();
+    const out = m.alloc(4);
+    m.ok(m.x.frc_wave_phase(u32(extreme, 'extreme'), writeWave(m, w, 'w'), out), 'frc_wave_phase');
+    return m.view.getUint32(out, true);
+  }
+
+  /** The digit at `phase`, any whole number (BigInt or safe integer), taken mod 4M. */
+  waveAtPhase(extreme, phase) {
+    const m = this.#m;
+    m.begin();
+    const out = m.alloc(m.S.wave.size);
+    m.ok(m.x.frc_wave_at_phase(u32(extreme, 'extreme'), i64(phase, 'phase'), out), 'frc_wave_at_phase');
+    return readWave(m, out);
+  }
+
+  /** `phase`, any whole number, as the shorter way round: −2M < result <= 2M. */
+  waveSignedPhase(extreme, phase) {
+    const m = this.#m;
+    m.begin();
+    const out = m.alloc(4);
+    m.ok(m.x.frc_wave_signed_phase(u32(extreme, 'extreme'), i64(phase, 'phase'), out), 'frc_wave_signed_phase');
+    return m.view.getInt32(out, true);
+  }
+
+  /** R(raw, sigma) of SPEC 17.2 for a raw amplitude in −2M..2M: { out, bounce } (bounce a Bounce member). */
+  waveReflect(extreme, raw, sigma) {
+    const m = this.#m;
+    m.begin();
+    const out = m.alloc(m.S.wave.size);
+    const bounce = m.alloc(4);
+    m.ok(m.x.frc_wave_reflect(u32(extreme, 'extreme'), i32(raw, 'raw'), i32(sigma, 'sigma'), out, bounce), 'frc_wave_reflect');
+    return freeze({ out: readWave(m, out), bounce: m.view.getInt32(bounce, true) });
+  }
+
+  /** ⊖W = (−x, sigma): the strokes mirror, the dot stays. */
+  waveNegate(extreme, w) {
+    const m = this.#m;
+    m.begin();
+    const out = m.alloc(m.S.wave.size);
+    m.ok(m.x.frc_wave_negate(u32(extreme, 'extreme'), writeWave(m, w, 'w'), out), 'frc_wave_negate');
+    return readWave(m, out);
+  }
+
+  /** W1 ⊕ W2 (SPEC 17.3) with its working: { out, addend, raw, rawSigma, rule, bounce }. */
+  waveAdd(extreme, a, b) {
+    const m = this.#m;
+    m.begin();
+    const out = m.alloc(m.S.waveSum.size);
+    m.ok(m.x.frc_wave_add(u32(extreme, 'extreme'), writeWave(m, a, 'a'), writeWave(m, b, 'b'), out), 'frc_wave_add');
+    return readWaveSum(m, out);
+  }
+
+  /** W1 ⊖ W2 = W1 ⊕ ⊖W2 (SPEC 17.3): as waveAdd, with `addend` = ⊖W2. */
+  waveSubtract(extreme, a, b) {
+    const m = this.#m;
+    m.begin();
+    const out = m.alloc(m.S.waveSum.size);
+    m.ok(m.x.frc_wave_subtract(u32(extreme, 'extreme'), writeWave(m, a, 'a'), writeWave(m, b, 'b'), out), 'frc_wave_subtract');
+    return readWaveSum(m, out);
+  }
+
+  /**
+   * W1 ⊞ W2 (SPEC 17.4), not a phase operation: { out, low, sum, velocities, net, sigma, carry, bounce }.
+   * `out` is the result in one digit; `low` with the carry (−1, 0, +1) kept, as sum − carry (2M + 1).
+   */
+  waveInterfere(extreme, a, b) {
+    const m = this.#m;
+    m.begin();
+    const out = m.alloc(m.S.waveInterference.size);
+    m.ok(m.x.frc_wave_interfere(u32(extreme, 'extreme'), writeWave(m, a, 'a'), writeWave(m, b, 'b'), out), 'frc_wave_interfere');
+    return readWaveInterference(m, out);
+  }
+
+  /** W1 ⊗ W2 (SPEC 17.5): { out, product (BigInt), phase, factor, times }; out is the digit at factor × times mod 4M. */
+  waveScale(extreme, a, b) {
+    const m = this.#m;
+    m.begin();
+    const out = m.alloc(m.S.waveScale.size);
+    m.ok(m.x.frc_wave_scale(u32(extreme, 'extreme'), writeWave(m, a, 'a'), writeWave(m, b, 'b'), out), 'frc_wave_scale');
+    return readWaveScale(m, out);
+  }
+
+  /**
+   * The beat W1 ⊖ W2 and the carrier W1 ⊕ W2 (SPEC 17.6), and the two candidates each digit comes back as:
+   * { beat, carrier, firsts: [W1 or …, …], seconds: [W2 or …, …] }.
+   */
+  wavePair(extreme, a, b) {
+    const m = this.#m;
+    m.begin();
+    const out = m.alloc(m.S.wavePair.size);
+    m.ok(m.x.frc_wave_pair(u32(extreme, 'extreme'), writeWave(m, a, 'a'), writeWave(m, b, 'b'), out), 'frc_wave_pair');
+    return readWavePair(m, out);
+  }
+
+  /** A digit as SPEC 17.7 writes it: "9", "9̇" (U+0307 when falling), "−9̇", "0̇"; toAscii makes it "-9^". */
+  formatWave(extreme, w) {
+    const m = this.#m;
+    m.begin();
+    const p = writeWave(m, w, 'w');
+    return m.text('frc_format_wave', (buf, size) => m.x.frc_format_wave(u32(extreme, 'extreme'), p, buf, size));
+  }
+
+  /**
+   * Read a digit as a person types it (SPEC 17.7): "9", "-9^", "−9̇", "+3.", " 12 ". @returns {{ wave, dotDropped }}
+   * where `dotDropped` says a dot written on ±M was dropped (the extreme is rising).
+   * @throws FractonicaError FRC_ERR_PARSE for text that is not a digit (the empty text too), FRC_ERR_RANGE for
+   *   a magnitude above M.
+   */
+  parseWave(extreme, text) {
+    const m = this.#m;
+    m.begin();
+    const source = m.putString(text, 'text');
+    const out = m.alloc(m.S.wave.size);
+    const dropped = m.alloc(4);
+    m.ok(m.x.frc_parse_wave(u32(extreme, 'extreme'), source.pointer, out, dropped), 'frc_parse_wave');
+    return freeze({ wave: readWave(m, out), dotDropped: m.view.getInt32(dropped, true) !== 0 });
   }
 
   /* ---- Pentads and notation (SPEC 7.5, 15) -------------------------------- */

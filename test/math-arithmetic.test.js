@@ -1,32 +1,18 @@
 /**
- * Arithmetic of wave digits (app/screens/math/math-arithmetic.js), the MATH screen's calculator's, without a
- * browser: the phase map against the glyph shim's states, the boundary reflection, the cases of the owner's guide
- * (with the three it gets wrong by its own phase map, as the phase map has them), and every pair of digits of one
- * stroke and of two computed natively and as phase arithmetic, which must agree.
+ * Arithmetic of wave digits as the MATH screen's calculator has it (app/screens/math/math-arithmetic.js over the
+ * core's frc_wave_*, SPEC §17, through the wasm), without a browser: the phase map against the glyph shim's states,
+ * the boundary reflection, the cases of the owner's guide (with the three it gets wrong by its own phase map, as
+ * the phase map has them), and every pair of digits of one stroke and of two computed on amplitudes and dots and as
+ * phase arithmetic, which must agree.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { quinaryState, quinaryStateCount } from '../public/app/model/shim-quinary-glyph.js';
-import {
-  OPERATIONS,
-  OPERATE,
-  add,
-  extremeOf,
-  interfere,
-  negate,
-  pair,
-  parseWave,
-  phaseOf,
-  reflect,
-  scale,
-  signedPhase,
-  subtract,
-  walkOf,
-  wave,
-  waveAt,
-  waveText,
-} from '../public/app/screens/math/math-arithmetic.js';
+import { OPERATIONS, extremeOf, waveArithmetic } from '../public/app/screens/math/math-arithmetic.js';
+import { frc } from './helpers.js';
+
+const { OPERATE, add, interfere, negate, pair, parseWave, phaseOf, reflect, scale, signedPhase, subtract, walkOf, wave, waveAt, waveText } = waveArithmetic(frc);
 
 const M = 12;
 const mod = (n, m) => ((n % m) + m) % m;
@@ -71,7 +57,7 @@ test('the boundary reflection: within, onto an extreme, over the peak, under the
   assert.deepEqual(reflect(-15, 1, M), { x: -9, sigma: -1, bounce: 'trough' });
   assert.deepEqual(reflect(24, 1, M), { x: 0, sigma: -1, bounce: 'crest' });
   assert.deepEqual(reflect(-24, 1, M), { x: 0, sigma: -1, bounce: 'trough' });
-  assert.throws(() => reflect(25, 1, M), RangeError);
+  assert.throws(() => reflect(25, 1, M), { status: 'FRC_ERR_ARG', call: 'frc_wave_reflect' });
 });
 
 test("the guide's cases for two strokes (M 12, 48 phases)", () => {
@@ -96,7 +82,7 @@ test("the guide's cases for two strokes (M 12, 48 phases)", () => {
   assert.deepEqual(sum('7^', '5^').out, w('-12'));
   // 7. inverse cancellation, for every digit, -12 included: its inverse is +12 (phase 36 -> 12), and -12 doubled
   // is the dotted 0 (36 + 36 = 72 = 24 mod 48), not 0
-  for (const digit of every(M)) assert.deepEqual(add(digit, negate(digit, M), M).out, w('0'), waveText(digit));
+  for (const digit of every(M)) assert.deepEqual(add(digit, negate(digit, M), M).out, w('0'), waveText(digit, M));
   assert.deepEqual(negate(w('-12'), M), w('12'));
   assert.deepEqual(sum('-12', '-12').out, w('0^'));
   // negation mirrors the strokes and keeps the dot
@@ -112,7 +98,7 @@ test('every pair, one stroke and two: computed on amplitudes and dots, it is the
       assert.equal(phaseOf(negate(a, m), m), mod(-pa, T));
       for (const b of every(m)) {
         const pb = phaseOf(b, m);
-        const label = `${strokes} stroke(s): ${waveText(a)} and ${waveText(b)}`;
+        const label = `${strokes} stroke(s): ${waveText(a, m)} and ${waveText(b, m)}`;
         const sum = add(a, b, m);
         assert.equal(phaseOf(sum.out, m), mod(pa + pb, T), `${label}: add`);
         // the three rules as the guide writes them, one by one, are the one formula
@@ -181,7 +167,7 @@ test('a wave digit is read as written: a sign, digits, a dot after them; nothing
   assert.deepEqual(parseWave('9^^', M), { ok: false, why: 'form' });
   assert.deepEqual(parseWave('13', M), { ok: false, why: 'range' });
   assert.deepEqual(parseWave('3', 2), { ok: false, why: 'range' });
-  assert.deepEqual([waveText(w('-9^')), waveText(w('4'))], ['-9^', '4']);
+  assert.deepEqual([waveText(w('-9^'), M), waveText(w('4'), M), waveText(w('0^'), M)], ['-9^', '4', '0^']);
   assert.deepEqual(OPERATIONS, Object.keys(OPERATE));
 });
 
@@ -198,7 +184,7 @@ test('the walk the calculator plays ends on the result, stays on the wave drawn,
     for (const a of every(m))
       for (const b of every(m))
         for (const op of OPERATIONS) {
-          const label = `${op} ${waveText(a)} ${waveText(b)}, ${strokes} stroke(s)`;
+          const label = `${op} ${waveText(a, m)} ${waveText(b, m)}, ${strokes} stroke(s)`;
           const { frames, trail, hops } = walkOf(op, a, b, m);
           const last = frames[frames.length - 1];
           assert.deepEqual(last.map((u) => waveAt(u, m)), ends[op](a, b, m), label);
@@ -216,6 +202,6 @@ test('the walk the calculator plays ends on the result, stays on the wave drawn,
   const minus = walkOf('subtract', w('10'), w('5'), M);
   assert.deepEqual([minus.b, minus.frames.map(([u]) => u)], [[5, 43], [10, 9, 8, 7, 6, 5]]);
   // interference of 10 and 5: up to 12, then down to 9, falling (the dot): the net velocity rises, the bounce flips it
-  assert.deepEqual(walkOf('interfere', w('10'), w('5'), M).frames.map(([u]) => waveText(waveAt(u, M))), ['10', '11', '12', '11^', '10^', '9^']);
-  assert.deepEqual(walkOf('interfere', w('3'), w('5^'), M).frames.map(([u]) => waveText(waveAt(u, M))), ['3', '4', '5', '6', '7', '8']);
+  assert.deepEqual(walkOf('interfere', w('10'), w('5'), M).frames.map(([u]) => waveText(waveAt(u, M), M)), ['10', '11', '12', '11^', '10^', '9^']);
+  assert.deepEqual(walkOf('interfere', w('3'), w('5^'), M).frames.map(([u]) => waveText(waveAt(u, M), M)), ['3', '4', '5', '6', '7', '8']);
 });

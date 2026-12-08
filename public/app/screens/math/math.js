@@ -5,9 +5,9 @@
  *   .ma-head     MATH and what it is
  *   .ma-body     scrolls when the window cannot hold it (the .more-below fade says so)
  *     .ma-calc   the calculator (math-calculator.js): A and B, an operation (add, subtract, interfere, scale, beat
- *                and carrier), one stroke or two; the result computed on amplitudes and dots (math-arithmetic.js),
- *                line by line, and played a state at a time on the circle of phases, the double arc wave and the
- *                amplitude rule
+ *                and carrier), one stroke or two; the result the core computes on amplitudes and dots (SPEC §17,
+ *                through math-arithmetic.js), line by line, and played a state at a time on the circle of
+ *                phases, the double arc wave and the amplitude rule
  *
  * STATE: what the calculator holds belongs to this screen alone, so it lives here and is remembered while the page
  * lives (`remembered`). TIME: nothing here moves with time; `update` returns the end of the running Blink only

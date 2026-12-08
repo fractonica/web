@@ -171,7 +171,7 @@ clang and wasm-ld by itself (`CLANG=` and `WASM_LD=` override it) and refuses a 
 | `notation` | SPEC section 15.6 and the worked examples of 15.2 to 15.5; the pure-mode wordings |
 | `ladder` | SPEC section 16.5 (exact rationals, compared digit for digit) and rows of the 16.1 table |
 | `roundtrip` | date ↔ instant, text ↔ date, civil fields ↔ instant, at 400 random instants each |
-| `crosscheck` | the module and the binding against a **native build of the core**, byte for byte: about 195,000 lines |
+| `crosscheck` | the module and the binding against a **native build of the core**, byte for byte: about 237,000 lines |
 | `layout` | struct layouts and enumerators against the header's text and a typed-in snapshot |
 | `module` | no imports, fixed memory, size budget; every header function exported, wrapped and typed |
 | `memory` | ten thousand mixed calls leave the memory, the scratch block and the keep block where they were |
@@ -188,7 +188,7 @@ clang and wasm-ld by itself (`CLANG=` and `WASM_LD=` override it) and refuses a 
 | `zones` | EARTH mode in zones off UTC (Kolkata, New York, St John's, Chatham, Lord Howe), one process per zone: the date line, the zone named in English under any language, the civil hour ticks of the Sun's ring against the platform's own clock across changes of offset |
 | `browser-device` | the page as a device in a hand: touch targets of 44 px, no text selection but the reading, Back between screens, a link that brings the same Blink back, `?t=` beyond a JavaScript Date, a wall clock set back, EARTH mode in three zones and a German browser, GO TO's messages, the title, named Tab stops; a clean console everywhere (so no Content-Security-Policy violation) |
 | `glyphs` | the GLYPHS without a browser: the one- and two-stroke glyphs against the lab's design, the scalar charts, the reading of a state, the converter's parsing and its round trips up to the int64 edge |
-| `math-arithmetic` | the MATH calculator's arithmetic of wave digits: every pair of one stroke and of two, computed on amplitudes and dots, is the phase arithmetic it names; the guide's cases; the walk the animation plays |
+| `math-arithmetic` | the MATH calculator's arithmetic of wave digits, the core's (SPEC §17) through the wasm: every pair of one stroke and of two, computed on amplitudes and dots, is the phase arithmetic it names; the guide's cases; the walk the animation plays |
 | `browser-glyphs` | GLYPHS in headless Chrome: both charts and the whole cycle, the state of the moment lit, picking and stepping a glyph, the converter's answers and refusals, the desktop arrangement |
 | `browser-math` | MATH in headless Chrome: the calculator played a state at a time and typed into, every operation, one stroke, its messages, reduced motion, the desktop arrangement |
 | `browser-catalogue` | LADDER and LENS in headless Chrome: rows and positions of the design, turning the wheel, the spine, opening the lens, focusing the instrument, the limb over 63 rungs, swipe down, pure and Earth at every kind of rung |

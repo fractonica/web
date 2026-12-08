@@ -170,6 +170,22 @@ FRCW_EXPORT(frcw_spec_version) const char *frcw_spec_version(void)
     S(frc_odometer_t) \
         F(frc_odometer_t, count) F(frc_odometer_t, strokes) F(frc_odometer_t, states) \
         A(frc_odometer_t, digit) F(frc_odometer_t, next_change) \
+    S(frc_wave_t) \
+        F(frc_wave_t, x) F(frc_wave_t, sigma) \
+    S(frc_wave_sum_t) \
+        F(frc_wave_sum_t, out) F(frc_wave_sum_t, addend) F(frc_wave_sum_t, raw) \
+        F(frc_wave_sum_t, raw_sigma) F(frc_wave_sum_t, rule) F(frc_wave_sum_t, bounce) \
+    S(frc_wave_interference_t) \
+        F(frc_wave_interference_t, out) F(frc_wave_interference_t, low) \
+        F(frc_wave_interference_t, sum) A(frc_wave_interference_t, velocity) \
+        F(frc_wave_interference_t, net) F(frc_wave_interference_t, sigma) \
+        F(frc_wave_interference_t, carry) F(frc_wave_interference_t, bounce) \
+    S(frc_wave_scale_t) \
+        F(frc_wave_scale_t, out) F(frc_wave_scale_t, product) F(frc_wave_scale_t, phase) \
+        F(frc_wave_scale_t, factor) F(frc_wave_scale_t, times) \
+    S(frc_wave_pair_t) \
+        F(frc_wave_pair_t, beat) F(frc_wave_pair_t, carrier) \
+        A(frc_wave_pair_t, first) A(frc_wave_pair_t, second) \
     S(frc_sync_t) \
         F(frc_sync_t, sync) F(frc_sync_t, quarter) F(frc_sync_t, helion) F(frc_sync_t, phase) \
         F(frc_sync_t, start) F(frc_sync_t, end) F(frc_sync_t, nominal) \
@@ -206,13 +222,14 @@ FRCW_EXPORT(frcw_spec_version) const char *frcw_spec_version(void)
  * The C type of a field as one letter (the letters of Python's `struct`):
  *   B u8   b i8   H u16   h i16   I u32   i i32   Q u64   q i64   f float
  *   P a pointer (frc_catalogue_t.instants_ms)   T a nested frc_threshold_t
+ *   W a nested frc_wave_t (the results of the wave functions, S17)
  * A field of any other type does not compile: add its letter here and its
  * reader in fractonica.js.
  */
 #define FRCW_TYPE(expr) _Generic((expr), \
     uint8_t: 'B', int8_t: 'b', uint16_t: 'H', int16_t: 'h', \
     uint32_t: 'I', int32_t: 'i', uint64_t: 'Q', int64_t: 'q', \
-    float: 'f', const int64_t *: 'P', frc_threshold_t: 'T')
+    float: 'f', const int64_t *: 'P', frc_threshold_t: 'T', frc_wave_t: 'W')
 
 #define FRCW_STRUCT_MARK 0xFFFFu
 
@@ -251,6 +268,8 @@ FRCW_EXPORT(frcw_layout_count) uint32_t frcw_layout_count(void)
 /* The binding reads an enum written through a pointer (frc_parse_date's
  * `finest`) as 32 bits. */
 _Static_assert(sizeof(frc_unit_t) == 4, "the binding reads frc_unit_t as 32 bits");
+/* ... and frc_wave_reflect's `bounce` the same way. */
+_Static_assert(sizeof(frc_bounce_t) == 4, "the binding reads frc_bounce_t as 32 bits");
 
 /* One path record of frcw_glyph_path: op, point count, six coordinates. */
 #define FRCW_PATH_RECORD 8
@@ -268,7 +287,7 @@ _Static_assert(sizeof(frc_unit_t) == 4, "the binding reads frc_unit_t as 32 bits
     B(FRC_TIME_NONE) N(FRC_US_PER_SECOND) B(FRC_US_PER_DAY) \
     N(FRC_FRAC_HALF) N(FRC_FRAC_QUARTER) \
     N(FRC_LEVEL_COUNT) N(FRC_CLOCK_MAX_LEVEL) N(FRC_SEQUENCE_LENGTH) N(FRC_LEVEL_NONE) \
-    N(FRC_MAX_STROKES) N(FRC_MAX_DIGITS) \
+    N(FRC_MAX_STROKES) N(FRC_MAX_DIGITS) N(FRC_WAVE_MAX_EXTREME) \
     N(FRC_SYNC_LEVEL) N(FRC_SYNC_CYCLES) N(FRC_SYNC_DAYS) \
     N(FRC_RATE_COUNT) B(FRC_INTERVAL_REFERENCE_MS) N(FRC_SCI_DIGITS) N(FRC_PREFIX_FACTORS_SIZE) \
     N(FRC_GLYPH_UNIT) N(FRC_GLYPH_INK) N(FRC_GLYPH_DOT_RADIUS) N(FRC_GLYPH_DOT_Y) \
@@ -280,6 +299,7 @@ _Static_assert(sizeof(frc_unit_t) == 4, "the binding reads frc_unit_t as 32 bits
     N(FRC_UNIT_NUCLIDE) N(FRC_UNIT_HELION) N(FRC_UNIT_PREON) N(FRC_UNIT_FLAVON) \
     N(FRC_UNIT_BLINK) N(FRC_UNIT_COUNT) \
     N(FRC_PEAK) N(FRC_NODE) N(FRC_VALLEY) N(FRC_END) \
+    N(FRC_BOUNCE_NONE) N(FRC_BOUNCE_CREST) N(FRC_BOUNCE_TROUGH) N(FRC_BOUNCE_TOUCH) N(FRC_BOUNCE_COUNT) \
     N(FRC_PENTAD_FULL) N(FRC_PENTAD_SHORT) N(FRC_PENTAD_ASCII) N(FRC_PENTAD_NUMERAL) \
     N(FRC_DATE_FULL) N(FRC_DATE_SHORT) N(FRC_DATE_LETTERS) N(FRC_DATE_SHORT_LETTERS) \
     N(FRC_MEDIUM_VACUUM) N(FRC_MEDIUM_BOUNDED) N(FRC_MEDIUM_DIAMOND) N(FRC_MEDIUM_WATER) \

@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { CivilForm, FractonicaError, PathOp, Quarter, Status, Unit } from '../public/lib/fractonica.js';
+import { Bounce, CivilForm, FractonicaError, PathOp, Quarter, Status, Unit } from '../public/lib/fractonica.js';
 import { A, cat, frc } from './helpers.js';
 
 const status = (name) => (error) => error instanceof FractonicaError && error.status === name;
@@ -357,4 +357,67 @@ test('quarters and units are named by the core', () => {
   assert.deepEqual(Object.values(Unit).slice(0, -1).map((unit) => frc.unitParts(unit)), [5, 5, 5, 13, 77, 36, 25, 65]);
   assert.deepEqual([Unit.PREON, Unit.FLAVON].map((unit) => frc.unitBlinks(unit)), [1625n, 65n]);
   assert.deepEqual([frc.formatLevelName(6), frc.formatLevelWord(6), frc.formatLevelName(24), frc.formatLevelName(62)], ['η', 'Eta', 'α1', 'ο2']);
+});
+
+test('wave digits (SPEC 17): the core\'s arithmetic as frozen objects, its refusals as FRC_ERR_ARG', () => {
+  const M = 12;
+  const w = (x, sigma = 1) => ({ x, sigma });
+  const frozen = (value) => assert.ok(Object.isFrozen(value));
+
+  // a digit and its phase
+  assert.equal(frc.wavePhase(M, w(-9, -1)), 33);
+  assert.equal(frc.wavePhase(M, w(12, 0)), 12, 'an extreme of derivative 0 is read as rising');
+  assert.deepEqual(frc.waveAtPhase(M, 33n), { x: -9, sigma: -1 });
+  assert.deepEqual(frc.waveAtPhase(M, -15), { x: -9, sigma: -1 }, 'any whole phase, BigInt or Number, mod 4M');
+  assert.deepEqual([frc.waveSignedPhase(M, 24), frc.waveSignedPhase(M, 25), frc.waveSignedPhase(M, -(2n ** 63n))], [24, -23, 16], '-2^63 = 16 mod 48');
+  frozen(frc.waveAtPhase(M, 0));
+
+  // R and the operations, with their working
+  assert.deepEqual(frc.waveReflect(M, 15, 1), { out: { x: 9, sigma: -1 }, bounce: Bounce.CREST });
+  assert.deepEqual(frc.waveNegate(M, w(9, -1)), { x: -9, sigma: -1 });
+  const sum = frc.waveAdd(M, w(10), w(5));
+  assert.deepEqual(sum, { out: { x: 9, sigma: -1 }, addend: { x: 5, sigma: 1 }, raw: 15, rawSigma: 1, rule: 1, bounce: Bounce.CREST });
+  frozen(sum);
+  frozen(sum.out);
+  assert.deepEqual(frc.waveSubtract(M, w(3), w(5, -1)).out, { x: -8, sigma: -1 });
+  assert.deepEqual(frc.waveSubtract(M, w(3), w(5, -1)).addend, { x: -5, sigma: -1 }, 'the addend of a difference is the mirrored digit');
+  const met = frc.waveInterfere(M, w(10), w(5));
+  assert.deepEqual(met, { out: { x: 9, sigma: -1 }, low: { x: -10, sigma: 1 }, sum: 15, velocities: [2, 7], net: 9, sigma: 1, carry: 1, bounce: Bounce.CREST });
+  frozen(met.velocities);
+  const scaled = frc.waveScale(M, w(5, -1), w(-2));
+  assert.deepEqual(scaled, { out: { x: 10, sigma: 1 }, product: -38n, phase: 10, factor: 19, times: -2 });
+  assert.equal(typeof frc.waveScale(1073741823, w(1073741822, -1), w(1073741823, 1)).product, 'bigint');
+  const both = frc.wavePair(M, w(10), w(5));
+  assert.deepEqual(both, {
+    beat: { x: 5, sigma: 1 },
+    carrier: { x: 9, sigma: -1 },
+    firsts: [{ x: 10, sigma: 1 }, { x: -10, sigma: -1 }],
+    seconds: [{ x: 5, sigma: 1 }, { x: -5, sigma: -1 }],
+  });
+  frozen(both.firsts);
+
+  // the written form, and reading it back
+  assert.deepEqual([frc.formatWave(M, w(-9, -1)), frc.formatWave(M, w(0, -1)), frc.formatWave(M, w(12, -1))], ['−9̇', '0̇', '12']);
+  assert.equal(frc.toAscii(frc.formatWave(M, w(-9, -1))), '-9^');
+  assert.deepEqual(frc.parseWave(M, ' −9̇ '), { wave: { x: -9, sigma: -1 }, dotDropped: false });
+  assert.deepEqual(frc.parseWave(M, '12^'), { wave: { x: 12, sigma: 1 }, dotDropped: true });
+  assert.throws(() => frc.parseWave(M, ''), status('FRC_ERR_PARSE'));
+  assert.throws(() => frc.parseWave(M, '9^^'), status('FRC_ERR_PARSE'));
+  assert.throws(() => frc.parseWave(M, '13'), status('FRC_ERR_RANGE'));
+
+  // refusals: the core's (a digit past M, a sigma of 0 off an extreme, M outside 1 .. 2^30 - 1, R past 2M)
+  // and the binding's (not an integer of the C type, not an object)
+  for (const call of [
+    () => frc.waveAdd(M, w(13), w(0)),
+    () => frc.waveAdd(M, w(3, 0), w(0)),
+    () => frc.wavePhase(0, w(0)),
+    () => frc.wavePhase(frc.constants.WAVE_MAX_EXTREME + 1, w(0)),
+    () => frc.waveReflect(M, 25, 1),
+    () => frc.waveReflect(M, 3, 0),
+  ]) {
+    assert.throws(call, status('FRC_ERR_ARG'));
+  }
+  assert.throws(() => frc.waveAdd(M, w(1.5), w(0)), (error) => status('FRC_ERR_ARG')(error) && error.call === 'fractonica.js');
+  assert.throws(() => frc.waveNegate(M, null), (error) => status('FRC_ERR_ARG')(error) && error.call === 'fractonica.js');
+  assert.throws(() => frc.waveAtPhase(-1, 0), (error) => status('FRC_ERR_ARG')(error) && error.call === 'fractonica.js');
 });
