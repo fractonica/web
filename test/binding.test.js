@@ -126,7 +126,7 @@ test('results are frozen plain objects with the documented shapes', () => {
     cat.dateAt(A).quarters, cat.spanBetween(A, A + 1n), cat.cyclePoints(6, cycle.cycle), cat.intervalAt(A), frc.constants,
     frc.layout, frc.referenceInterval, frc.ratePreset(3), frc.period(6, frc.referenceInterval), frc.civilFromTime(A),
     frc.glyphPath(glyph), frc.glyphPath(glyph)[0], frc.glyphSegments(glyph), frc.glyphBounds(2), frc.arcWaveRoot(0),
-    frc.spanParts(frc.spanOfLevel(5)), frc.parseDate('a#6 b#4 g#9 d#3 e#5'), frc, cat,
+    frc.spanParts(frc.spanOfLevel(5)), frc.parseDate('a#6 b#4 g#4 d#2 e#7'), frc, cat,
   ]) {
     assert.ok(Object.isFrozen(value));
   }
@@ -350,7 +350,11 @@ test('quarters and units are named by the core', () => {
   assert.equal(frc.formatUnitName(Unit.HELION, true), 'Helions');
   assert.equal(frc.unitBlinks(Unit.HELION), 58500n);
   assert.equal(frc.unitParts(Unit.HELION), 36);
-  // SPEC 3.1: S = [5, 13, 5, 5, 7, 11, 9, 4]
-  assert.deepEqual(Array.from({ length: 8 }, (_, level) => frc.factor(level)), [5, 13, 5, 5, 7, 11, 9, 4]);
+  // SPEC 3.1 (3.0.0): S = [5, 5, 5, 13, 7, 11, 9, 4]
+  assert.deepEqual(Array.from({ length: 8 }, (_, level) => frc.factor(level)), [5, 5, 5, 13, 7, 11, 9, 4]);
+  // SPEC 15.1, "Made of": Alpha 5 Beta, Beta 5 Gamma, Gamma 5 Delta, Delta 13 Nuclide, Nuclide 77 Helion,
+  // Helion 36 Preon, Preon 25 Flavon, Flavon 65 Blink
+  assert.deepEqual(Object.values(Unit).slice(0, -1).map((unit) => frc.unitParts(unit)), [5, 5, 5, 13, 77, 36, 25, 65]);
+  assert.deepEqual([Unit.PREON, Unit.FLAVON].map((unit) => frc.unitBlinks(unit)), [1625n, 65n]);
   assert.deepEqual([frc.formatLevelName(6), frc.formatLevelWord(6), frc.formatLevelName(24), frc.formatLevelName(62)], ['η', 'Eta', 'α1', 'ο2']);
 });

@@ -24,10 +24,12 @@ import { createFrame, outOfCatalogueText } from '../public/app/model/frame.js';
 import { ringSteps } from '../public/app/model/halves.js';
 import * as earth from '../public/app/model/earth.js';
 import { driftSeconds, signedDuration } from '../public/app/model/shim-earth-text.js';
+import { QUINARY_STATES, quinaryAt, quinaryAtQuarter, quinaryDigits, quinaryOutline, quinaryState, quinarySyncOdometer } from '../public/app/model/shim-quinary-glyph.js';
+import * as lab from '../lab/quinary-glyphs/model.js';
 import { createStore } from '../public/app/model/store.js';
 import { formatUrlState, parseUrlState } from '../public/app/model/url.js';
 import { readNow } from '../public/app/screens/now/now-reading.js';
-import { A, cat, frc } from './helpers.js';
+import { A, B, C, cat, frc } from './helpers.js';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 
@@ -189,7 +191,7 @@ test('store: a link brings the same moment back, to the microsecond; an instant 
   assert.match(window.location.search, /&at=1791460800\.\d+&/);
   const reopened = createStore({ frc, cat, window: fakeWindow(window.location.search) });
   assert.equal(reopened.state.cursor, blink.end, 'the reopened link shows the instant that was shown');
-  assert.equal(frc.formatDate(cat.dateAt(reopened.time()), DateForm.LETTERS, Unit.BLINK), 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 4ν');
+  assert.equal(frc.formatDate(cat.dateAt(reopened.time()), DateForm.LETTERS, Unit.BLINK), 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 9ν');
   // ?t= beyond a JavaScript Date (finding: "The number NaN cannot be converted to a BigInt") is dropped
   for (const search of ['?t=8640000000001', '?t=9223372036854&mode=pure', '?t=-9000000000000', '?t=9000000000000&at=9000000000000']) {
     const fallback = createStore({ frc, cat, window: fakeWindow(search) });
@@ -370,8 +372,9 @@ test('no trigonometry and no clock arithmetic in the app: circles and periods ar
     assert.doesNotMatch(source, /Math\.(sin|cos|tan|asin|acos)\b/, `${name}: positions on circles come from frc.arcPoint / frc.arcChild`);
     // the one inverse function allowed: turning a pointer position into an angle on the limb
     if (!name.endsWith(join('drawing', 'limb.js'))) assert.doesNotMatch(source, /Math\.atan2?\b/, name);
-    // the factor sequence, the Saros table and unit lengths never appear as numbers
-    assert.doesNotMatch(source, /\[\s*5\s*,\s*13\s*,\s*5\s*,\s*5\s*,\s*7\s*,\s*11\s*,\s*9\s*,\s*4\s*\]|58500|568972877|310\.9/, name);
+    // the factor sequence (SPEC 3.0.0's 5 5 5 13 7 11 9 4, nor SPEC 2.x's 5 13 5 5 ...), the Saros table and unit
+    // lengths never appear as numbers
+    assert.doesNotMatch(source, /\[\s*5\s*,\s*(5\s*,\s*5\s*,\s*13|13\s*,\s*5\s*,\s*5)\s*,\s*7\s*,\s*11\s*,\s*9\s*,\s*4\s*\]|58500|568972877|310\.9/, name);
     // a sign written in front of the core's text is formatting: the core signs its counts and spans
     // (frc_format_count_signed, frc_format_span_signed); only a shim may do it (shim-earth-text.js: a duration ahead)
     if (!/shim-/.test(name)) assert.doesNotMatch(source, /'\+'|`\+\$\{|−\$\{|'\\u2212'/, `${name}: a sign composed outside a shim`);
@@ -386,18 +389,72 @@ test('no trigonometry and no clock arithmetic in the app: circles and periods ar
       .map((file) => relative(PUBLIC, file))
       .filter((file) => /shim-/.test(file))
       .sort(),
-    [join('app', 'model', 'shim-earth-text.js')],
+    [
+      join('app', 'model', 'shim-earth-text.js'),
+      // the meanings of the Helions' names and the closing YHWH (frc_format_helion_meaning, _closing: requested)
+      join('app', 'model', 'shim-helion-meaning.js'),
+      // the two-stroke quinary glyph that replaced the ternary pair: its count and outline (frc_glyph5_*: requested)
+      join('app', 'model', 'shim-quinary-glyph.js'),
+    ].sort(),
   );
 });
 
 /* ------------------------------------------------------------------------- */
+
+test('the quinary glyph shim: 48 states as the lab settled them, changing exactly at the instants it gives', () => {
+  assert.equal(QUINARY_STATES, lab.stateCount(2));
+  for (let index = 0; index < QUINARY_STATES; index++) {
+    const state = quinaryState(index);
+    const want = lab.stateOf(index, 2);
+    assert.deepEqual([state.value, state.dotted], [want.value, want.dotted], `state ${index}`);
+    assert.deepEqual(quinaryDigits(state.value), lab.digitsOf(want.value, 2), `digits of ${want.value}`);
+    // the same strokes as the lab's settled defaults (stem, then top and bottom ends), at u = 1
+    const outline = quinaryOutline(index, { u: 1 });
+    const strokes = lab.glyphOf(want, 2).lines.map((line) => line.replace(/(-?\d+(?:\.\d+)?)/g, (n) => String(Number(n))));
+    assert.equal(outline.stroke, strokes.join(' '), `outline of state ${index}`);
+    assert.equal(outline.dot !== null, want.dotted);
+  }
+  assert.deepEqual([0, 1, 2, 3].map((quarter) => quinaryAtQuarter(quarter)), [12, 24, 36, 0]);
+  // at vector A the Helion is 0.8146 through: state 39 until the core's first microsecond of phase 40/48
+  const helion = cat.cycleAt(A, 6);
+  const now = quinaryAt(cat, 6, helion);
+  assert.equal(now.state, 39);
+  assert.equal(quinaryAt(cat, 6, cat.cycleAt(now.nextChange - 1n, 6)).state, 39);
+  assert.equal(quinaryAt(cat, 6, cat.cycleAt(now.nextChange, 6)).state, 40);
+  // the last state ends with the cycle
+  const last = cat.timeAtPhase(6, helion.cycle, 0xffffffff);
+  assert.equal(quinaryAt(cat, 6, cat.cycleAt(last, 6)).nextChange, helion.end);
+});
+
+test('the Sun\'s two quinary glyphs: floor(48 x 48 x the sync phase) in base 48, changing at the instants they give', () => {
+  // at vector A the sync is 0.35866 through: state 826 = 17 x 48 + 10 (the ternary odometer read 5 11 13)
+  const sync = cat.syncAt(A);
+  const now = quinarySyncOdometer(cat, sync);
+  assert.deepEqual(now.digits, [17, 10]);
+  assert.deepEqual(quinarySyncOdometer(cat, cat.syncAt(now.nextChange - 1n)).digits, [17, 10]);
+  assert.deepEqual(quinarySyncOdometer(cat, cat.syncAt(now.nextChange)).digits, [17, 11]);
+  // the steps are about 2.5 minutes (a sync of about four days in 2304)
+  const step = Number(now.nextChange - cat.timeAtSyncPhase(sync.sync, Math.ceil((826 * 2 ** 32) / 2304)));
+  assert.ok(step > 140e6 && step < 160e6, `a step of ${step} µs`);
+  // B and C, and the carry at C: 36 47 becomes 37 0
+  assert.deepEqual(quinarySyncOdometer(cat, cat.syncAt(B)).digits, [43, 38]);
+  const atC = quinarySyncOdometer(cat, cat.syncAt(C));
+  assert.deepEqual(atC.digits, [36, 47]);
+  assert.deepEqual(quinarySyncOdometer(cat, cat.syncAt(atC.nextChange)).digits, [37, 0]);
+  // a sync starts at 0 0 and its last state ends with it
+  const anchor = cat.syncByNumber(0);
+  assert.deepEqual(quinarySyncOdometer(cat, cat.syncAt(anchor.start + 1_000_000n)).digits, [0, 0]);
+  const last = quinarySyncOdometer(cat, cat.syncAt(sync.end - 1n));
+  assert.deepEqual([last.digits, last.nextChange], [[47, 47], sync.end]);
+});
 
 test('the instrument reads vector A: glyphs, beads 8 of 9, zeta 1 of 11, the Sun, the path to now', () => {
   const frame = createFrame(frc, cat, A);
   const reading = readInstrument(frame, 6, 2, 'pure');
   assert.equal(reading.lit, true);
   assert.equal(reading.letter, 'η');
-  assert.deepEqual([...reading.digits], [13, 0]);
+  // the quinary glyph (model/shim-quinary-glyph.js): floor(48 × 0.8146) = 39, where the ternary pair read 13 0
+  assert.equal(reading.glyph, 39);
   assert.equal(reading.name, '34η');
   assert.equal(reading.next, Quarter.END);
   assert.deepEqual(reading.thresholds.map((item) => item.word), ['End', 'Peak', 'Node', 'Valley']);
@@ -407,9 +464,10 @@ test('the instrument reads vector A: glyphs, beads 8 of 9, zeta 1 of 11, the Sun
   // 36 Preons, a long tick every 4; ticks 0..29 lit: "lit minus one is the count in the reading (29ι)"
   assert.deepEqual(reading.graduations, { count: 36, every: 4, lit: 29 });
   assert.ok(Math.abs(reading.fraction - 0.8146) < 1e-4);
-  // counter rings, parent first: zeta (11 slots, the 1st running), epsilon, then the majors
+  // counter rings, parent first: zeta (11 slots, the 1st running), epsilon, then the majors; since SPEC 3.0.0 the
+  // Delta's ring has the 13 slots of its Nuclides (ε#7 running) and the Beta's the 5 of its Gammas (γ#4)
   assert.deepEqual(reading.ancestors.map((ring) => ring.letter), ['ζ', 'ε', 'δ', 'γ', 'β', 'α']);
-  assert.deepEqual(reading.ancestors.map((ring) => [ring.slots, ring.current, ring.major]), [[11, 0, false], [7, 3, false], [5, 4, true], [5, 2, true], [13, 8, true], [5, 3, true]]);
+  assert.deepEqual(reading.ancestors.map((ring) => [ring.slots, ring.current, ring.major]), [[11, 0, false], [7, 3, false], [13, 6, true], [5, 1, true], [5, 3, true], [5, 3, true]]);
   assert.equal(reading.ancestors[0].slotFraction, frame.cycle(6).fraction, 'the running slot of zeta is lit as far as the Helion has run');
   // the Sun: 19 slots, Pentad II Helion 2 = the 7th Helion of sync 4820, Pentads begin at 0 5 10 15
   assert.deepEqual({ ...reading.sun, fraction: 0, slotFraction: 0 }, { slots: 19, current: 6, slotFraction: 0, fraction: 0, groups: [0, 5, 10, 15] });
@@ -420,6 +478,7 @@ test('the instrument reads vector A: glyphs, beads 8 of 9, zeta 1 of 11, the Sun
   assert.ok(reading.steps.every((step) => step.progress >= 0 && step.progress < 1));
   // level 7, the other period of the pair
   assert.deepEqual([...frame.odometer(7).digits], [5, 4]);
+  assert.equal(frame.quinary(7).state, 15);
   assert.deepEqual([frame.cycle(7).local + 1, frame.cycle(7).siblings], [8, 9]);
 });
 
@@ -481,21 +540,25 @@ test('geometry: the Helion on the reference phone is the design; every focus kee
 test('the NOW screen reads vector A in pure mode, and says nothing of Earth', () => {
   const frame = createFrame(frc, cat, A);
   const now = readNow(frame, 6, 'pure');
-  assert.equal(now.stamp, 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν');
-  assert.deepEqual(now.reading, { main: ['ε#5', '34η', '29ι'], fine: ['21λ', '3ν'] });
-  assert.deepEqual([now.dateName, now.dateQuarter], ['Delta Trifracton', 'End']);
-  assert.deepEqual(now.majors.map((major) => `${major.letter} ${major.name} ${major.quarter}`), ['α Alpha Hexafracton Valley', 'β Beta Tetrafracton Valley', 'γ Gamma Nonafracton Valley', 'δ Delta Trifracton End']);
+  // SPEC 15.6, vector A: the stamp, and the full date's majors in words
+  assert.equal(now.stamp, 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν');
+  assert.deepEqual(now.reading, { main: ['ε#7', '34η', '29ι'], fine: ['8λ', '8ν'] });
+  assert.deepEqual([now.dateName, now.dateQuarter], ['Delta Difracton', 'Node']);
+  assert.deepEqual(now.majors.map((major) => `${major.letter} ${major.name} ${major.quarter}`), ['α Alpha Hexafracton Valley', 'β Beta Tetrafracton Valley', 'γ Gamma Tetrafracton Node', 'δ Delta Difracton Node']);
   assert.deepEqual(
-    now.countdowns.map((c) => [c.letter, c.kind, c.quarter, c.span, c.local, c.siblings, [...c.digits]]),
-    // the core counts a span greedily and never rounds up (SPEC 15.4): 43λ 21ν, where the design brief wrote 44λ
+    now.countdowns.map((c) => [c.letter, c.kind, c.quarter, c.span, c.local, c.siblings, c.glyph]),
+    // the core counts a span greedily and never rounds up (SPEC 15.4): 16λ 56ν (16.87 Flavons), never 17λ; the
+    // design brief, drawn for SPEC 2.x, wrote the old figure rounded up, 44λ.
     // θ is "between" in the core's words (frc_format_level_kind; the web wrote "between units" before)
-    [['η', 'Helion', 'End', '6ι 43λ', 0, 11, [13, 0]], ['θ', 'between', 'Node', '43λ 21ν', 7, 9, [5, 4]]],
+    [['η', 'Helion', 'End', '6ι 16λ', 0, 11, 39], ['θ', 'between', 'Node', '16λ 56ν', 7, 9, 15]],
   );
   assert.deepEqual({ ...now.pentad }, { index: 1, helion: 2, helions: 5, name: 'Pentad II', numeral: 'II', detail: 'Helion 2 of 5' });
-  // the drift in Flavons, cut toward zero by the core (the lead's ruling for every client; it read "−2η 23ι" before,
-  // and the design's "−6 236λ" is the same drift rounded)
-  assert.deepEqual([[...now.sun.digits], now.sun.number, now.sun.drift, now.sun.nextQuarter, now.sun.nextSpan], [[5, 11, 13], '4 820', '−6 235λ', 'Node', '2η 24ι']);
-  assert.deepEqual(now.upcoming.map((row) => `${row.sun ? 'Sun' : row.symbol} ${row.quarter} ${row.span}`), ['ζ Peak 1η 33ι', 'Sun Node 2η 24ι', 'ε Node 4η 24ι', 'δ End 43η 6ι', 'γ Valley 4ε 23η']);
+  // the drift in Flavons, cut toward zero by the core (the lead's ruling for every client; it read "−2η 23ι" before):
+  // SPEC 12 A's −48 469.99 s is 2 398.3 Flavons of 20.21 s (SPEC 3.0.0; the design's "−6 236λ" is the SPEC 2.x
+  // drift, in Flavons of 7.77 s, rounded)
+  assert.deepEqual([[...now.sun.digits], now.sun.number, now.sun.drift, now.sun.nextQuarter, now.sun.nextSpan], [[17, 10], '4 820', '−2 398λ', 'Node', '2η 24ι']);
+  // the 7th of the Delta's 13 Nuclides holds the Delta's middle: the ε node and the δ node are one instant
+  assert.deepEqual(now.upcoming.map((row) => `${row.sun ? 'Sun' : row.symbol} ${row.quarter} ${row.span}`), ['ζ Peak 1η 33ι', 'Sun Node 2η 24ι', 'ε Node 4η 24ι', 'δ Node 4η 24ι', 'γ Node 1δ 4η']);
   for (const focus of [0, 3, 6, 9, 13]) {
     for (const text of [...strings(readNow(frame, focus, 'pure')), ...strings(readInstrument(frame, focus, 3, 'pure')), describeInstrument(frame, focus)]) {
       assert.doesNotMatch(text, EARTH_TEXT, `pure text "${text}" (focus ${focus})`);
@@ -511,7 +574,7 @@ test('EARTH mode adds the translations of DESIGN.md section 9 (zone: UTC here)',
   // the clock time 12:05:40 (the web's own shim cut it to "5 min 40 s" before the core wrote durations)
   assert.deepEqual(now.countdowns.map((c) => [c.earthTime, c.earthDuration]), [['12:56:12', '56 min 12 s'], ['12:05:40', '5 min 41 s']]);
   assert.deepEqual([now.sun.earthStart, now.sun.earthDrift, now.sun.earthNext], ['7 OCT 01:34', '−48 469.99 s', '9 OCT 01:34:04']);
-  assert.deepEqual(now.upcoming.map((row) => row.earth), ['21:46:43', '9 OCT 01:34', '9 OCT 11:40', '17 OCT 14:11', '17 DEC 09:05']);
+  assert.deepEqual(now.upcoming.map((row) => row.earth), ['21:46:43', '9 OCT 01:34', '9 OCT 11:40', '9 OCT 11:40', '8 MAY 05:12']);
   const reading = readInstrument(frame, 6, 2, 'earth');
   assert.deepEqual(reading.thresholds.map((item) => `${item.word} ${item.time}`), ['End 12:56', 'Peak 09:08', 'Node 10:24', 'Valley 11:40']);
   // the civil days of the sync on the Sun's ring: an hour tick for each whole hour, the midnights lettered
@@ -550,7 +613,7 @@ test('every focus level reads at every kind of instant; outside the catalogue no
       for (const mode of ['pure', 'earth']) {
         const reading = readInstrument(frame, focus, 3, mode);
         assert.equal(reading.lit, true);
-        assert.equal(reading.digits.length, 2);
+        assert.ok(Number.isInteger(reading.glyph) && reading.glyph >= 0 && reading.glyph < QUINARY_STATES);
         assert.ok(reading.beads.lit >= 0 && reading.beads.lit < reading.beads.count);
         assert.ok(reading.graduations.lit >= 0 && reading.graduations.lit < reading.graduations.count);
         const now = readNow(frame, focus, mode);
@@ -570,7 +633,7 @@ test('every focus level reads at every kind of instant; outside the catalogue no
   assert.equal(beyond.cycle(6), null);
   assert.equal(outOfCatalogueText(frc, cat), 'OUT OF CATALOGUE · α#1 – α#18');
   const dark = readInstrument(beyond, 6, 2, 'pure');
-  assert.deepEqual([dark.lit, dark.digits, dark.steps, dark.next, dark.beads.lit, dark.changes.length], [false, null, null, -1, -1, 0]);
+  assert.deepEqual([dark.lit, dark.glyph, dark.steps, dark.next, dark.beads.lit, dark.changes.length], [false, null, null, -1, -1, 0]);
   assert.ok(dark.ancestors.every((ring) => ring.current === -1 && ring.fraction === null));
   assert.deepEqual(readNow(beyond, 6, 'pure'), { lit: false, out: 'OUT OF CATALOGUE · α#1 – α#18', earthLine: '', changes: [] });
   assert.equal(describeInstrument(beyond, 6), 'Instrument, focus Eta. Nothing lit.');

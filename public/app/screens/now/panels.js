@@ -9,19 +9,21 @@
  *
  *   .now-info > .now-column   the scrolling box and its content; inside:
  *   .pentad        the Pentad mark (pentagon / square) and its name
- *   .date-words    DELTA TRIFRACTON · END                         (phone)
+ *   .date-words    DELTA DIFRACTON · NODE                         (phone)
  *   .majors        the four major names with their quarter words   (desktop)
- *   .reading       ε#5 34η 29ι  21λ 3ν
+ *   .reading       ε#7 34η 29ι  8λ 8ν
+ *   .helion-title  Jesse / GIFT: the running Helion's name (SPEC 15.7) and its meaning, at the top
  *   .earth-line    ⊕ THU 8 OCT 2026 · 12:00:00 UTC                 (Earth mode)
- *   .countdowns    two periods: bead counter, "η END IN", the span (+ glyph pair on desktop)
- *   .sun           three-glyph sync odometer | SOLAR SYNC | DRIFT | <quarter> IN
+ *   .countdowns    two periods: bead counter, "η END IN", the span (+ the quinary glyph on desktop)
+ *   .sun           sync odometer (two quinary glyphs) | SOLAR SYNC | DRIFT | <quarter> IN
  *   .upcoming      NEXT THRESHOLDS                                 (desktop)
  *
  * `build()` makes the tree once; `update(reading)` writes a reading of
  * now-reading.js into it and touches only what changed.
  */
+import { Unit } from '../../../lib/fractonica.js';
 import { beadRow, pentadMark, quarterMark, sunMark } from '../../drawing/marks.js';
-import { SUN_PITCH, odometerSvg, updateOdometerSvg } from '../../drawing/glyphs.js';
+import { quinaryScale, quinarySvg, updateQuinarySvg } from '../../drawing/glyphs.js';
 import { EARTH_SIGN } from '../../model/earth.js';
 import { h, readingNodes, setHidden, setReading, setText, setWords } from '../../shell/dom.js';
 
@@ -63,13 +65,18 @@ export function buildPanels(frc) {
   }));
   const majors = h('div', { class: 'majors' }, ...majorRows.map((row) => h('div', { class: 'major' }, row.letter, row.name, row.quarter)));
   const reading = h('p', { class: 'reading', 'aria-label': '' });
+  // the running Helion's name and what it means, at the top (phone: between the Pentad and the mode; desktop: over
+  // the column), as in the iOS app
+  const helionNameText = h('span', { class: 'ht-name' });
+  const helionMeaning = h('span', { class: 'caps ht-meaning' });
+  const helionName = h('p', { class: 'helion-title' }, helionNameText, helionMeaning);
   const earthDate = earthLine('earth-line');
 
   // --- the two periods --------------------------------------------------------
   const periods = [0, 1].map(() => {
     const beads = beadRow();
     const period = {
-      glyphs: odometerSvg(frc, [0, 0], { u: U.pair }),
+      glyphs: quinarySvg(0, { u: U.pair * quinaryScale(frc) }),
       headLetter: h('span', { class: 'cd-letter' }),
       kind: h('span', { class: 'caps' }),
       beads,
@@ -93,7 +100,8 @@ export function buildPanels(frc) {
   const countdowns = h('div', { class: 'countdowns' }, ...periods.map((p) => p.element));
 
   // --- the Sun ----------------------------------------------------------------
-  const sunGlyphs = odometerSvg(frc, [0, 0, 0], { u: U.sunPhone, pitch: SUN_PITCH });
+  // two quinary glyphs, as tall as the three ternary ones they replaced
+  const sunGlyphs = quinarySvg([0, 0], { u: U.sunPhone * quinaryScale(frc) });
   sunGlyphs.classList.add('sol');
   const sunColumn = (label) => {
     const column = { label: h('div', { class: 'caps', text: label }), value: h('div', { class: 'value' }), earth: earthLine() };
@@ -115,6 +123,7 @@ export function buildPanels(frc) {
   const column = h(
     'div',
     { class: 'now-column' },
+    helionName,
     pentad,
     dateWords,
     majors,
@@ -129,10 +138,10 @@ export function buildPanels(frc) {
   const element = h('div', { class: 'now-info', role: 'region', 'aria-label': 'The reading' }, column);
 
   /** Write a reading into the tree. */
-  function update(now, layout) {
+  function update(now, layout, away = false) {
     element.classList.toggle('out-of-catalogue', !now.lit);
     setEarth(earthDate, now.earthLine);
-    for (const block of [pentad, dateWords, majors, countdowns, sun, upcoming, ...rules]) block.style.visibility = now.lit ? '' : 'hidden';
+    for (const block of [pentad, dateWords, majors, helionName, countdowns, sun, upcoming, ...rules]) block.style.visibility = now.lit ? '' : 'hidden';
     if (!now.lit) {
       // design ruling 7: the reading is replaced by the words, nothing else is shown
       setText(reading, now.out);
@@ -152,6 +161,12 @@ export function buildPanels(frc) {
       setWords(majorRows[i].quarter, major.quarter);
     });
 
+    setText(helionNameText, now.helion.name);
+    setWords(helionMeaning, now.helion.meaning);
+    helionName.setAttribute('aria-label', [`${now.helion.word} ${now.helion.name}`, now.helion.meaning].filter(Boolean).join(', '));
+    // on a phone the way back to the present stands where the name does: it gives way while the cursor is away
+    helionName.classList.toggle('away', away);
+
     const text = [...now.reading.main, ...now.reading.fine].join(' ');
     if (reading.dataset.text !== text) {
       reading.dataset.text = text;
@@ -164,10 +179,13 @@ export function buildPanels(frc) {
 
     now.countdowns.forEach((countdown, i) => {
       const period = periods[i];
-      updateOdometerSvg(frc, period.glyphs, countdown.digits, { u: U.pair });
+      updateQuinarySvg(period.glyphs, countdown.glyph, { u: U.pair * quinaryScale(frc) });
       setText(period.headLetter, countdown.letter);
       setWords(period.kind, countdown.kind);
-      period.beads.update(countdown.siblings, countdown.local, layout === 'desktop' ? 9.5 : 8.2);
+      // the Alphas get no beads: their row (18 of them) would run into the next period's column (the owner, 2026-12-08)
+      const counted = countdown.level !== frc.unitLevel(Unit.ALPHA);
+      period.beads.element.toggleAttribute('hidden', !counted); // an SVG element has no `hidden` property, only the attribute
+      if (counted) period.beads.update(countdown.siblings, countdown.local, layout === 'desktop' ? 9.5 : 8.2);
       // no threshold ahead (the catalogue's closing instant): the label goes with the span
       setText(period.labelLetter, countdown.quarter ? `${countdown.letter}  ` : '');
       setWords(period.labelWords, countdown.quarter ? `${countdown.quarter}  in` : '');
@@ -178,7 +196,7 @@ export function buildPanels(frc) {
     const hasSun = now.sun !== null;
     sun.style.visibility = hasSun ? '' : 'hidden';
     if (hasSun) {
-      updateOdometerSvg(frc, sunGlyphs, now.sun.digits, { u: layout === 'desktop' ? U.sunDesktop : U.sunPhone, pitch: SUN_PITCH });
+      updateQuinarySvg(sunGlyphs, now.sun.digits, { u: (layout === 'desktop' ? U.sunDesktop : U.sunPhone) * quinaryScale(frc) });
       setReading(sunNumber.value, now.sun.number);
       setReading(sunDrift.value, now.sun.drift);
       setWords(sunNext.label, `${now.sun.nextQuarter} in`);

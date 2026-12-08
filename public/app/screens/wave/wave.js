@@ -9,7 +9,8 @@
  *                          says how far the cursor is and returns on a click
  *                          (EARTH mode: the Earth date-time under it, its six fields tumblers too)
  *   the Sun's lane         the solar sync that holds the moment: Pentads, quarters; drag for coarse moves
- *   the wave               the focused level's cycles laid along a line; drag to scrub
+ *   the wave               the focused level's cycles laid along a line; drag to scrub; a tap on an
+ *                          anchor (a ring at a peak, node, valley or end) says its moment, a second travels
  *   the threshold rule     the four thresholds of the cycle under the hairline
  *   the limb, laid straight   change the focused level: the wave re-scales to it
  *   NEXT THRESHOLDS        across the levels around the focus, nearest first
@@ -90,7 +91,7 @@ export const screen = {
     const sunCaption = buildSunCaption();
     const sun = createSunLane({ store });
     const waveCaption = buildWaveCaption();
-    const field = createWaveField({ store });
+    const field = createWaveField({ store, refresh: () => clock.refreshSoon() });
     // the same control as the instrument's limb, laid straight: the wave re-scales to the level under its index
     const limb = createLimb({ frc, shape: 'straight', min: FOCUS_MIN, max: FOCUS_MAX, get: () => store.state.focus, set: (level) => store.setFocus(level), describe: describeLevel, label: 'Scale: the level of the wave' });
     const next = buildNext(frc);
@@ -100,7 +101,7 @@ export const screen = {
       moment.head,
       // one under the other on a phone, side by side on a desktop (styles/wave.css)
       h('div', { class: 'wave-top' }, moment.element, h('div', { class: 'wave-sun' }, sunCaption.element, sun.element)),
-      h('div', { class: 'wave-main' }, waveCaption.element, field.element),
+      h('div', { class: 'wave-main' }, waveCaption.element, field.element, field.label),
       limb.element,
       next.element,
     );

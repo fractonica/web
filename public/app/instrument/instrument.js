@@ -209,7 +209,7 @@ export function createInstrument({ store, topInset = () => 0, onCentre = () => {
       ? {
           next: tweens.follow('next', reading.next, FADE.threshold),
           beads: tweens.follow('beads', reading.beads.lit, FADE.bead),
-          digits: tweens.follow('digits', reading.digits, FADE.glyph),
+          glyph: tweens.follow('glyph', reading.glyph, FADE.glyph),
         }
       : null;
     paint(reading, motion);

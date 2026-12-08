@@ -5,7 +5,7 @@
  *     .rail            (desktop: the left rail; phone: its children are laid out by the grid)
  *       .mode-toggle   the PURE / EARTH toggle: an empty ring, or the ring with its cross
  *       .now-mark      the way back to the present, shown while the cursor is away, on every screen
- *       nav.sigils     the four sigils: NOW, LADDER, LENS, WAVE (inline SVG, no icon font)
+ *       nav.sigils     the sigils: NOW, LADDER, LENS, WAVE, SEQUENCE, GLYPHS, MATH (inline SVG, no icon font)
  *     main#screen      the mounted screen
  *
  * The shell registers ONE view with the scheduler: on each pass it reads a
@@ -13,8 +13,9 @@
  * to the mounted screen (screens/contract.js).
  *
  * Keyboard: Tab reaches the mode toggle, the sigils, the limb and the centre
- * of the instrument; Left / Right step the focus (on the lens: its level) from anywhere; Escape leaves
- * the lens, or returns to the present when the cursor is away.
+ * of the instrument; Left / Right step the focus (on the lens: its level) from anywhere, unless the
+ * mounted screen takes the step itself (its `step`: the SEQUENCE turns its wheel, Up / Down too);
+ * Escape leaves the lens, or returns to the present when the cursor is away.
  */
 import { DateForm, Unit } from '../../lib/fractonica.js';
 import { modeRing, sigil } from '../drawing/marks.js';
@@ -24,14 +25,17 @@ import { EARTH_SIGN, titleDate } from '../model/earth.js';
 import { SCREENS } from '../model/url.js';
 import { screen as ladder } from '../screens/ladder/ladder.js';
 import { screen as lens } from '../screens/lens/lens.js';
+import { screen as glyphs } from '../screens/glyphs/glyphs.js';
+import { screen as math } from '../screens/math/math.js';
 import { screen as now } from '../screens/now/now.js';
+import { screen as sequence } from '../screens/sequence/sequence.js';
 import { screen as wave } from '../screens/wave/wave.js';
 import { h, setHidden, setReading, setText } from './dom.js';
 
 /** Every screen module, by id. To add a screen: write the module, list it here and in model/url.js SCREENS. */
-const SCREEN_MODULES = Object.freeze({ now, ladder, lens, wave });
-/** The engraved word of each screen (design ruling 4). */
-const SCREEN_WORDS = Object.freeze({ now: 'NOW', ladder: 'LADDER', lens: 'LENS', wave: 'WAVE' });
+const SCREEN_MODULES = Object.freeze({ now, ladder, lens, wave, sequence, glyphs, math });
+/** The engraved word of each screen (design ruling 4; SEQUENCE as the iOS app names it). */
+const SCREEN_WORDS = Object.freeze({ now: 'NOW', ladder: 'LADDER', lens: 'LENS', wave: 'WAVE', sequence: 'SEQUENCE', glyphs: 'GLYPHS', math: 'MATH' });
 const MODE_WORDS = Object.freeze({ pure: 'PURE', earth: 'EARTH' });
 /** The name in the document title (the same as index.html's and the manifest's). */
 const APP_NAME = 'Fractonica';
@@ -113,7 +117,7 @@ export function createShell({ root, store, clock, ground }) {
   }
 
   /**
-   * The document title: the app's name, then the moment shown at the Preon's grain ("Fractonica · δ#3 ε#5 34η
+   * The document title: the app's name, then the moment shown at the Preon's grain ("Fractonica · δ#2 ε#7 34η
    * 29ι", from the core's short letter form), so that the tab names the app and changes about every eight
    * minutes, never with every Blink (nothing blinks, the tab included). EARTH mode adds the civil date and minute.
    */
@@ -135,7 +139,7 @@ export function createShell({ root, store, clock, ground }) {
     const present = store.now();
     let offset = '';
     if (frame.inCatalogue && cat.contains(present) && present !== frame.t) {
-      // the core says the direction: "+18ι 13λ" to a later instant, "−6ι 43λ" to an earlier one
+      // the core says the direction: "+18ι 5λ" to a later instant, "−6ι 16λ" to an earlier one
       offset = frc.formatSpanSigned(cat.spanBetween(present, frame.t));
     }
     setReading(nowOffset, offset);
@@ -162,7 +166,11 @@ export function createShell({ root, store, clock, ground }) {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     const tag = event.target instanceof Element ? event.target.tagName : '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (event.key === 'ArrowRight') store.stepScale(1);
+    // a screen that scales by something of its own takes the step (ScreenInstance.step); else the focus moves
+    const steps = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 };
+    if (event.key in steps && mounted?.step?.(steps[event.key])) {
+      // taken by the screen
+    } else if (event.key === 'ArrowRight') store.stepScale(1);
     else if (event.key === 'ArrowLeft') store.stepScale(-1);
     else if (event.key === 'Escape') {
       if (store.state.screen === 'lens') store.back();

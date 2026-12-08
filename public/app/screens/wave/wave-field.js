@@ -24,16 +24,32 @@
  * The px -> instant step of a scrub is the core's: a place in a cycle is a
  * phase (`frc.fracFromDouble`, a change of container) and `cat.timeAtPhase`
  * gives the first microsecond at it. Nothing is interpolated here.
+ *
+ * ANCHORS: a small ring on the wave's thick line at every threshold it draws:
+ * the ends and middles of its arcs, which are the peaks, nodes, valleys and
+ * ends of the level under the focus (model/halves.js `waveThresholdPlaces`;
+ * the instants are the core's, wave-reading.js `readAnchors`). Where they
+ * would stand closer than MIN_ANCHOR_GAP px, only the focused level's own four
+ * per cycle are shown. A press that does not move selects the anchor nearest
+ * to it within a 44 x 44 px square: the label beside it says the threshold
+ * and the stamp of its instant (EARTH mode: the civil date and time). A second
+ * press on it, or on the label, travels there (`store.setCursor`). Escape, a
+ * press anywhere else, or the anchor leaving the view lets it go. Keys: Enter
+ * on the wave selects the anchor nearest to the hairline and gives the label
+ * the focus; on the label Left / Right move to the neighbouring anchor and
+ * Enter travels. A press that moves is a scrub, exactly as before.
  */
-import { engraved, fitCanvas, line, measure, ring, text } from '../../drawing/canvas.js';
+import { engraved, fitCanvas, line, measure, text } from '../../drawing/canvas.js';
 import { paintNowPoint } from '../../drawing/arcs.js';
-import { WAVE_RADIUS, WAVE_REACH, fitWaveCell, paintWave } from '../../drawing/wave.js';
+import { WAVE_RADIUS, WAVE_REACH, anchorPoints, fitWaveCell, paintAnchors, paintWave } from '../../drawing/wave.js';
 import { canvasFont, theme } from '../../design/tokens.js';
 import { paintReading } from '../../instrument/draw.js';
 import { prefersReducedMotion } from '../../instrument/motion.js';
-import { waveSteps } from '../../model/halves.js';
+import { EARTH_SIGN } from '../../model/earth.js';
+import { waveSteps, waveThresholdPlaces } from '../../model/halves.js';
 import { stepThreshold } from '../../model/travel.js';
-import { capture } from '../../shell/dom.js';
+import { capture, h, setHidden, setReading, setWords } from '../../shell/dom.js';
+import { readAnchor, readAnchors } from './wave-reading.js';
 
 /** A press that travels less than this is not a scrub. */
 const DRAG_SLOP = 3;
@@ -56,12 +72,20 @@ const WHEEL_STEP = 80;
 const MOVE_PX = 0.5;
 /** No cycle further than this from the hairline is ever in view. */
 const FAR = 64;
+/** Anchors closer than this (px) on the line are too close to tell apart: then only the focused level's are shown. */
+const MIN_ANCHOR_GAP = 10;
+/** A press selects the nearest anchor within a square this wide around it (a finger's target, app.css). */
+const ANCHOR_HIT = 44;
+/** The label stands this far above (or below) its anchor, and this far from the field's sides (px). */
+const LABEL_GAP = 10;
+const LABEL_EDGE = 6;
 
 /**
  * @param {object} options
  * @param {import('../../model/store.js').Store} options.store
+ * @param {() => void} [options.refresh] ask for a pass (the selected anchor is drawn on the next one)
  */
-export function createWaveField({ store }) {
+export function createWaveField({ store, refresh = () => {} }) {
   const { frc, cat } = store;
 
   /**
@@ -80,10 +104,30 @@ export function createWaveField({ store }) {
   element.setAttribute('aria-valuemin', '0');
   element.append(canvas);
 
+  // the label of the selected anchor: a button beside the slider (a slider's children are not read), placed over
+  // the wave by `placeLabel`; a click on it travels to the anchor's instant
+  const labelWord = h('span', { class: 'caps anchor-word' });
+  const labelGo = h('span', { class: 'caps anchor-go', text: 'GO TO' });
+  const labelStamp = h('span', { class: 'anchor-stamp' });
+  const labelEarth = h('span', { class: 'earth anchor-earth', hidden: true });
+  const label = h('button', { type: 'button', class: 'anchor-label', hidden: true }, h('span', { class: 'anchor-head' }, labelWord, labelGo), labelStamp, labelEarth);
+
   /** Where things stand in the canvas, px; null until the element has a size. */
   let box = null;
   /** The cell of the focused level at the fitted size (drawing/wave.js). */
   let cell = null;
+  /** The anchors of one cycle at the fitted size: the places of `waveThresholdPlaces` with their x, y in the cell. */
+  let places = [];
+  /** The instants of the anchors of a cycle, asked of the core once (key: the cycle). */
+  const anchorInstants = new Map();
+  /** The anchors at the last paint, in time order, canvas px: { x, y, level, quarter, instant, own, lit }. */
+  let anchorsInView = [];
+  /** The selected anchor (one of anchorsInView, matched by its instant from paint to paint), or null. */
+  let selected = null;
+  /** What the label shows (a change rewrites it), its size, and where it may stand (canvas px). */
+  let labelKey = null;
+  let labelSize = { width: 0, height: 0 };
+  let labelBand = { top: 0, bottom: 0 };
 
   /**
    * Fit the canvas to its element and the cell to the canvas. Call when the
@@ -105,6 +149,17 @@ export function createWaveField({ store }) {
     cell = fitWaveCell(frc, store.state.focus, (WAVE_RADIUS * reach) / WAVE_REACH, reach - 2, big ? 3 : 2);
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
+    // the anchors: every threshold of the level under the focus, unless neighbours stand too close to tell apart
+    // (the cycle's start, where the previous cycle's END stands, counts as a neighbour of the first)
+    const all = waveThresholdPlaces(frc, cell.level);
+    const points = anchorPoints(frc, cell, all);
+    let gap = Infinity;
+    points.reduce((previous, point) => {
+      gap = Math.min(gap, Math.hypot(point.x - previous.x, point.y - previous.y));
+      return point;
+    }, { x: 0, y: 0 });
+    places = all.map((place, i) => ({ ...place, ...points[i] })).filter((place) => gap >= MIN_ANCHOR_GAP || place.own);
+    anchorInstants.clear();
     return true;
   }
 
@@ -146,16 +201,18 @@ export function createWaveField({ store }) {
     }
     ctx.stroke();
     ctx.restore();
+    const nameSize = (big ? 13 : 11) * Math.min(1.1, scale);
     if (wave) {
-      const size = (big ? 13 : 11) * Math.min(1.1, scale);
-      const face = canvasFont('reading', size, font.valueWeight);
+      const face = canvasFont('reading', nameSize, font.valueWeight);
       for (let k = from; k <= to; k++) {
         const name = frc.formatCycleName(focus, wave.cycle + BigInt(k), true);
         ctx.font = face;
         const x = originX + k * cell.width + 5 + ctx.measureText(name).width / 2;
-        paintReading(ctx, name, x, axisY - reach + size * 0.72, size);
+        paintReading(ctx, name, x, axisY - reach + nameSize * 0.72, nameSize);
       }
     }
+    // an anchor's label stands below the cycle names and above the threshold rule
+    labelBand = { top: axisY - reach + nameSize * 0.72 + 5, bottom: ruleY - 3 };
 
     // the wave itself
     const sigma = big ? glow.sigmaDesktop : glow.sigmaPhone;
@@ -195,11 +252,7 @@ export function createWaveField({ store }) {
           // the clipped last cycle of the catalogue: a quarter the core does not reach is not marked
           if (k === 0 && threshold.time === null) continue;
           const lit = k === 0 && threshold.next;
-          // a node is where the wave crosses its axis
-          if (threshold.fraction === 0.5) {
-            ctx.clearRect(x - 2.4, axisY - 2.4, 4.8, 4.8);
-            ring(ctx, x, axisY, 2.4, { color: color.etch3, width: weight.tick });
-          }
+          // (a node, where the wave crosses its axis, is one of the anchors drawn below)
           line(ctx, x, ruleY, x, ruleY + 5, { color: lit ? color.lumen : k === 0 ? color.etch3 : color.etch2, width: 1 });
           if (k !== 0) continue;
           if (wordsFit || threshold.next) {
@@ -211,9 +264,30 @@ export function createWaveField({ store }) {
       }
     }
 
+    // the anchors: every threshold of the thick line in view (the selected one lets go when it leaves the view)
+    anchorsInView = [];
+    if (wave) {
+      for (let k = from; k <= to; k++) {
+        const cycleX = originX + k * cell.width;
+        if (cycleX > width + ANCHOR_HIT || cycleX + cell.width < -ANCHOR_HIT) continue;
+        const instants = instantsOf(wave.cycle + BigInt(k));
+        places.forEach((place, i) => {
+          const { instant, level, quarter } = instants[i];
+          const x = cycleX + place.x;
+          if (instant === null || x < -ANCHOR_HIT || x > width + ANCHOR_HIT) return;
+          anchorsInView.push({ x, y: axisY + place.y, level, quarter, instant, own: place.own > 0, lit: instant <= frame.t });
+        });
+      }
+    }
+    const chosen = selected ? (anchorsInView.find((anchor) => anchor.instant === selected.instant && anchor.x >= 0 && anchor.x <= width) ?? null) : null;
+    if (selected && !chosen) deselect();
+    else selected = chosen;
+    paintAnchors(ctx, anchorsInView, chosen, { big });
+
     // the hairline: fixed; time moves under it
     line(ctx, hairX, axisY - reach, hairX, ruleY - 2, { color: color.bone, width: weight.hair, alpha: alpha.alidade });
     if (point) paintNowPoint(ctx, point, big ? 3.2 : 2.6, sigma);
+    placeLabel();
 
     describe(reading);
     if (!wave || !store.live) return { frameMs: null };
@@ -238,6 +312,140 @@ export function createWaveField({ store }) {
     }
     set('aria-valuetext', reading.describe);
   }
+
+  // --- anchors ------------------------------------------------------------------------
+
+  /** The anchors' instants in one cycle of the wave (the core's; asked once per cycle and fit). */
+  function instantsOf(cycle) {
+    const key = String(cycle);
+    let instants = anchorInstants.get(key);
+    if (!instants) {
+      if (anchorInstants.size > 32) anchorInstants.clear();
+      instants = readAnchors(frc, cat, cell.level, cycle, places);
+      anchorInstants.set(key, instants);
+    }
+    return instants;
+  }
+
+  /** The anchor a press at (x, y) means: the nearest within ANCHOR_HIT / 2 px each way, or null. */
+  function anchorAt(x, y) {
+    let best = null;
+    let distance = Infinity;
+    for (const anchor of anchorsInView) {
+      const dx = anchor.x - x;
+      const dy = anchor.y - y;
+      if (Math.abs(dx) > ANCHOR_HIT / 2 || Math.abs(dy) > ANCHOR_HIT / 2 || anchor.x < 0 || anchor.x > box.width) continue;
+      if (Math.hypot(dx, dy) < distance) [best, distance] = [anchor, Math.hypot(dx, dy)];
+    }
+    return best;
+  }
+
+  /** Write the label of the selected anchor (only when what it says changed) and set it beside the anchor. */
+  function placeLabel() {
+    if (!selected || !box) {
+      if (!label.hidden) setHidden(label, true);
+      labelKey = null;
+      return;
+    }
+    const { mode, theme: themeName, layout } = store.state;
+    const here = store.time() === selected.instant;
+    const key = `${selected.level} ${selected.quarter} ${selected.instant} ${mode} ${here} ${themeName} ${layout}`;
+    if (key !== labelKey) {
+      const words = readAnchor(frc, cat, selected, mode, here);
+      setWords(labelWord, words.word);
+      setHidden(labelGo, here);
+      setReading(labelStamp, words.stamp);
+      // EARTH mode only: the civil date and time, led by the Earth sign (pure mode: hidden and empty)
+      if (words.earth) labelEarth.replaceChildren(h('span', { class: 'sign', 'aria-hidden': 'true', text: EARTH_SIGN }), words.earth);
+      else labelEarth.replaceChildren();
+      setHidden(labelEarth, !words.earth);
+      label.setAttribute('aria-label', words.label);
+      setHidden(label, false);
+      labelSize = { width: label.offsetWidth, height: label.offsetHeight };
+      labelKey = key;
+    }
+    // above the anchor, else below it; clear of the cycle names and the threshold rule's words; inside the field
+    const { width, height } = labelSize;
+    const above = selected.y - LABEL_GAP - height;
+    const below = selected.y + LABEL_GAP;
+    let top = above;
+    if (above < labelBand.top) top = below + height <= labelBand.bottom || selected.y - labelBand.top < labelBand.bottom - selected.y ? below : above;
+    top = Math.max(0, Math.min(top, box.height - height));
+    const left = Math.max(LABEL_EDGE, Math.min(selected.x - width / 2, box.width - LABEL_EDGE - width));
+    label.style.transform = `translate(${Math.round(element.offsetLeft + left)}px, ${Math.round(element.offsetTop + top)}px)`;
+  }
+
+  /** Select an anchor: its label shows (and takes the keyboard's focus when asked). */
+  function select(anchor, { focus = false } = {}) {
+    selected = anchor;
+    placeLabel();
+    listenAround(true);
+    if (focus) label.focus({ preventScroll: true });
+    refresh();
+  }
+
+  /**
+   * Let the selected anchor go. The keyboard's focus, if the label had it, returns to the wave (not after a
+   * press elsewhere: that press puts the focus where it lands).
+   */
+  function deselect({ keepFocus = false } = {}) {
+    if (!selected) return;
+    const hadFocus = document.activeElement === label;
+    selected = null;
+    placeLabel();
+    listenAround(false);
+    if (hadFocus && !keepFocus) element.focus({ preventScroll: true });
+    refresh();
+  }
+
+  /** Travel to the selected anchor's instant: the cursor, as every way of travelling. */
+  function travel() {
+    if (!selected) return;
+    stopCoast();
+    store.setCursor(selected.instant);
+  }
+
+  /** The anchors in view and inside the field, in time order (the keyboard moves along these). */
+  const shownAnchors = () => (box ? anchorsInView.filter((anchor) => anchor.x >= 0 && anchor.x <= box.width) : []);
+
+  // while an anchor is selected: a press anywhere but the wave and its label lets it go, and so does Escape
+  // (before the shell takes Escape to mean "back to now")
+  let listening = false;
+  const onPressAround = (event) => {
+    if (!element.contains(event.target) && !label.contains(event.target)) deselect({ keepFocus: true });
+  };
+  const onEscape = (event) => {
+    if (event.key !== 'Escape' || !selected) return;
+    event.preventDefault();
+    event.stopPropagation();
+    deselect();
+  };
+  function listenAround(on) {
+    if (on === listening) return;
+    listening = on;
+    const method = on ? 'addEventListener' : 'removeEventListener';
+    document[method]('pointerdown', onPressAround, true);
+    document[method]('keydown', onEscape, true);
+  }
+
+  label.addEventListener('click', travel);
+  label.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    event.stopPropagation();
+    const shown = shownAnchors();
+    const index = shown.findIndex((anchor) => anchor.instant === selected?.instant);
+    const next = index === -1 ? null : shown[index + (event.key === 'ArrowRight' ? 1 : -1)];
+    if (next) select(next);
+  });
+
+  // for tests and tools/shoot.mjs: the anchors in view, viewport px (not reachable by assistive technology)
+  Object.defineProperty(element, 'waveAnchors', {
+    value: () => {
+      const rect = element.getBoundingClientRect();
+      return shownAnchors().map(({ x, y, level, quarter, instant, own, lit }) => ({ x: rect.left + x, y: rect.top + y, level, quarter, instant: String(instant), own, lit }));
+    },
+  });
 
   // --- scrubbing --------------------------------------------------------------------
 
@@ -315,9 +523,10 @@ export function createWaveField({ store }) {
   element.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || drag) return;
     stopCoast();
-    element.focus({ preventScroll: true });
+    // the keys work after a press; the focus ring is for the keyboard's focus (a press on an anchor drew it)
+    element.focus({ preventScroll: true, focusVisible: false });
     if (!grab()) return;
-    drag = { id: event.pointerId, x: event.clientX, moved: false, samples: [{ x: event.clientX, at: performance.now() }] };
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, samples: [{ x: event.clientX, at: performance.now() }] };
     capture(element, event.pointerId);
     event.preventDefault();
   });
@@ -334,9 +543,17 @@ export function createWaveField({ store }) {
   const release = (event) => {
     if (!drag || event.pointerId !== drag.id) return;
     const { moved, samples, x } = drag;
+    const pressY = drag.y;
     drag = null;
     if (!moved) {
+      // a press that did not move: an anchor (a second press on the selected one travels), or nothing
       anchor = null;
+      if (event.type === 'pointercancel') return;
+      const rect = element.getBoundingClientRect();
+      const hit = anchorAt(x - rect.left, pressY - rect.top);
+      if (hit === null) deselect();
+      else if (selected && hit.instant === selected.instant) travel();
+      else select(hit);
       return;
     }
     flush();
@@ -424,6 +641,16 @@ export function createWaveField({ store }) {
       const cycle = cat.cycleAt(t, level);
       const next = cycle.cycle + (event.key === 'PageDown' ? 1n : -1n);
       target = next < 0n ? cat.first : next >= cat.cycleCount(level) ? cat.last : instantInCycle(level, next, cycle.fraction);
+    } else if (event.key === 'Enter') {
+      // the anchor nearest to the hairline, its label taking the focus (the selected one: travel there)
+      if (selected) travel();
+      else {
+        const nearest = shownAnchors().reduce((best, anchor) => (best === null || Math.abs(anchor.x - box.hairX) < Math.abs(best.x - box.hairX) ? anchor : best), null);
+        if (nearest) select(nearest, { focus: true });
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      return;
     } else return;
     event.preventDefault();
     event.stopPropagation();
@@ -434,6 +661,8 @@ export function createWaveField({ store }) {
   return {
     /** The control's root: focusable, role="slider". */
     element,
+    /** The label of the selected anchor: mount it beside `element`, in the same positioned box (styles/wave.css). */
+    label,
     fit,
     paint,
     /**
@@ -464,6 +693,8 @@ export function createWaveField({ store }) {
       stopCoast();
       if (pendingFrame !== null) cancelAnimationFrame(pendingFrame);
       if (wheelRest !== null) clearTimeout(wheelRest.timer);
+      listenAround(false);
+      label.remove();
       element.remove();
     },
   };

@@ -12,8 +12,10 @@
  *   the cycle that holds it                          lit up to the instant
  *   a cycle after it                                 engraved
  *
- * Also here: the Sun's lane, one solar sync drawn the same way (its Helions
- * as wave roots in a row), with its Pentads and quarters.
+ * Also here: the anchors (a mark at every threshold of the thick line, at
+ * the ends and middles of its arcs), and the Sun's lane, one solar sync drawn
+ * the same way (its Helions as wave roots in a row), with its Pentads and
+ * quarters.
  *
  * Geometry is the core's; this module scales it to pixels and paints.
  */
@@ -107,6 +109,57 @@ export function paintWave(ctx, frc, cell, { originX, axisY, left, right, first, 
     ctx.restore();
   }
   return point;
+}
+
+/**
+ * The places on a cell where its anchors stand (the thresholds of model/halves.js `waveThresholdPlaces`): the
+ * end or the middle of an arc of the thick line, the first layer of a half's nest. Cell coordinates.
+ * @param {import('../../lib/fractonica.js').Fractonica} frc
+ * @param {WaveCell} cell
+ * @param {{ half: 0 | 1, arc: number, at: number }[]} places
+ * @returns {{ x: number, y: number }[]}
+ */
+export function anchorPoints(frc, cell, places) {
+  return places.map(({ half, arc, at }) => frc.arcPoint(cell.halves[half].layers[0].arcs[arc], at));
+}
+
+/**
+ * Paint the anchors of the wave: at rest a small ring knocked out of the line (lumen where the instant has
+ * passed, engraved where it is to come; the focused level's own thresholds a little larger); the selected one
+ * a bone disc with a hairline halo, the way the point of now is drawn, in another light.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {{ x: number, y: number, lit: boolean, own: boolean }[]} anchors canvas px
+ * @param {{ x: number, y: number } | null} selected one of `anchors` (drawn selected instead of at rest), or null
+ * @param {{ big?: boolean }} [style]
+ */
+export function paintAnchors(ctx, anchors, selected, { big = false } = {}) {
+  const { color, line: weight, alpha } = theme();
+  const r = big ? 2.1 : 1.8;
+  const holes = new Path2D();
+  const lit = new Path2D();
+  const toCome = new Path2D();
+  // one path per ink for every ring (a live wave repaints them all on each frame)
+  const circle = (path, x, y, radius) => {
+    path.moveTo(x + radius, y);
+    path.arc(x, y, radius, 0, 2 * Math.PI);
+  };
+  for (const anchor of anchors) {
+    if (anchor === selected) continue;
+    const radius = anchor.own ? r * 1.3 : r;
+    circle(holes, anchor.x, anchor.y, radius + 0.6);
+    circle(anchor.lit ? lit : toCome, anchor.x, anchor.y, radius);
+  }
+  if (selected) circle(holes, selected.x, selected.y, r * 1.4 + 1);
+  // knocked out of the line beneath: each ring reads as a bead on it
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fill(holes);
+  ctx.restore();
+  stroke(ctx, toCome, { color: color.etch3, width: weight.tick });
+  stroke(ctx, lit, { color: color.lumen, width: weight.tick });
+  if (!selected) return;
+  ring(ctx, selected.x, selected.y, r * 1.4 * 2.6, { color: color.bone, width: 0.6, alpha: alpha.nowHalo });
+  disc(ctx, selected.x, selected.y, r * 1.4, { color: color.bone });
 }
 
 /**

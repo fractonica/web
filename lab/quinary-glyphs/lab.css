@@ -1,0 +1,230 @@
+/*
+ * lab.css - the glyph sheet's layout. Colours and faces are the app's tokens:
+ * main.js writes them as custom properties (applyTheme) before the first
+ * paint, so nothing here names a colour or a typeface.
+ */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--c-void);
+  color: var(--c-bone);
+  font-family: var(--font-reading);
+  font-weight: var(--w-value);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  min-height: 100vh;
+  padding: 20px 16px 28px;
+}
+
+header {
+  text-align: center;
+}
+
+section {
+  width: min(96vw, 980px);
+}
+
+h1,
+h2,
+.sub,
+legend,
+label,
+.label,
+.head {
+  font-family: var(--font-caps);
+  font-weight: var(--w-caps);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.sub {
+  margin: 4px 0 0;
+  font-size: 10px;
+  color: var(--c-etch3);
+}
+
+h2 {
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  font-size: 9px;
+  color: var(--c-ash);
+  border-bottom: 1px solid var(--c-etch1);
+}
+
+/* the glyphs: lumen ink, as the app draws its odometers */
+svg.glyph {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--c-lumen);
+  overflow: visible;
+}
+
+.sheet {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 14px 6px;
+}
+
+#one {
+  grid-template-columns: repeat(8, 1fr);
+  width: min(100%, 560px);
+  margin: 0 auto;
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.cell .label {
+  font-size: 10px;
+  color: var(--c-ash);
+  min-height: 1.2em;
+}
+
+/* the extrema, where the count turns */
+.cell.turn .label {
+  color: var(--c-bone);
+}
+
+.table {
+  display: grid;
+  grid-template-columns: 3em repeat(5, 1fr);
+  gap: 8px 10px;
+  width: min(100%, 320px);
+  margin: 0 auto;
+  align-items: center;
+}
+
+.head {
+  font-size: 10px;
+  color: var(--c-etch3);
+  text-align: center;
+}
+
+#three {
+  grid-template-columns: repeat(31, 1fr);
+  gap: 10px 0;
+}
+
+#three .cell .label {
+  font-size: 8px;
+  letter-spacing: 0;
+}
+
+.vocab {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vocab .row {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+.vocab .group {
+  display: flex;
+  margin-left: 10px;
+}
+
+.vocab .head {
+  width: 7.5em;
+  flex: none;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.strip svg.glyph {
+  width: auto;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 1px solid var(--c-etch1);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+label,
+legend {
+  font-size: 9px;
+  color: var(--c-ash);
+}
+
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+label.wide {
+  flex: 1;
+  min-width: 220px;
+  white-space: nowrap;
+}
+
+label.wide input {
+  flex: 1;
+}
+
+output {
+  min-width: 3em;
+  font-family: var(--font-reading);
+  font-size: 12px;
+  color: var(--c-bone);
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--c-etch1);
+  border-radius: 4px;
+}
+
+input {
+  accent-color: var(--c-lumen);
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--c-ash);
+}

@@ -22,6 +22,12 @@
  * chrome.mjs. Environment: FIREFOX = the browser binary (default: Firefox on
  * macOS). Used by test/browser-firefox.test.js, which skips itself, saying
  * why, where there is no Firefox.
+ *
+ * Nothing here waits forever: every command has COMMAND_TIMEOUT to be
+ * answered, a Firefox that exits or drops the connection fails every command
+ * still waiting at once, and a start that fails kills the Firefox it spawned.
+ * A test's `before` and `after` hooks have no timeout of their own, so a lost
+ * answer used to hang the whole run; now it fails, naming the command.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -35,6 +41,7 @@ export const FIREFOX = process.env.FIREFOX ?? '/Applications/Firefox.app/Content
 export const haveFirefox = () => existsSync(FIREFOX);
 
 const START_TIMEOUT = 30000;
+const COMMAND_TIMEOUT = 30000;
 const READY_TIMEOUT = 10000;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -53,10 +60,18 @@ export async function launchFirefox() {
   if (!haveFirefox()) throw new Error(`no Firefox at ${FIREFOX} (set FIREFOX=)`);
   const profile = mkdtempSync(join(tmpdir(), 'fractonica-firefox-'));
   const child = spawn(FIREFOX, ['--headless', '--remote-debugging-port=0', '--profile', profile, '--no-remote', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  let log = '';
+  /** A start that fails leaves no Firefox behind: a live child would keep the test process from ending. */
+  const abort = async (error) => {
+    child.kill();
+    await rm(profile, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
+    throw error;
+  };
+  /** The same, once Firefox is listening: the error carries the end of what it said on stderr. */
+  const abortListening = (error) => abort(new Error(`${error.message}\nFirefox said:\n${log.trim().split('\n').slice(-20).join('\n')}`));
 
   // Firefox prints "WebDriver BiDi listening on ws://127.0.0.1:PORT" on stderr
   const endpoint = await new Promise((found, fail) => {
-    let log = '';
     const timer = setTimeout(() => fail(new Error(`Firefox did not start within ${START_TIMEOUT} ms:\n${log}`)), START_TIMEOUT);
     child.stderr.setEncoding('utf8');
     child.stderr.on('data', (chunk) => {
@@ -71,14 +86,22 @@ export async function launchFirefox() {
       clearTimeout(timer);
       fail(new Error(`Firefox exited with ${code}:\n${log}`));
     });
-  });
+  }).catch(abort);
 
   const socket = new WebSocket(`${endpoint}/session`);
   await new Promise((opened, fail) => {
-    socket.addEventListener('open', opened, { once: true });
-    socket.addEventListener('error', () => fail(new Error('could not connect to Firefox')), { once: true });
-  });
+    const timer = setTimeout(() => fail(new Error(`could not connect to Firefox within ${COMMAND_TIMEOUT} ms`)), COMMAND_TIMEOUT);
+    socket.addEventListener('open', () => (clearTimeout(timer), opened()), { once: true });
+    socket.addEventListener('error', () => (clearTimeout(timer), fail(new Error('could not connect to Firefox'))), { once: true });
+  }).catch(abortListening);
   const pending = new Map();
+  /** Firefox is gone: every command still waiting fails now, not at its timeout. */
+  const abandon = (why) => {
+    for (const request of pending.values()) request.fail(new Error(`${request.method}: ${why}`));
+    pending.clear();
+  };
+  socket.addEventListener('close', () => abandon('the connection to Firefox closed'));
+  child.once('exit', (code, signal) => abandon(`Firefox exited (${signal ?? code})`));
   const events = [];
   let nextId = 1;
   socket.addEventListener('message', (event) => {
@@ -92,15 +115,22 @@ export async function launchFirefox() {
     if (message.type === 'error') request?.fail(new Error(`${request.method}: ${message.error}: ${message.message}`));
     else request?.done(message.result);
   });
-  /** One BiDi command. */
+  /** One BiDi command, answered within COMMAND_TIMEOUT or failed. */
   const send = (method, params = {}) =>
     new Promise((done, fail) => {
+      // a closed WebSocket drops what it is sent without a word: fail now instead
+      if (socket.readyState !== WebSocket.OPEN) return fail(new Error(`${method}: the connection to Firefox is closed`));
       const id = nextId++;
-      pending.set(id, { done, fail, method });
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        fail(new Error(`${method}: no answer from Firefox within ${COMMAND_TIMEOUT} ms`));
+      }, COMMAND_TIMEOUT);
+      const settle = (then) => (value) => (clearTimeout(timer), then(value));
+      pending.set(id, { done: settle(done), fail: settle(fail), method });
       socket.send(JSON.stringify({ id, method, params }));
     });
-  await send('session.new', { capabilities: {} });
-  await send('session.subscribe', { events: ['log.entryAdded'] });
+  await send('session.new', { capabilities: {} }).catch(abortListening);
+  await send('session.subscribe', { events: ['log.entryAdded'] }).catch(abortListening);
 
   async function open(url, { width = 1280, height = 800 } = {}) {
     const { context } = await send('browsingContext.create', { type: 'tab' });
@@ -153,7 +183,8 @@ export async function launchFirefox() {
     } catch {
       child.kill();
     }
-    await Promise.race([exited, sleep(3000).then(() => child.kill())]);
+    // a Firefox still alive after 3 s is killed outright: its open stderr would keep the test process from ending
+    await Promise.race([exited, sleep(3000).then(() => child.kill('SIGKILL'))]);
     socket.close();
     await rm(profile, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
   }

@@ -1,0 +1,98 @@
+<!doctype html>
+<!--
+  Fractonica lab: balanced quinary phase glyphs, a sheet to look at and change.
+  NOT part of the site (public/ is the site): serve the repository's folder and
+  open /lab/quinary-glyphs/ (see ../README.md). Colours and fonts are the app's
+  token table; the counting and the outlines are in model.js.
+  URL state: ?plus=left|right&low=top|bottom&height=equal|natural&middle=top|bottom&merge=1|0&stem=<units>&stem3=<units>&cross=<units>&ink=<units>&numbers=0|1
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>Quinary glyphs · Fractonica lab</title>
+    <link rel="stylesheet" href="lab.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Balanced quinary glyphs</h1>
+        <p class="sub">Prototype · digits −2 … 2 · 8, 48 and 248 states</p>
+      </header>
+
+      <section aria-labelledby="h-one">
+        <h2 id="h-one">One stroke · 8 states</h2>
+        <div class="sheet" id="one"></div>
+      </section>
+
+      <section aria-labelledby="h-two">
+        <h2 id="h-two">Two strokes · 48 states, a quarter of the cycle a row</h2>
+        <div class="sheet" id="two"></div>
+      </section>
+
+      <section aria-labelledby="h-shapes">
+        <h2 id="h-shapes">The 25 shapes · top digit across, bottom digit down</h2>
+        <div class="table" id="shapes"></div>
+      </section>
+
+      <section aria-labelledby="h-three">
+        <h2 id="h-three">Three strokes · 248 states, a quarter of the cycle every two rows</h2>
+        <div class="sheet" id="three"></div>
+      </section>
+
+      <section aria-labelledby="h-vocab">
+        <h2 id="h-vocab">The 125 shapes of three strokes · in value order, a row for each most significant digit</h2>
+        <div class="vocab" id="vocab"></div>
+      </section>
+
+      <section aria-labelledby="h-small">
+        <h2 id="h-small">At reading size</h2>
+        <div class="strip" id="small"></div>
+        <div class="strip" id="smaller"></div>
+        <div class="strip" id="small3"></div>
+      </section>
+
+      <section class="controls" aria-label="Controls">
+        <div class="row">
+          <fieldset>
+            <legend>Positive arcs</legend>
+            <label><input type="radio" name="plus" value="left" checked /> on the left</label>
+            <label><input type="radio" name="plus" value="right" /> on the right</label>
+          </fieldset>
+          <fieldset>
+            <legend>Least significant digit</legend>
+            <label><input type="radio" name="low" value="top" checked /> at the top</label>
+            <label><input type="radio" name="low" value="bottom" /> at the bottom</label>
+          </fieldset>
+          <fieldset>
+            <legend>Heights</legend>
+            <label><input type="radio" name="height" value="equal" checked /> all equal</label>
+            <label><input type="radio" name="height" value="natural" /> convex ends stand out</label>
+          </fieldset>
+          <fieldset>
+            <legend>Three strokes: the middle turns</legend>
+            <label><input type="radio" name="middle" value="top" checked /> like the top end</label>
+            <label><input type="radio" name="middle" value="bottom" /> like the bottom end</label>
+          </fieldset>
+          <fieldset>
+            <legend>Three strokes: facing arcs</legend>
+            <label><input type="checkbox" id="merge" checked /> merge into one</label>
+          </fieldset>
+          <fieldset>
+            <legend>Show</legend>
+            <label><input type="checkbox" id="numbers" checked /> values</label>
+          </fieldset>
+        </div>
+        <div class="row">
+          <label class="wide">Stem <input type="range" id="stem" min="2" max="8" step="0.25" value="5" /> <output id="stem-out"></output></label>
+          <label class="wide">Stem, 3 strokes <input type="range" id="stem3" min="4" max="10" step="0.25" value="7" /> <output id="stem3-out"></output></label>
+          <label class="wide">Zero cross <input type="range" id="cross" min="0" max="1.5" step="0.05" value="0.75" /> <output id="cross-out"></output></label>
+          <label class="wide">Ink <input type="range" id="ink" min="0.15" max="0.6" step="0.05" value="0.3" /> <output id="ink-out"></output></label>
+        </div>
+        <p class="note" id="note"></p>
+      </section>
+    </main>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

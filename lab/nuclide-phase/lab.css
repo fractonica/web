@@ -1,0 +1,281 @@
+/*
+ * lab.css - the lab page's layout. Colours and faces are the app's tokens:
+ * main.js writes them as custom properties (applyTheme) before the first
+ * paint, so nothing here names a colour or a typeface.
+ */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--c-void);
+  color: var(--c-bone);
+  font-family: var(--font-reading);
+  font-weight: var(--w-value);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-height: 100vh;
+  padding: 20px 16px 28px;
+}
+
+header {
+  text-align: center;
+}
+
+h1,
+.sub,
+dt,
+legend,
+.steps span,
+label,
+button,
+select {
+  font-family: var(--font-caps);
+  font-weight: var(--w-caps);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--c-bone);
+}
+
+.sub {
+  margin: 4px 0 0;
+  font-size: 10px;
+  color: var(--c-etch3);
+}
+
+#face {
+  width: min(94vw, 68vh, 680px);
+  aspect-ratio: 1;
+  display: block;
+}
+
+#readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 30px;
+}
+
+/* the phase glyph: lumen ink, as the app draws its odometers */
+#phase-glyph {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+#glyph48 {
+  display: block;
+  color: var(--c-lumen);
+}
+
+#phase-of {
+  font-family: var(--font-caps);
+  font-weight: var(--w-caps);
+  font-size: 9px;
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--c-ash);
+  white-space: nowrap;
+}
+
+#phase-of i {
+  font-family: var(--font-reading);
+  font-style: normal;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--c-bone);
+}
+
+#phase-of small {
+  font-size: 9px;
+}
+
+/* a period's row picks the period the glyph shows */
+#reading [data-period] {
+  cursor: pointer;
+  padding-bottom: 3px;
+  border-bottom: 1px solid transparent;
+}
+
+#reading [data-period][aria-pressed='true'] {
+  border-bottom-color: var(--c-lumen);
+}
+
+#reading [data-period]:focus-visible {
+  outline: 1px solid var(--c-lumen-mid);
+  outline-offset: 3px;
+}
+
+#reading {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  gap: 6px 26px;
+  margin: 0;
+}
+
+#reading div {
+  text-align: center;
+}
+
+dt {
+  font-size: 9px;
+  color: var(--c-ash);
+}
+
+/* a level's Greek letter keeps its own case and the reading face */
+dt i {
+  font-family: var(--font-reading);
+  font-style: normal;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--c-bone);
+}
+
+dd {
+  margin: 4px 0 0;
+  font-size: 19px;
+  font-weight: var(--w-reading);
+  white-space: nowrap;
+}
+
+dd small {
+  font-size: 11px;
+  color: var(--c-ash);
+}
+
+#r-phase {
+  font-family: var(--font-caps);
+  font-weight: var(--w-caps);
+  font-size: 11px;
+  letter-spacing: var(--track-caps);
+  line-height: 23px;
+  text-transform: uppercase;
+  color: var(--c-lumen);
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(94vw, 680px);
+  padding-top: 6px;
+  border-top: 1px solid var(--c-etch1);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+label,
+legend,
+.steps span {
+  font-size: 9px;
+  color: var(--c-ash);
+}
+
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+label.wide {
+  flex: 1;
+}
+
+label.wide input {
+  flex: 1;
+}
+
+button,
+select {
+  min-height: 32px;
+  padding: 0 14px;
+  font-size: 10px;
+  color: var(--c-bone);
+  background: var(--c-plate);
+  border: 1px solid var(--c-etch2);
+  border-radius: 4px;
+}
+
+button[aria-pressed='true'] {
+  color: var(--c-void);
+  background: var(--c-lumen);
+  border-color: var(--c-lumen);
+}
+
+button:disabled,
+input:disabled {
+  opacity: 0.35;
+}
+
+.steps button {
+  min-width: 34px;
+  padding: 0;
+  font-size: 14px;
+}
+
+.steps span {
+  margin-left: 8px;
+}
+
+.steps span:first-child {
+  margin-left: 0;
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--c-etch1);
+  border-radius: 4px;
+}
+
+fieldset:disabled {
+  opacity: 0.4;
+}
+
+fieldset:disabled input {
+  opacity: 1;
+}
+
+input[type='range'],
+input[type='radio'],
+input[type='checkbox'] {
+  accent-color: var(--c-lumen-mid);
+}
+
+.note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--c-ash);
+}
+
+@media (max-width: 560px) {
+  #reading {
+    grid-template-columns: repeat(3, auto);
+  }
+}

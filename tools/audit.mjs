@@ -101,7 +101,7 @@ if (import.meta.url === new URL(`file://${resolve(process.argv[1] ?? '')}`).href
   try {
     for (const [name, [width, height, scale, reducedMotion = false]] of Object.entries(SIZES)) {
       if (only.length && !only.includes(name)) continue;
-      for (const screen of ['now', 'ladder', 'lens', 'wave']) {
+      for (const screen of ['now', 'ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math']) {
         for (const mode of ['pure', 'earth']) {
           const page = await chrome.open(`${server.url}?t=1791460800&mode=${mode}&screen=${screen}&focus=6&level=6`, { width, height, scale, timezone: 'UTC', reducedMotion });
           await page.screenshot(`${out}/${name}-${screen}-${mode}.png`);

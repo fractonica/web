@@ -1,0 +1,342 @@
+/*
+ * sequence.css - the SEQUENCE screen: where the cells of app/screens/sequence/sequence-rows.js stand.
+ *
+ * RULE (as in app.css): no colour and no font family here, only the custom
+ * properties generated from app/design/tokens.js.
+ *
+ * sequence.js places every row along the rim of the LADDER's wheel: it gives each row element a vertical
+ * translation and `--rx`, the x of the rim at that row. Everything inside a row is positioned from `--rx`
+ * (the term, the name, the meaning) or from the right edge of the list's column (`--edge`, set by
+ * sequence.js: 51 px from the screen's edge on a phone, the end of the list when a desktop shows the dial).
+ * A row is a strip as wide as the screen, 47 px tall at rest (.seq-row) and 184 px at the middle
+ * (.seq-focus); the tops below put the text BASELINES where the iOS app draws them (SequenceRenderer): from
+ * the row's middle, +4 for the term and the name, +16 for the meaning; for the large entry -41 / -28 / +5 /
+ * +21 / +46 / +63 on a phone, -46 / -33 / +8 / +27 / +54 / +72 on a desktop (a line-height of 1 sets the
+ * baseline 0.855 em below the top in the reading face).
+ * --inset is the top of the content (the phone keeps the corner marks above it).
+ */
+
+.sequence {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  --edge: 51px;
+}
+
+/* Phone: the last rows and the foot of the spine stand in the air above the sigils, below the screen's own box
+   (as on the LADDER) */
+#app[data-layout='phone'][data-screen='sequence'] #screen {
+  overflow: visible;
+}
+
+#app[data-layout='phone'] .sequence {
+  bottom: calc(var(--v) * -24);
+}
+
+#app[data-layout='phone'][data-mode='earth'] .sequence {
+  bottom: calc(var(--v) * -4.9);
+}
+
+.seq-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.seq-head {
+  position: absolute;
+  left: 20px;
+  top: calc(var(--inset) - 14px);
+  pointer-events: none;
+}
+
+.seq-head .title {
+  font-size: 8.5px;
+  line-height: 10px;
+  color: var(--c-ash);
+}
+
+.seq-head .sub {
+  margin-top: 6px;
+  font-size: 6.5px;
+  line-height: 8px;
+  color: var(--c-etch3);
+}
+
+#app[data-layout='desktop'] .seq-head {
+  left: 62px;
+}
+
+/* EARTH: the heading of the column of times, one Earth sign in it */
+.seq-heads {
+  position: absolute;
+  top: calc(var(--inset) + 29.5px);
+  right: var(--edge);
+  font-size: 6.3px;
+  line-height: 7.5px;
+  pointer-events: none;
+}
+
+.seq-heads .seq-starts {
+  font-size: inherit;
+  font-style: normal;
+  color: var(--c-etch3);
+}
+
+.seq-heads .sign {
+  font-size: 1.5em;
+  line-height: 0;
+  margin-right: 0.6em;
+  vertical-align: -0.08em;
+}
+
+/* ------------------------------------------------------------- the wheel */
+
+.seq-wheel {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+.seq-wheel:active {
+  cursor: grabbing;
+}
+
+.seq-wheel:focus-visible {
+  outline-offset: -6px;
+}
+
+.seq-row,
+.seq-focus {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  will-change: transform;
+}
+
+.seq-row > *,
+.seq-focus > * {
+  position: absolute;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------- a row at rest */
+
+.seq-row {
+  height: 47px;
+}
+
+.seq-row .s-term {
+  left: calc(var(--rx) + 20px);
+  top: 16.4px;
+  font-size: 13px;
+  font-weight: var(--w-value);
+  color: var(--c-bone);
+}
+
+.seq-row .s-name {
+  left: calc(var(--rx) + 64px);
+  top: 18.8px;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--c-bone);
+}
+
+.seq-row .s-meaning {
+  left: calc(var(--rx) + 64px);
+  top: 34px;
+  font-size: 6.3px;
+  letter-spacing: 0.2em;
+  color: var(--c-ash);
+}
+
+/* the ζ's heading beside its first entry: the letter, then its place in the Nuclide */
+.seq-row .s-group {
+  right: var(--edge);
+  top: 30.1px;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--c-ash);
+}
+
+.seq-row .s-letter {
+  font-size: 11px;
+  line-height: 1;
+}
+
+.seq-row .s-group-place {
+  font-size: 6.3px;
+  line-height: 1;
+  letter-spacing: 0.2em;
+}
+
+/* EARTH: when the name runs next */
+.seq-row .s-earth {
+  right: var(--edge);
+  top: 19.4px;
+  font-size: 9.5px;
+}
+
+#app[data-layout='desktop'] .seq-row .s-term {
+  left: calc(var(--rx) + 22px);
+}
+
+#app[data-layout='desktop'] .seq-row :is(.s-name, .s-meaning) {
+  left: calc(var(--rx) + 72px);
+}
+
+/* the entry that closes the circle: its words in the one red */
+.seq-row.closing :is(.s-name, .s-meaning) {
+  color: var(--c-h-alpha);
+}
+
+/* ----------------------------------------------- the entry at the middle */
+
+.seq-focus {
+  height: 184px;
+  pointer-events: none;
+}
+
+.seq-focus .sf-title {
+  left: calc(var(--rx) + 62px);
+  top: 44px;
+  font-size: 8px;
+  letter-spacing: 0.26em;
+  color: var(--c-bone);
+}
+
+.seq-focus .sf-note {
+  left: calc(var(--rx) + 62px);
+  top: 58.3px;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 6.5px;
+}
+
+.seq-focus .sf-note .caps {
+  line-height: 1;
+  letter-spacing: 0.2em;
+  color: var(--c-ash);
+}
+
+.seq-focus .sf-note .sf-now {
+  color: var(--c-lumen);
+}
+
+/* the name, as large as the room allows (sequence.js sets its size): its baseline stays where it is */
+.seq-focus .sf-name {
+  left: calc(var(--rx) + 62px);
+  top: calc(97px - 0.855em);
+  font-size: 36px;
+  font-weight: var(--w-reading);
+  color: var(--c-bone);
+}
+
+.seq-focus .sf-meaning {
+  left: calc(var(--rx) + 63px);
+  top: 106.5px;
+  font-size: 7.5px;
+  letter-spacing: 0.24em;
+  color: var(--c-ash);
+}
+
+/* its term, and the beads of its ζ lit through it */
+.seq-focus .sf-value {
+  left: calc(var(--rx) + 62px);
+  top: 121.8px;
+  display: flex;
+  align-items: baseline;
+  gap: 13px;
+}
+
+.seq-focus .sf-term {
+  font-size: 19px;
+  line-height: 1;
+  font-weight: var(--w-reading);
+  color: var(--c-bone);
+}
+
+.seq-focus .beads {
+  margin-bottom: 3px;
+}
+
+.seq-focus .sf-earth {
+  left: calc(var(--rx) + 62px);
+  top: 145.6px;
+  font-size: 11px;
+}
+
+#app[data-layout='desktop'] .seq-focus :is(.sf-title, .sf-note, .sf-name, .sf-value, .sf-earth) {
+  left: calc(var(--rx) + 68px);
+}
+
+#app[data-layout='desktop'] .seq-focus .sf-meaning {
+  left: calc(var(--rx) + 69px);
+  top: 111.6px;
+  font-size: 8.5px;
+}
+
+#app[data-layout='desktop'] .seq-focus .sf-title {
+  top: 38.6px;
+  font-size: 8.5px;
+}
+
+#app[data-layout='desktop'] .seq-focus .sf-note {
+  top: 53.3px;
+}
+
+#app[data-layout='desktop'] .seq-focus .sf-name {
+  top: calc(100px - 0.855em);
+  font-size: 44px;
+}
+
+#app[data-layout='desktop'] .seq-focus .sf-value {
+  top: 128px;
+}
+
+#app[data-layout='desktop'] .seq-focus .sf-term {
+  font-size: 21px;
+}
+
+#app[data-layout='desktop'] .seq-focus .sf-earth {
+  top: 154.6px;
+}
+
+/* the entry that closes the circle: its words and its beads in the one red */
+.seq-focus.closing :is(.sf-title, .sf-name, .sf-meaning) {
+  color: var(--c-h-alpha);
+}
+
+.seq-focus.closing .beads .bead {
+  stroke: var(--c-h-alpha);
+}
+
+.seq-focus.closing .beads .bead.lit {
+  fill: var(--c-h-alpha);
+}
+
+/* ------------------------------------------------- the spine, the dial */
+
+/* sequence.js gives it its box: the strip of the spine at the right, or the square of the dial */
+.seq-scrub {
+  position: absolute;
+  touch-action: none;
+  cursor: ns-resize;
+}
+
+.seq-scrub:focus-visible {
+  outline-offset: -3px;
+}
+
+.sequence[data-scrub='dial'] .seq-scrub {
+  cursor: pointer;
+  border-radius: 50%;
+}

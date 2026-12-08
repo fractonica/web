@@ -17,10 +17,12 @@ import { after, before, test } from 'node:test';
 
 import { CHROME, haveChrome, launchChrome } from '../tools/chrome.mjs';
 import { startServer } from '../tools/serve.mjs';
+import { quinaryScale } from '../public/app/drawing/glyphs.js';
+import { frc } from './helpers.js';
 
 const skip = haveChrome() ? false : `no browser at ${CHROME} (set CHROME=)`;
 const VECTOR_A = 't=1791460800';
-const STAMP_A = 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν';
+const STAMP_A = 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν'; // SPEC 15.6 (3.0.0)
 const PHONE = { width: 393, height: 852, timezone: 'UTC' };
 const DESKTOP = { width: 1280, height: 800, timezone: 'UTC' };
 
@@ -69,22 +71,25 @@ test('NOW on a phone reads vector A, in a viewport of exactly the size asked', {
     assert.deepEqual(await page.evaluate(state), ['now', 'pure', 'phone', 6]);
     assert.equal(await page.evaluate('document.documentElement.dataset.stamp'), STAMP_A);
     // the tab names the app and the moment at the Preon's grain (it changes every eight minutes, not every Blink)
-    assert.equal(await page.evaluate('document.title'), 'Fractonica · δ#3 ε#5 34η 29ι', 'pure mode: the name and the short stamp');
-    assert.equal(await page.evaluate('document.querySelector(".reading").textContent'), 'ε#534η29ι21λ3ν');
-    assert.equal(await page.evaluate('document.querySelector(".reading").getAttribute("aria-label")'), 'ε#5 34η 29ι 21λ 3ν');
-    assert.equal(await page.evaluate('document.querySelector(".date-words").textContent'), 'DELTA TRIFRACTON  ·  END');
+    assert.equal(await page.evaluate('document.title'), 'Fractonica · δ#2 ε#7 34η 29ι', 'pure mode: the name and the short stamp');
+    assert.equal(await page.evaluate('document.querySelector(".reading").textContent'), 'ε#734η29ι8λ8ν');
+    assert.equal(await page.evaluate('document.querySelector(".reading").getAttribute("aria-label")'), 'ε#7 34η 29ι 8λ 8ν');
+    assert.equal(await page.evaluate('document.querySelector(".date-words").textContent'), 'DELTA DIFRACTON  ·  NODE');
     assert.deepEqual(await page.evaluate('[...document.querySelectorAll(".countdown")].map((c) => [c.querySelector(".cd-label").textContent, c.querySelector(".cd-span").textContent, c.querySelectorAll(".bead").length, c.querySelectorAll(".bead.lit").length])'), [
-      ['η  END  IN', '6ι 43λ', 11, 1],
-      ['θ  NODE  IN', '43λ 21ν', 9, 8],
+      ['η  END  IN', '6ι 16λ', 11, 1],
+      ['θ  NODE  IN', '16λ 56ν', 9, 8],
     ]);
-    assert.deepEqual(await page.evaluate('[...document.querySelectorAll(".sun .value")].map((v) => v.textContent)'), ['4 820', '−6 235λ', '2η 24ι']);
-    // glyphs in the DOM are the core's outlines: the sync odometer [5, 11, 13], ink 0.3 u at 3.7 px per unit
-    assert.equal(await page.evaluate('document.querySelector(".sun .glyphs").dataset.digits'), '5 11 13');
-    assert.equal(await page.evaluate('document.querySelector(".sun .glyphs path").getAttribute("stroke-width")'), String(0.3 * 3.7));
+    assert.deepEqual(await page.evaluate('[...document.querySelectorAll(".sun .value")].map((v) => v.textContent)'), ['4 820', '−2 398λ', '2η 24ι']);
+    // the Sun's two quinary glyphs (the shim's outlines): states 17 10, ink 0.3 u at 3.7 px per unit of the ternary
+    // glyphs they replaced, times quinaryScale (drawn as tall as those were)
+    assert.equal(await page.evaluate('document.querySelector(".sun .glyphs").dataset.state'), '17 10');
+    assert.equal(await page.evaluate('document.querySelectorAll(".sun .glyphs path:not(.dot)").length'), 2);
+    const inkWidth = Number(await page.evaluate('document.querySelector(".sun .glyphs path").getAttribute("stroke-width")'));
+    assert.ok(Math.abs(inkWidth - 0.3 * 3.7 * quinaryScale(frc)) < 1e-9, `ink ${inkWidth}`);
     assert.equal(await page.evaluate('document.querySelector(".pentad").getAttribute("aria-label")'), 'Pentad II, Helion 2 of 5');
     assert.equal(await page.evaluate('document.querySelectorAll(".pentad-mark .vertex").length + "/" + document.querySelectorAll(".pentad-mark .vertex.lit").length'), '5/2');
     // the instrument: a canvas with something drawn on it, described in words
-    assert.match(await page.evaluate('document.querySelector(".instrument-canvas").getAttribute("aria-label")'), /^Instrument, focus Eta: ε#5 34η\. End in 6ι 43λ\. Zeta ring: /);
+    assert.match(await page.evaluate('document.querySelector(".instrument-canvas").getAttribute("aria-label")'), /^Instrument, focus Eta: ε#7 34η\. End in 6ι 16λ\. Zeta ring: /);
     assert.ok((await page.evaluate('(() => { const c = document.querySelector(".instrument-canvas"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; })()')) > 20000, 'the instrument canvas has ink');
     // the colour of light is the token, generated into CSS
     assert.equal(await page.evaluate('getComputedStyle(document.documentElement).getPropertyValue("--c-lumen")'), '#8df3e9');
@@ -114,7 +119,7 @@ test('the binding itself, called in the page: BigInt in, a frozen struct out', {
 
 test('PURE mode leaves no Earth text anywhere a user can reach; EARTH mode adds it, led by the Earth sign', { skip, timeout: 120000 }, async () => {
   for (const viewport of [PHONE, DESKTOP]) {
-    for (const screen of ['now', 'ladder', 'lens', 'wave']) {
+    for (const screen of ['now', 'ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math']) {
       for (const focus of screen === 'now' ? [0, 6, 13] : [6]) {
         const page = await chrome.open(`${server.url}?${VECTOR_A}&mode=pure&screen=${screen}&focus=${focus}`, viewport);
         try {
@@ -131,12 +136,12 @@ test('PURE mode leaves no Earth text anywhere a user can reach; EARTH mode adds 
   try {
     assert.deepEqual(await page.evaluate(state), ['now', 'earth', 'desktop', 6]);
     // the title's Earth half in the core's forms (frc_format_civil_text DAY_MONTH_YEAR + MINUTE: capitals)
-    assert.equal(await page.evaluate('document.title'), 'Fractonica · δ#3 ε#5 34η 29ι · ⊕ 8 OCT 2026 12:00');
+    assert.equal(await page.evaluate('document.title'), 'Fractonica · δ#2 ε#7 34η 29ι · ⊕ 8 OCT 2026 12:00');
     const lines = await page.evaluate('[...document.querySelectorAll(".earth:not([hidden])")].map((e) => e.innerText.replace(/\\s+/g, " ").replace("Earth: ", "").trim())');
     // (each line also carries a visually hidden "Earth: " for screen readers, removed above)
     assert.equal(lines[0], '⊕ THU 8 OCT 2026 · 12:00:00 UTC');
     assert.ok(lines.length >= 11 && lines.every((line) => line.startsWith('⊕')), 'every translation is led by the Earth sign');
-    assert.ok(lines.includes('⊕ 12:56:12') && lines.includes('⊕ 7 OCT 01:34') && lines.includes('⊕ −48 469.99 s') /* the narrow space of the grouping was collapsed with the others above */ && lines.includes('⊕ 17 DEC 09:05'), lines.join(' | '));
+    assert.ok(lines.includes('⊕ 12:56:12') && lines.includes('⊕ 7 OCT 01:34') && lines.includes('⊕ −48 469.99 s') /* the narrow space of the grouping was collapsed with the others above */ && lines.includes('⊕ 8 MAY 05:12'), lines.join(' | '));
     // toggling back removes every one of them again
     await page.evaluate('document.querySelector(".mode-toggle").click()');
     await page.settle();
@@ -196,14 +201,14 @@ test('navigation: keys, the limb, the wheel, the centre, the sigils, Escape', { 
     assert.match(await page.evaluate('location.search'), /screen=lens&focus=6&level=6/);
     await page.key('Escape');
     assert.deepEqual(await page.evaluate(state), ['now', 'pure', 'phone', 6]);
-    // the four sigils, by their words
-    for (const screen of ['ladder', 'lens', 'wave', 'now']) {
+    // the seven sigils, by their words
+    for (const screen of ['ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math', 'now']) {
       await page.evaluate(`document.querySelector('.sigil-button[data-screen="${screen}"]').click()`);
       await page.settle();
       assert.equal((await page.evaluate(state))[0], screen);
       assert.equal(await page.evaluate('document.querySelector(".sigil-button[aria-current]").textContent'), screen.toUpperCase());
     }
-    assert.deepEqual(await page.evaluate('[...document.querySelectorAll(".sigil-button")].map((b) => b.textContent)'), ['NOW', 'LADDER', 'LENS', 'WAVE']);
+    assert.deepEqual(await page.evaluate('[...document.querySelectorAll(".sigil-button")].map((b) => b.textContent)'), ['NOW', 'LADDER', 'LENS', 'WAVE', 'SEQUENCE', 'GLYPHS', 'MATH']);
     // everything interactive can be reached with Tab and shows a focus ring
     const reached = new Set();
     for (let i = 0; i < 12; i++) {
@@ -247,11 +252,11 @@ test('a change of focus repaints the instrument, also while time is frozen (the 
 });
 
 test('the cursor: away from the present every screen shows the way back', { skip, timeout: 60000 }, async () => {
-  for (const screen of ['now', 'ladder', 'lens', 'wave']) {
+  for (const screen of ['now', 'ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math']) {
     const page = await chrome.open(`${server.url}?${VECTOR_A}&at=1791470000&mode=pure&screen=${screen}&focus=6`, screen === 'now' ? PHONE : DESKTOP);
     try {
-      assert.equal(await page.evaluate('document.documentElement.dataset.stamp'), 'α#6 β#4 γ#9 δ#3 ε#5 35η 11ι 34λ 17ν', 'the scrubbed instant is shown');
-      assert.deepEqual(await page.evaluate('(() => { const m = document.querySelector(".now-mark"); return [m.hidden, m.innerText.replace(/\\s+/g, " ").trim(), getComputedStyle(m).display !== "none"]; })()'), [false, 'NOW +18ι 13λ', true]);
+      assert.equal(await page.evaluate('document.documentElement.dataset.stamp'), 'α#6 β#4 γ#4 δ#2 ε#7 35η 11ι 13λ 22ν', 'the scrubbed instant is shown');
+      assert.deepEqual(await page.evaluate('(() => { const m = document.querySelector(".now-mark"); return [m.hidden, m.innerText.replace(/\\s+/g, " ").trim(), getComputedStyle(m).display !== "none"]; })()'), [false, 'NOW +18ι 5λ', true]);
       await page.evaluate('document.querySelector(".now-mark").click()');
       await page.settle();
       assert.equal(await page.evaluate('document.documentElement.dataset.stamp'), STAMP_A);
@@ -308,7 +313,7 @@ test('the themes: ?theme=basalt changes the tokens and nothing else', { skip, ti
     assert.equal(await page.evaluate('document.documentElement.dataset.theme'), 'basalt');
     assert.equal(await page.evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(11, 9, 7)');
     assert.equal(await page.evaluate('getComputedStyle(document.querySelector(".earth-line")).color'), 'rgb(108, 188, 170)', 'Earth is verdigris in this theme');
-    assert.equal(await page.evaluate('document.querySelector(".reading").getAttribute("aria-label")'), 'ε#5 34η 29ι 21λ 3ν');
+    assert.equal(await page.evaluate('document.querySelector(".reading").getAttribute("aria-label")'), 'ε#7 34η 29ι 8λ 8ν');
     assert.deepEqual(page.problems(), []);
   } finally {
     await page.close();

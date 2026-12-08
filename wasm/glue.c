@@ -160,6 +160,8 @@ FRCW_EXPORT(frcw_spec_version) const char *frcw_spec_version(void)
         F(frc_cycle_t, level) F(frc_cycle_t, quarter) F(frc_cycle_t, clipped) \
         F(frc_cycle_t, local) F(frc_cycle_t, siblings) F(frc_cycle_t, cycle) \
         F(frc_cycle_t, phase) F(frc_cycle_t, start) F(frc_cycle_t, end) \
+    S(frc_count_t) \
+        F(frc_count_t, index) F(frc_count_t, total) F(frc_count_t, number) \
     S(frc_threshold_t) \
         F(frc_threshold_t, name) F(frc_threshold_t, time) \
     S(frc_glyph_t) \

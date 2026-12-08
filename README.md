@@ -13,7 +13,7 @@ It counts time in nested cycles, from the Alpha (about 72 years) down through th
 and draws them as nested alternating arcs with phase glyphs.
 This repository is the web client, live at [fractonica.com](https://fractonica.com).
 The app never computes the clock itself: it asks the core, compiled to one WebAssembly module, and draws what it is told.
-It has four screens, NOW, LADDER, LENS and WAVE, and two modes: PURE shows only Fractonica units, and EARTH adds the Gregorian and SI translation beside them, marked ⊕.
+It has seven screens, NOW, LADDER, LENS, WAVE, SEQUENCE, GLYPHS and MATH, and two modes: PURE shows only Fractonica units, and EARTH adds the Gregorian and SI translation beside them, marked ⊕.
 
 ## The Fractonica repositories
 
@@ -52,9 +52,9 @@ make verify-wasm    # proves the kept module is byte for byte what the sources b
 - No dependencies: no npm packages, no bundler, no framework, no web fonts, no CDN. The site is plain ES modules, HTML and CSS.
 - A small module: `public/fractonica.wasm` is 55,954 bytes (23,852 gzipped) with core 0.2.0. It has no imports and a fixed memory of 192 KiB.
 - The whole core API. The module exports all 119 public `frc_*` functions of the core's header. `public/lib/fractonica.js` wraps them for browsers and Node, with types in `fractonica.d.ts`.
-- Four screens: NOW, LADDER (all 63 rungs of the catalogue), LENS (one rung in detail) and WAVE (a timeline you can scrub). Phone and desktop layouts, from 320 px wide.
+- Seven screens: NOW, LADDER (all 63 rungs of the catalogue), LENS (one rung in detail), WAVE (a timeline you can scrub), SEQUENCE (the 77 Helion names of a Nuclide), GLYPHS (every quinary glyph, and a converter from base 10) and MATH (a calculator of wave digits, played on the double arc wave). Phone and desktop layouts, from 320 px wide.
 - It works offline and installs as an app: a service worker and a web manifest. Every URL is relative, so the site runs from any static host or sub-path.
-- 21 test suites run with `node --test`. They include a byte-for-byte cross-check against a native build of the core, and browser tests in headless Chrome and Firefox.
+- 29 test suites run with `node --test`. They include a byte-for-byte cross-check against a native build of the core, and browser tests in headless Chrome and Firefox.
 
 ## Status
 

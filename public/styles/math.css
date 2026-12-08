@@ -1,0 +1,502 @@
+/*
+ * math.css - where the parts of the MATH screen stand (screens/math/): its head and a body that scrolls, and the
+ * calculator of wave digits (math-calculator.js). The calculator's form controls are the GLYPHS converter's
+ * (.gl-form, .gl-input, .gl-choice, .gl-choices, .gl-note, .gl-caption: styles/glyphs.css). RULE (as in app.css):
+ * no colour and no font family here, only the custom properties generated from app/design/tokens.js.
+ *
+ * --top is where the content begins: the phone keeps the corner marks above it.
+ */
+
+.math-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  --top: 52px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#app[data-layout='phone'] .math-screen {
+  --top: var(--inset-top);
+}
+
+.ma-head {
+  flex: 0 0 auto;
+  padding: calc(var(--top) - 14px) 20px 0;
+  pointer-events: none;
+}
+
+.ma-head .title {
+  font-size: 8.5px;
+  line-height: 10px;
+  color: var(--c-ash);
+}
+
+.ma-head .sub {
+  margin-top: 6px;
+  font-size: 6.5px;
+  line-height: 8px;
+  color: var(--c-etch3);
+}
+
+#app[data-layout='desktop'] .ma-head {
+  padding-left: 62px;
+}
+
+.ma-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 22px 20px 30px;
+}
+
+.ma-body::-webkit-scrollbar {
+  display: none;
+}
+
+#app[data-layout='desktop'] .ma-body {
+  padding: 26px 40px 32px 62px;
+}
+
+/* the calculator: a phone, one column; a desktop, the inputs, the operations and the result beside the figure */
+.ma-calc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'caption' 'inputs' 'ops' 'figure' 'result';
+  row-gap: 16px;
+}
+
+#app[data-layout='desktop'] .ma-calc {
+  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-areas: 'caption caption' 'inputs figure' 'ops figure' 'result figure';
+  grid-template-rows: auto auto auto 1fr;
+  column-gap: 56px;
+  align-items: start;
+}
+
+.ma-caption {
+  grid-area: caption;
+}
+
+.ma-inputs {
+  grid-area: inputs;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ma-ops {
+  grid-area: ops;
+}
+
+.ma-ops .gl-choices {
+  flex-wrap: wrap;
+  row-gap: 20px;
+}
+
+.ma-ops .gl-choices:first-child {
+  margin-top: 10px;
+}
+
+.ma-figure {
+  grid-area: figure;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 18px 28px;
+}
+
+#app[data-layout='desktop'] .ma-figure {
+  justify-content: flex-start;
+}
+
+.ma-result {
+  grid-area: result;
+}
+
+/* an operand: the name, a state back, the field, a state on, the glyph, its phase; 44 px high so that the field's
+   touch area (app.css) stays inside the row */
+.ma-operand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.ma-name {
+  width: 8px;
+  font-size: 7px;
+  line-height: 8px;
+  color: var(--c-bone);
+}
+
+.gl-form.ma-form {
+  width: 52px;
+  margin-top: 0;
+}
+
+.ma-step {
+  position: relative;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--c-etch2);
+  border-radius: 2px;
+  background: none;
+  color: var(--c-ash);
+  cursor: pointer;
+}
+
+.ma-step svg {
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ma-glyph {
+  display: flex;
+  justify-content: center;
+  width: 22px;
+  color: var(--c-lumen-mid);
+}
+
+.ma-read {
+  font-size: 6.5px;
+  line-height: 8px;
+  color: var(--c-ash);
+  white-space: nowrap;
+}
+
+.ma-operand.bad .ma-input {
+  border-bottom-color: var(--c-sol);
+}
+
+/* an operation's mark (the guide's circled signs), drawn */
+.ma-mark {
+  width: 9px;
+  height: 9px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.ma-mark[viewBox^='-10'] {
+  width: 14px;
+}
+
+.ma-ops .gl-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* the figure: the circle of phases and the double arc wave with its amplitude rule */
+.ma-circle {
+  display: block;
+  flex: 0 0 auto;
+  width: min(100%, 250px);
+  overflow: visible;
+}
+
+/* min-width 0: an SVG's automatic minimum would send it under the circle on any width */
+.ma-wave {
+  display: block;
+  flex: 1 1 320px;
+  min-width: 0;
+  max-width: 540px;
+  overflow: visible;
+}
+
+.ma-rail,
+.ma-arc,
+.ma-axis,
+.ma-bound,
+.ma-rule,
+.ma-falling,
+.ma-trail,
+.ma-chords,
+.ma-mark-a,
+.ma-mark-b {
+  fill: none;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.ma-rail,
+.ma-axis,
+.ma-rule {
+  stroke: var(--c-etch2);
+}
+
+.ma-arc {
+  stroke: var(--c-etch3);
+}
+
+.ma-arc.main {
+  stroke: var(--c-ash);
+}
+
+.ma-bound {
+  stroke: var(--c-etch2);
+  stroke-dasharray: 2 3;
+}
+
+/* a walker on the peak or the valley: the line it turns at lights */
+.ma-bound.lit {
+  stroke: var(--c-lumen-mid);
+  stroke-dasharray: none;
+}
+
+/* the falling half of the circle: the states that carry the dot */
+.ma-falling {
+  stroke: var(--c-lumen-dim);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.ma-state {
+  fill: var(--c-etch3);
+}
+
+.ma-state.quarter {
+  fill: var(--c-ash);
+}
+
+.ma-quarter {
+  color: var(--c-ash);
+}
+
+.ma-quarter path,
+.ma-centre path,
+.ma-rule-glyph path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ma-quarter path.dot,
+.ma-centre path.dot,
+.ma-rule-glyph path.dot {
+  fill: currentColor;
+  stroke: none;
+}
+
+.ma-trail {
+  stroke: var(--c-lumen-mid);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.ma-chords {
+  stroke: var(--c-lumen-dim);
+}
+
+.ma-mark-a {
+  stroke: var(--c-bone);
+  stroke-width: 1.2;
+}
+
+.ma-mark-b {
+  stroke: var(--c-ash);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 2;
+}
+
+.ma-letter {
+  font-family: var(--font-caps);
+  font-weight: var(--w-caps);
+  font-size: 8px;
+  fill: var(--c-bone);
+}
+
+.ma-letter.b {
+  fill: var(--c-ash);
+}
+
+.ma-phase,
+.ma-label {
+  font-family: var(--font-reading);
+  font-size: 8px;
+  fill: var(--c-ash);
+}
+
+/* the walkers: the one cold light (the beat of a pair in the sun's colour beside its carrier) */
+.ma-walker,
+.ma-rule-mark {
+  fill: var(--c-lumen);
+}
+
+.ma-centre,
+.ma-rule-glyph {
+  color: var(--c-lumen);
+}
+
+.ma-walker,
+.ma-centre {
+  filter: drop-shadow(0 0 var(--glow-sigma-phone) var(--c-glow-lumen));
+}
+
+.ma-figure[data-op='pair'] .ma-walker.w0,
+.ma-figure[data-op='pair'] .ma-rule-mark.w0 {
+  fill: var(--c-sol);
+}
+
+.ma-figure[data-op='pair'] .ma-centre.w0,
+.ma-figure[data-op='pair'] .ma-rule-glyph.w0 {
+  color: var(--c-sol);
+  filter: drop-shadow(0 0 var(--glow-sigma-phone) var(--c-glow-sol));
+}
+
+.ma-figure[data-op='pair'] .ma-trail.w0 {
+  stroke: var(--c-sol);
+}
+
+/* the result: its glyphs, then the computation line by line */
+.ma-out {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 22px;
+  min-height: 56px;
+}
+
+.ma-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.ma-cell .glyphs {
+  color: var(--c-lumen);
+  filter: drop-shadow(0 0 var(--glow-sigma-phone) var(--c-glow-lumen));
+}
+
+.ma-cell-v {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.ma-cell-v .ma-n {
+  font-size: 14px;
+  line-height: 16px;
+  color: var(--c-bone);
+}
+
+.ma-phi {
+  font-size: 7px;
+  color: var(--c-ash);
+  white-space: nowrap;
+}
+
+.ma-cell-c {
+  min-height: 8px;
+  font-size: 6.5px;
+  line-height: 8px;
+  color: var(--c-ash);
+  white-space: pre;
+}
+
+.ma-carry {
+  display: flex;
+  gap: 8px;
+}
+
+.ma-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 16px;
+}
+
+.ma-line {
+  font-size: 8.5px;
+  line-height: 12px;
+  color: var(--c-ash);
+}
+
+.ma-line .ma-w {
+  margin-right: 4px;
+  font-size: 6.5px;
+}
+
+.ma-n {
+  font-family: var(--font-reading);
+  color: var(--c-bone);
+  white-space: nowrap;
+}
+
+.ma-line .ma-n + .ma-w {
+  margin-left: 4px;
+}
+
+.ma-o {
+  white-space: pre;
+}
+
+.ma-line .ma-mark {
+  width: 9px;
+  height: 9px;
+  margin: 0 4px 0 0;
+  vertical-align: -1px;
+}
+
+/* a falling digit: the dot over its last figure */
+.ma-v {
+  position: relative;
+}
+
+.ma-v.dotted::after {
+  content: '';
+  position: absolute;
+  right: 0.16em;
+  top: -0.16em;
+  width: 0.24em;
+  height: 0.24em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ma-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.ma-foot .ma-note {
+  flex: 1 1 auto;
+  margin-top: 0;
+}
+
+.ma-replay {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border: 1px solid var(--c-etch2);
+  border-radius: 2px;
+  background: none;
+  color: var(--c-ash);
+  font-size: 6.5px;
+  line-height: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ma-replay[hidden] {
+  display: none;
+}

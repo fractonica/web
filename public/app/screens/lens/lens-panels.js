@@ -4,7 +4,7 @@
  *
  *   .lens-head      LENS · RUNG 7 OF 63
  *   .lens-title     the letter (78 px), the name, "DEPTH 7 · LEVEL 6 · UNIT" (the kind in the core's word), a note, the running cycle
- *   .lens-prefix    EXACT P(6)   125 125 = 5 · 13 · 5 · 5 · 7 · 11
+ *   .lens-prefix    EXACT P(6)   125 125 = 5 · 5 · 5 · 13 · 7 · 11
  *   .lens-lineage   the seals from the Alpha down to this rung, the factors between them (a canvas;
  *                   a click on a seal inspects that rung)
  *   .lens-rows      MADE OF · SIBLINGS · PERIOD · RATE · BAND (+ the devices of SPEC 16.4 in EARTH mode)

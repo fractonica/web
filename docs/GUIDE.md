@@ -7,7 +7,7 @@ This repository holds three things:
 1. **`public/fractonica.wasm`**: the Fractonica core (the C99 library of the sibling repository `core/`) compiled to
    one small WebAssembly module. It is the single source of every number, name, boundary and text the clock shows.
 2. **`public/lib/fractonica.js`**: the JavaScript binding of that module, usable on its own in browsers and in Node.
-3. **`public/app/`**: the clock app (screens NOW, LADDER, LENS, WAVE; modes PURE and EARTH).
+3. **`public/app/`**: the clock app (screens NOW, LADDER, LENS, WAVE, SEQUENCE, GLYPHS, MATH; modes PURE and EARTH).
 
 | | | | |
 |---|---|---|---|
@@ -57,10 +57,12 @@ it the limb: the scale of levels.
 
 | | |
 |---|---|
-| Screens | **NOW**, **LADDER**, **LENS**, **WAVE**: the four sigils, bottom centre on a phone, in the left rail on a desktop |
+| Screens | **NOW**, **LADDER**, **LENS**, **WAVE**, **SEQUENCE**, **GLYPHS**, **MATH**: the seven sigils, bottom centre on a phone, in the left rail on a desktop |
 | The catalogue | LADDER: all 63 rungs on the rim of a great wheel. Drag it, roll the wheel, ↑ / ↓, Page Up / Down, Home / End, or press on the spine at the right edge (the whole ladder in 63 ticks). The large row opens the LENS (click, Enter); a long press, a double click, F, or the FOCUS mark under the large seal puts the instrument's focus on a rung (levels 0 to 13) |
 | One rung | LENS: name, kind, the lineage of seals from the Alpha with the factors between (click one to go there), what it is made of, its period in every finer unit, its rate, its band, one cycle of travel in seven media; for the 14 levels the instrument can show, a live ring with the four thresholds as signed spans. The limb at the bottom runs over all 63 rungs; Escape or a swipe down goes back |
 | The timeline | WAVE (the screen's heading reads WAVE): time moves under a fixed hairline. The focused level's cycles lie along a line as the same nested arcs, lit up to the hairline; above it the Sun's lane (one solar sync: 19 Helions, four Pentads); below it the four thresholds of the cycle and the list of what comes next across the levels. **Drag the wave** to scrub (it coasts, and stops exactly on a threshold when released within 6 px of one); drag or click the Sun's lane for coarse moves; turn a **tumbler** of the stamp (drag up / down, the wheel, ↑ / ↓) to step one term by whole units; type a date into **GO TO** (any form the core writes, or short: `35η`, `a#7 b#2`; in EARTH mode also `2026-10-08 12:00`). The limb changes the scale of the wave. NOW is lit while the present is shown |
+| The glyphs | GLYPHS: the 25 two-stroke scalar glyphs (−12 to 12) and the five one-stroke ones (−2 to 2); the 48 two-stroke states round a circle with the 8 one-stroke states outside it, the focused level's state lit and named at the centre (click a glyph to read it, ← / → to step); a converter from a base-10 number to scalar glyphs (balanced base 5 or 25) or phase glyphs (base 8 or 48) |
+| Wave arithmetic | MATH: a calculator of wave digits (a glyph with its dot, typed `9^` for the falling 9): add, subtract, interfere, scale, beat and carrier, computed on amplitudes and dots and played a state at a time on the circle of phases and the double arc wave; Up / Down in a field step a state |
 | Modes | **PURE**: only Fractonica units, everywhere (labels for screen readers and the page title included). **EARTH**: adds the Gregorian translation, each line led by ⊕ (a column that is all Earth carries one ⊕ in its heading), in the browser's time zone: periods, frequencies and lengths in metres on the ladder and the lens, clock times at the thresholds, the date-time line of the timeline (its six fields are tumblers too) |
 | Across the scales | drag the limb, tap a letter, ← / →, the wheel or a pinch on the instrument; 14 levels, Alpha (72 years) to ξ (44 ms) |
 | Into a level | click the centre of the instrument: the LENS opens on the focus; Escape goes back |
@@ -82,7 +84,7 @@ The address bar is always a deep link:
 
 Mode and focus are remembered (localStorage); a link overrides them. Each change of screen is a step in the
 browser's history, so Back (and the Android back gesture) goes back a screen; other changes replace the current
-step. The tab reads `Fractonica · δ#3 ε#5 34η 29ι` (the moment to the Preon: it changes every eight minutes or so).
+step. The tab reads `Fractonica · δ#2 ε#7 34η 29ι` (the moment to the Preon: it changes every eight minutes or so).
 
 The app never computes the clock. It asks the core, draws what it is told, and sleeps until the instant the core
 says something visible changes. The Earth wording is the core's too ("THU 8 OCT 2026 · 12:00:00", "56 min 12 s",
@@ -106,7 +108,7 @@ const frc = await load();                      // fetches ../fractonica.wasm (re
 const cat = frc.saros141;                      // the built-in catalogue, Solar Saros 141
 const now = frc.now();                         // an instant: BigInt Unix microseconds
 
-frc.formatDate(cat.dateAt(now), DateForm.LETTERS, Unit.BLINK);   // "α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν"
+frc.formatDate(cat.dateAt(now), DateForm.LETTERS, Unit.BLINK);   // "α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν"
 const helion = cat.odometerAt(now, 6, 2, 2);   // { digits: [13, 0], nextChange: 1791460833051680n, ... }
 // draw helion.digits with frc.glyphFromIndex + frc.glyphSvgPath, redraw at helion.nextChange
 ```
@@ -185,6 +187,10 @@ clang and wasm-ld by itself (`CLANG=` and `WASM_LD=` override it) and refuses a 
 | `browser-firefox` | the second engine: every screen, layout and mode in headless Firefox (WebDriver BiDi), keyboard and toggle |
 | `zones` | EARTH mode in zones off UTC (Kolkata, New York, St John's, Chatham, Lord Howe), one process per zone: the date line, the zone named in English under any language, the civil hour ticks of the Sun's ring against the platform's own clock across changes of offset |
 | `browser-device` | the page as a device in a hand: touch targets of 44 px, no text selection but the reading, Back between screens, a link that brings the same Blink back, `?t=` beyond a JavaScript Date, a wall clock set back, EARTH mode in three zones and a German browser, GO TO's messages, the title, named Tab stops; a clean console everywhere (so no Content-Security-Policy violation) |
+| `glyphs` | the GLYPHS without a browser: the one- and two-stroke glyphs against the lab's design, the scalar charts, the reading of a state, the converter's parsing and its round trips up to the int64 edge |
+| `math-arithmetic` | the MATH calculator's arithmetic of wave digits: every pair of one stroke and of two, computed on amplitudes and dots, is the phase arithmetic it names; the guide's cases; the walk the animation plays |
+| `browser-glyphs` | GLYPHS in headless Chrome: both charts and the whole cycle, the state of the moment lit, picking and stepping a glyph, the converter's answers and refusals, the desktop arrangement |
+| `browser-math` | MATH in headless Chrome: the calculator played a state at a time and typed into, every operation, one stroke, its messages, reduced motion, the desktop arrangement |
 | `browser-catalogue` | LADDER and LENS in headless Chrome: rows and positions of the design, turning the wheel, the spine, opening the lens, focusing the instrument, the limb over 63 rungs, swipe down, pure and Earth at every kind of rung |
 
 The cross-check compiles a small C program with the host `cc` and needs the core checkout; the browser suites
@@ -215,7 +221,7 @@ public/                  the site root, served as it is
                          live ring, the wave and the Sun's lane
     instrument/          the instrument and the limb control
     shell/               navigation chrome, screen mounting
-    screens/             now/ ladder/ lens/ wave/, contract.js
+    screens/             now/ ladder/ lens/ wave/ sequence/ glyphs/, contract.js
   sw.js                  the service worker (offline)
   icons/, manifest.webmanifest   favicon, touch and app icons (written by tools/icons.mjs)
 tools/                   serve.mjs, chrome.mjs + firefox.mjs (headless browsers over their own protocols),
@@ -246,8 +252,9 @@ test/                    the suites, helpers.js, native/dump.c
   or later).
 - The layout holds from 320 CSS px of width; narrower (a 393 px phone zoomed to 200 %) cuts text.
 - A few figures of the design brief are worded differently by the core and are shown as the core gives them:
-  the θ countdown at vector A reads `43λ 21ν` (the brief: `44λ`), and the Sun's drift `−6 235λ` (the brief: `−6 236λ`;
-  the core's `frc_format_span_in_unit` in Flavons cuts toward zero, the brief rounded).
+  the θ countdown at vector A reads `16λ 56ν`, and the Sun's drift `−2 398λ` (the core counts greedily and
+  `frc_format_span_in_unit` in Flavons cuts toward zero; the brief rounded, and was drawn for SPEC 2.x, whose shorter
+  Flavon gave `44λ` and `−6 236λ`).
 - The Earth clock times are cut, not rounded (`09:08:50` where the design's mockup shows :51); the Earth
   durations beside them are the core's, rounded once (`12:05:40 · 5 min 41 s` for an instant 340.937 s away).
 - On the lens the design's "now 1 of 11" is a row of beads (the core counts siblings from 0), and "4 ⁄ 125 125 Saros"

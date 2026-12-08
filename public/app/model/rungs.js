@@ -117,7 +117,7 @@ function readFacts(frc, level) {
     parentName,
     /** "11 in ζ"; '' for the Alpha. */
     inParent: level > 0 ? frc.formatLevelInParent(level) : '',
-    /** One cycle counted in each finer unit: ["36ι", "2 340λ", "58 500ν"]; empty below the Blink. */
+    /** One cycle counted in each finer unit: ["36ι", "900λ", "58 500ν"]; empty below the Blink. */
     inUnits: Object.freeze(inUnits),
     /** "made of": the cycle in the next finer unit ("36ι"); where no unit is finer, its children ("7 ξ"). */
     madeOf: inUnits[0] ?? children,
@@ -132,7 +132,7 @@ function readFacts(frc, level) {
     /** P(level), grouped: "125 125"; '' where it no longer fits 64 bits (the core then gives the rate). */
     prefix: prefix === null ? '' : frc.formatCount(prefix),
     /**
-     * P(level) and the factors it is made of, while they are few: "125 125 = 5 · 13 · 5 · 5 · 7 · 11"
+     * P(level) and the factors it is made of, while they are few: "125 125 = 5 · 5 · 5 · 13 · 7 · 11"
      * (the core writes every level so; the lens shows it to level 8), then P alone; '' beyond 64 bits.
      */
     prefixFactors: level <= PREFIX_FACTORS_TO_LEVEL ? frc.formatPrefixFactors(level) : prefix === null ? '' : frc.formatCount(prefix),

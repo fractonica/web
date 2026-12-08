@@ -149,7 +149,7 @@ export function createLensRing({ frc }) {
       canvas.style.height = `${size}px`;
       const arcs = nestOf(level);
       const live = level <= frc.constants.CLOCK_MAX_LEVEL - LENS_DEPTH && marks.length > 0;
-      const reading = live ? readInstrument(frame, level, shape.depth, 'pure') : { lit: false, fraction: 0, steps: null, beads: { count: frc.factor(level), lit: -1 }, digits: null, changes: [] };
+      const reading = live ? readInstrument(frame, level, shape.depth, 'pure') : { lit: false, fraction: 0, steps: null, beads: { count: frc.factor(level), lit: -1 }, glyph: null, changes: [] };
       paintLiveRing(ctx, frc, { cx: centre, cy: centre, nest: arcs, reading, scale, unit: U_CENTRE * scale * Math.min(1, shape.centre) });
       if (marks.length > 0) {
         // outside the catalogue no threshold is the next one

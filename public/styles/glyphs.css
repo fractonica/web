@@ -1,0 +1,334 @@
+/*
+ * glyphs.css - the GLYPHS screen (app/screens/glyphs/).
+ *
+ * RULE (as in app.css): no colour and no font family here, only the custom
+ * properties generated from app/design/tokens.js.
+ *
+ *   .glyph-screen        the whole box of the screen: the head, then the body
+ *     .gl-head           GLYPHS and its line, where the other screens have theirs
+ *     .gl-body           scrolls when the window cannot hold it (.more-below, shell/dom.js watchOverflow)
+ *       .gl-phase        the cycle: an SVG in its own units (400 across), scaled to the box; lines that must
+ *                        stay 1 px (rail, ticks) do not scale (vector-effect), the glyphs' ink does
+ *       .gl-side         the scalars, then the converter
+ *
+ * Phone: one column, the cycle as wide as the column (at most 420 px). Desktop: the cycle on the left as tall
+ * as the window allows, the scalars and the converter in a column of 300 px on its right.
+ * --top is where the content begins: the phone keeps the corner marks above it.
+ */
+
+.glyph-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  --top: 52px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#app[data-layout='phone'] .glyph-screen {
+  --top: var(--inset-top);
+}
+
+.gl-head {
+  flex: 0 0 auto;
+  padding: calc(var(--top) - 14px) 20px 0;
+  pointer-events: none;
+}
+
+.gl-head .title {
+  font-size: 8.5px;
+  line-height: 10px;
+  color: var(--c-ash);
+}
+
+.gl-head .sub {
+  margin-top: 6px;
+  font-size: 6.5px;
+  line-height: 8px;
+  color: var(--c-etch3);
+}
+
+#app[data-layout='desktop'] .gl-head {
+  padding-left: 62px;
+}
+
+.gl-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  padding: 22px 20px 30px;
+}
+
+.gl-body::-webkit-scrollbar {
+  display: none;
+}
+
+/* the cycle takes what the side column leaves; a window too narrow for both puts the side column under it */
+#app[data-layout='desktop'] .gl-body {
+  flex-flow: row wrap;
+  align-items: flex-start;
+  gap: 40px 56px;
+  padding: 26px 40px 32px 62px;
+}
+
+.gl-side {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+#app[data-layout='desktop'] .gl-side {
+  flex: 0 0 300px;
+}
+
+#app[data-layout='desktop'] .gl-phase {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+
+.gl-caption {
+  font-size: 6.5px;
+  line-height: 8px;
+  color: var(--c-ash);
+}
+
+/* ---------------------------------------------------------------- the cycle */
+
+.gl-cycle {
+  position: relative;
+  width: min(100%, 420px);
+  aspect-ratio: 1;
+  margin: 14px auto 0;
+  border-radius: 50%;
+}
+
+#app[data-layout='desktop'] .gl-cycle {
+  width: min(100%, calc(100dvh - 160px), 620px);
+  margin: 14px 0 0;
+}
+
+.gl-cycle:focus-visible {
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
+.gl-cycle-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.gl-rail,
+.gl-tick {
+  fill: none;
+  stroke: var(--c-etch2);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.gl-tick.eighth,
+.gl-tick.quarter {
+  stroke: var(--c-etch3);
+}
+
+/* the states the cycle has gone through */
+.gl-elapsed {
+  fill: none;
+  stroke: var(--c-lumen-dim);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.gl-glyph,
+.gl-centre {
+  color: var(--c-ash);
+}
+
+.gl-glyph {
+  cursor: pointer;
+}
+
+.gl-glyph path,
+.gl-centre path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gl-glyph path.dot,
+.gl-centre path.dot {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* the hit area of a glyph: invisible, but it takes the pointer; a ring when the glyph is picked */
+.gl-hit {
+  fill: none;
+  stroke: none;
+  pointer-events: all;
+}
+
+.gl-glyph.selected {
+  color: var(--c-bone);
+}
+
+.gl-glyph.selected .gl-hit {
+  stroke: var(--c-etch3);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* the state the focused level is in now: the one cold light */
+.gl-glyph.lit,
+.gl-centre {
+  color: var(--c-lumen);
+  filter: drop-shadow(0 0 var(--glow-sigma-phone) var(--c-glow-lumen));
+}
+
+.gl-centre-text {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.gl-c-head,
+.gl-c-slope {
+  font-size: 6.5px;
+  line-height: 8px;
+  color: var(--c-ash);
+}
+
+.gl-c-value {
+  margin-top: 6px;
+  font-size: 22px;
+  line-height: 24px;
+}
+
+.gl-c-slope {
+  margin-top: 4px;
+}
+
+/* ---------------------------------------------------------------- the scalars */
+
+.gl-chart {
+  margin-top: 14px;
+}
+
+.gl-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 46px);
+  row-gap: 10px;
+  justify-content: center;
+}
+
+#app[data-layout='desktop'] .gl-grid {
+  justify-content: start;
+}
+
+.gl-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.gl-chart .glyphs {
+  color: var(--c-lumen-mid);
+  filter: none;
+}
+
+.gl-num,
+.gl-weight {
+  font-size: 7px;
+  line-height: 8px;
+  color: var(--c-ash);
+  white-space: nowrap;
+}
+
+.gl-weight {
+  font-size: 6.5px;
+  color: var(--c-etch3);
+}
+
+.gl-rule {
+  width: 230px;
+  height: 1px;
+  margin: 14px auto;
+  background: var(--c-etch2);
+}
+
+#app[data-layout='desktop'] .gl-rule {
+  margin: 14px 0;
+}
+
+/* ---------------------------------------------------------------- the converter */
+
+/* the field is the "go to" field's (.goto-input in wave.css: 16 px type drawn small, a caret that does not blink) */
+.gl-form {
+  position: relative;
+  width: 220px;
+  height: 18px;
+  margin-top: 14px;
+}
+
+/* each choice answers a finger over 44 px (app.css, touch targets: 10 px above and below a 24 px button), the
+   field over 13 px above and below its 18: the rows stand far enough apart that no area covers another's */
+.gl-choices {
+  display: flex;
+  gap: 6px;
+  margin-top: 20px;
+}
+
+.gl-form + .gl-choices {
+  margin-top: 24px;
+}
+
+.gl-choice {
+  position: relative;
+  min-width: 64px;
+  padding: 7px 10px;
+  border: 1px solid var(--c-etch2);
+  border-radius: 2px;
+  background: none;
+  color: var(--c-etch3);
+  font-size: 6.5px;
+  line-height: 8px;
+  cursor: pointer;
+}
+
+.gl-choice[aria-pressed='true'] {
+  border-color: var(--c-lumen-dim);
+  color: var(--c-lumen);
+}
+
+.gl-out {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 8px;
+  margin-top: 16px;
+  min-height: 52px;
+}
+
+.gl-out .gl-cell {
+  min-width: 30px;
+}
+
+.gl-note {
+  display: block;
+  margin-top: 12px;
+  font-size: 6.5px;
+  line-height: 8px;
+  color: var(--c-ash);
+}

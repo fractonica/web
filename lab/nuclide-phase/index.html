@@ -1,0 +1,108 @@
+<!doctype html>
+<!--
+  Fractonica lab: the Nuclide phase diagram, a prototype to look at and change.
+  NOT part of the site (public/ is the site): serve the repository's folder and
+  open /lab/nuclide-phase/ (see ../README.md). Colours and fonts are the app's
+  token table; the diagram's counting and geometry are in model.js.
+  URL state: ?c=<bins since the Delta began>&face=flower|round&style=out|across (the circle)
+             &rule=restart|alternate&numbers=0|1&seams=0|1&play=0|1&speed=<bins per second>&live=0|1
+             &period=13|7|11|9|4 (the period whose phase the glyph shows)
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>Nuclide phase · Fractonica lab</title>
+    <link rel="stylesheet" href="lab.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Nuclide phase</h1>
+        <p class="sub">Prototype · 13 · 7 · 11 · 9 × 4</p>
+      </header>
+
+      <canvas id="face" role="img" aria-label="The Nuclide phase diagram"></canvas>
+
+      <div id="readout">
+        <figure id="phase-glyph">
+          <svg id="glyph48" role="img" aria-label="The phase glyph"></svg>
+          <figcaption id="phase-of"></figcaption>
+        </figure>
+        <!-- a period's row picks the period whose phase the glyph shows -->
+        <dl id="reading" aria-live="off">
+          <div data-period="0" role="button" tabindex="0"><dt><i>ε</i> Nuclide</dt><dd id="r-tick"></dd></div>
+          <div data-period="1" role="button" tabindex="0"><dt><i>ζ</i> step</dt><dd id="r-step"></dd></div>
+          <div data-period="2" role="button" tabindex="0"><dt><i>η</i> Helion</dt><dd id="r-triangle"></dd></div>
+          <div data-period="3" role="button" tabindex="0"><dt><i>θ</i></dt><dd id="r-sliver"></dd></div>
+          <div data-period="4" role="button" tabindex="0"><dt><i>ι</i> Preon</dt><dd id="r-cell"></dd></div>
+          <div><dt>Now</dt><dd id="r-phase"></dd></div>
+        </dl>
+      </div>
+
+      <section class="controls" aria-label="Controls">
+        <div class="row">
+          <button type="button" id="play" aria-pressed="false">Play</button>
+          <label>Speed
+            <select id="speed">
+              <option value="4">4 bins a second</option>
+              <option value="36">a region a second</option>
+              <option value="396">a step a second</option>
+              <option value="2772">a Nuclide a second</option>
+            </select>
+          </label>
+          <button type="button" id="live" aria-pressed="false">Live</button>
+        </div>
+
+        <div class="row">
+          <label class="wide">Place in the Delta
+            <input type="range" id="scrub" min="0" max="36035" step="1" value="0" />
+          </label>
+        </div>
+
+        <div class="row steps" role="group" aria-label="Step">
+          <span>Bin</span>
+          <button type="button" data-step="-1" aria-label="Back one bin">−</button>
+          <button type="button" data-step="1" aria-label="On one bin">+</button>
+          <span>Region</span>
+          <button type="button" data-step="-36" aria-label="Back one region">−</button>
+          <button type="button" data-step="36" aria-label="On one region">+</button>
+          <span>Step</span>
+          <button type="button" data-step="-396" aria-label="Back one step">−</button>
+          <button type="button" data-step="396" aria-label="On one step">+</button>
+          <span>Nuclide</span>
+          <button type="button" data-step="-2772" aria-label="Back one Nuclide">−</button>
+          <button type="button" data-step="2772" aria-label="On one Nuclide">+</button>
+        </div>
+
+        <div class="row">
+          <fieldset>
+            <legend>Face</legend>
+            <label><input type="radio" name="face" value="flower" checked /> flower</label>
+            <label><input type="radio" name="face" value="round" /> circle</label>
+          </fieldset>
+          <fieldset id="cut">
+            <legend>The circle fills</legend>
+            <label><input type="radio" name="style" value="out" checked /> outward from the anchor</label>
+            <label><input type="radio" name="style" value="across" /> across, ray to ray</label>
+          </fieldset>
+          <fieldset>
+            <legend>A new Nuclide</legend>
+            <label><input type="radio" name="rule" value="restart" checked /> starts empty</label>
+            <label><input type="radio" name="rule" value="alternate" /> keeps alternating</label>
+          </fieldset>
+          <fieldset>
+            <legend>Show</legend>
+            <label><input type="checkbox" id="numbers" checked /> numbers</label>
+            <label><input type="checkbox" id="seams" checked /> seams in the light</label>
+          </fieldset>
+        </div>
+
+        <p class="note" id="face-note"></p>
+        <p class="note" id="note"></p>
+      </section>
+    </main>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

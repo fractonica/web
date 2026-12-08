@@ -12,8 +12,8 @@
  * words of the interface. Earth strings are '' unless `mode === 'earth'`, so
  * PURE mode cannot leak one. What is chosen here:
  *   - a threshold of the running cycle is said as a signed span from the
- *     frame's instant, as the core signs it ("−20ι 21λ", "+6ι 43λ");
- *   - the glyph state reached at a threshold is the core's (`frc.glyphAtQuarter`);
+ *     frame's instant, as the core signs it ("−20ι 8λ", "+6ι 16λ");
+ *   - the glyph state reached at a threshold is the quinary glyph's (`quinaryAtQuarter`, model/shim-quinary-glyph.js);
  *   - a medium's place on the rule is a drawing scale: the logarithm of its
  *     speed between the slowest and the fastest of the seven.
  */
@@ -21,11 +21,11 @@ import { Medium, Quantity, Quarter } from '../../../lib/fractonica.js';
 import { BEZEL_FRACTIONS, BEZEL_QUARTERS, readInstrument } from '../../instrument/reading.js';
 import { rungEarth, rungFacts } from '../../model/rungs.js';
 import { whenOrOffset } from '../../model/earth.js';
+import { quinaryAtQuarter } from '../../model/shim-quinary-glyph.js';
 
 /** The index of each threshold in `frame.points()` (start, peak, node, valley, end). */
 const POINT_OF = Object.freeze({ [Quarter.PEAK]: 1, [Quarter.NODE]: 2, [Quarter.VALLEY]: 3, [Quarter.END]: 4 });
-/** Strokes of the small glyphs around the ring, and nested levels of the ring (DESIGN.md sections 5 and 6). */
-const STROKES = 2;
+/** Nested levels of the ring (DESIGN.md section 5). */
 export const LENS_DEPTH = 2;
 /**
  * The devices of SPEC 16.4 the lens works a rung out for (EARTH mode, rungs
@@ -75,7 +75,7 @@ export function readLens(frame, level, mode) {
     live = {
       /** What drawing/live-ring.js paints (fraction, steps, beads, digits; `lit` false outside the catalogue). */
       ring,
-      /** The running cycle's name: "Delta Trifracton", "ε#5 34η". */
+      /** The running cycle's name: "Delta Difracton", "ε#7 34η". */
       name: cycle ? frc.formatCycleName(level, cycle.cycle) : '',
       /** The sibling counter: this cycle's place among the cycles of its parent, to light beads through. */
       siblings: cycle ? { count: cycle.siblings, local: cycle.local } : null,
@@ -87,9 +87,9 @@ export function readLens(frame, level, mode) {
           word: frc.formatQuarter(quarter),
           fraction: BEZEL_FRACTIONS[quarter],
           /** The glyph state the level shows from this threshold on. */
-          glyph: frc.glyphAtQuarter(quarter, STROKES).index,
+          glyph: quinaryAtQuarter(quarter),
           next: ring.lit && quarter === ring.next,
-          /** "+6ι 43λ" ahead, "−20ι 21λ" behind; "—" where the catalogue ends before it. */
+          /** "+6ι 16λ" ahead, "−20ι 8λ" behind; "—" where the catalogue ends before it. */
           span: instant === null ? '—' : frame.signedSpanTo(instant),
           /** EARTH: the clock time ("12:56:12"), the day when it is another one, the distance within a minute. */
           earth: earth && instant !== null ? whenOrOffset(frc, instant, t) : '',
@@ -161,9 +161,9 @@ export function readLens(frame, level, mode) {
     lineage,
     /** The lineage does not reach the Alpha: more ancestors than the strip holds. */
     lineageCut: from > 0,
-    /** "125 125 = 5 · 13 · 5 · 5 · 7 · 11": P(level) and the factors it is made of (the core's); '' beyond 64 bits. */
+    /** "125 125 = 5 · 5 · 5 · 13 · 7 · 11": P(level) and the factors it is made of (the core's); '' beyond 64 bits. */
     prefix: facts.prefixFactors,
-    /** "36ι · 2 340λ · 58 500ν": the cycle counted in each finer unit; the Blink itself "1ν"; '' below it. */
+    /** "36ι · 900λ · 58 500ν": the cycle counted in each finer unit; the Blink itself "1ν"; '' below it. */
     period: facts.inUnits.length > 0 ? facts.inUnits.join('  ·  ') : facts.span,
     /** "one Helion of travel": the heading of the media (a rung that is no unit goes by its letter). */
     travel: `one ${facts.unitName || facts.name} of travel`,

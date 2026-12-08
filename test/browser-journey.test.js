@@ -20,6 +20,7 @@ import { DateForm, Unit, load } from '../public/lib/fractonica.js';
 import { CHROME, haveChrome, launchChrome } from '../tools/chrome.mjs';
 import { measureIdle } from '../tools/idle.mjs';
 import { startServer } from '../tools/serve.mjs';
+import { quinarySyncOdometer } from '../public/app/model/shim-quinary-glyph.js';
 
 const skip = haveChrome() ? false : `no browser at ${CHROME} (set CHROME=)`;
 const PHONE = { width: 393, height: 852, timezone: 'UTC' };
@@ -60,7 +61,7 @@ function expectedNow(seconds, focus) {
     return [`${frc.formatLevelName(level)} ${frc.formatQuarter(next.name).toUpperCase()} IN`, frc.formatSpan(cat.spanBetween(t, next.time))];
   };
   const sync = cat.syncAt(t);
-  const digits = cat.syncOdometer(t, 2, 3).digits.join(' ');
+  const digits = quinarySyncOdometer(cat, sync).digits.join(' ');
   return {
     stamp,
     countdowns: [countdown(focus), countdown(focus + 1)],
@@ -78,7 +79,7 @@ test('NOW at SPEC vectors A, B and C: every figure is the core\'s', { skip, time
         assert.equal(await page.evaluate(STAMP), want.stamp, `${name} stamp`);
         assert.deepEqual((await page.evaluate(COUNTDOWNS)).map(([label, span]) => [flat(label), flat(span)]), want.countdowns.map(([label, span]) => [flat(label), flat(span)]), `${name} countdowns at focus ${focus}`);
         assert.deepEqual((await page.evaluate('[...document.querySelectorAll(".sun .value")].map((v) => v.textContent)')).map(flat), want.sun.map(flat), `${name} Sun`);
-        assert.equal(await page.evaluate('document.querySelector(".sun .glyphs").dataset.digits'), want.digits, `${name} solar odometer`);
+        assert.equal(await page.evaluate('document.querySelector(".sun .glyphs").dataset.state'), want.digits, `${name} solar odometer`);
         assert.deepEqual(page.problems(), []);
       } finally {
         await page.close();
@@ -120,7 +121,7 @@ test('a journey: limb, mode, every screen, a tumbler, a scrub, back to NOW, the 
     assert.equal(await page.evaluate('[...document.querySelectorAll(".earth")].every((e) => e.hidden && e.textContent === "")'), true, 'PURE again: every Earth element empty');
 
     // 3. every screen by its sigil
-    for (const screen of ['ladder', 'lens', 'wave']) {
+    for (const screen of ['ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math']) {
       await page.evaluate(`document.querySelector('.sigil-button[data-screen="${screen}"]').click()`);
       await page.settle();
       assert.equal((await page.evaluate(STATE))[0], screen);
@@ -139,7 +140,7 @@ test('a journey: limb, mode, every screen, a tumbler, a scrub, back to NOW, the 
     await page.settle();
     const date = cat.dateAt(frc.fromUnixSeconds(A));
     const stepped = await page.evaluate(STAMP);
-    assert.match(stepped, /^α#6 β#4 γ#9 δ#3 ε#5 35η 29ι 21λ /, `stepped stamp ${stepped}`);
+    assert.match(stepped, /^α#6 β#4 γ#4 δ#2 ε#7 35η 29ι 8λ /, `stepped stamp ${stepped}`);
     assert.equal(date.eta, 34, 'the core\'s Helion at A');
     const away = flat(await page.evaluate('document.querySelector(".wave-now").innerText'));
     assert.match(away, /^NOW \+\d+ι \d+λ$/, `the NOW mark shows the offset: ${away}`);

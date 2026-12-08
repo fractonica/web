@@ -9,7 +9,7 @@
  *   the carrier, the nested arcs, the beads
  *   the inner bezel: graduations, four threshold ticks and their engraved words
  *   the alidade, the point of now
- *   the centre: the focused level's odometer, the cycle's name above it
+ *   the centre: the focused level's quinary glyph (48 states), the cycle's name above it
  *
  * `motion` carries the cross-fades of DESIGN.md section 10 (all weights 0..1);
  * without it every change is a cut.
@@ -18,15 +18,15 @@ import { canvasFont, theme } from '../design/tokens.js';
 import { nestPath, nowPoint, paintNest, paintNowPoint, ringCarrier } from '../drawing/arcs.js';
 import { disc, engraved, fitCanvas, line, measure, ring, stroke, text } from '../drawing/canvas.js';
 import { paintCounterRing, paintEarthRing } from '../drawing/counter-ring.js';
-import { PAIR_PITCH, crispUnit, odometerExtent, paintOdometer } from '../drawing/glyphs.js';
+import { crispUnit, paintQuinary, quinaryExtent, quinaryScale } from '../drawing/glyphs.js';
 import { BEZEL_FRACTIONS } from './reading.js';
 
-/** Below this bezel radius (px) the engraved words no longer fit beside the odometer (72 / 122 as designed). */
+/** Below this bezel radius (px) the engraved words no longer fit beside the glyph (72 / 122 as designed). */
 const WORDS_FROM = 57;
 const WORDS_FROM_BIG = 96;
-/** Below this bezel radius the cycle's name no longer fits above the odometer. */
+/** Below this bezel radius the cycle's name no longer fits above the glyph. */
 const NAME_FROM = 34;
-/** The centre odometer sits this many design units below the centre (the name stands above it). */
+/** The centre glyph sits this many design units below the centre (the name stands above it). */
 const ODOMETER_DROP = 0.4;
 
 /**
@@ -41,7 +41,7 @@ const ODOMETER_DROP = 0.4;
  * @param {object} [scene.motion] cross-fade weights
  * @param {{ from: number, to: number, mix: number }} [scene.motion.next] the lit bezel word changing
  * @param {{ from: number, to: number, mix: number }} [scene.motion.beads] a bead being lit
- * @param {{ from: readonly number[] | null, mix: number }} [scene.motion.digits] the glyphs changing
+ * @param {{ from: number | null, mix: number }} [scene.motion.glyph] the glyph changing
  * @param {{ canvas: HTMLCanvasElement, key: string }} [scene.settled] a bitmap the caller keeps between passes
  *   (`{ canvas: document.createElement('canvas'), key: '' }`): the nest's settled arcs are painted into it
  *   only when they change. Without it every pass paints every arc.
@@ -176,26 +176,29 @@ export function drawInstrument(ctx, frc, { fit, radii, nest, reading, motion = n
   }
   if (now) paintNowPoint(ctx, now, (big ? 3.2 : 2.6) * Math.max(0.8, s), sigma);
 
-  // --- the centre: the odometer, the cycle's name above it -------------------
-  if (lit && reading.digits) {
+  // --- the centre: the quinary glyph, the cycle's name above it -------------
+  if (lit && reading.glyph !== null) {
     // DESIGN.md section 6: u = 0.086 R (0.074 R on a desktop) at every focus. A level with few, large arcs
     // (alpha, gamma, delta, theta ...) has a smaller bezel (heroShape). While the four words stand inside it the
-    // odometer shrinks with the bezel, as the words do; where the words are left out (the smallest bezels:
+    // glyph shrinks with the bezel, as the words do; where the words are left out (the smallest bezels:
     // theta, gamma, lambda) it takes the room they leave, as large as the circle inside the threshold ticks
     // holds (from the core's glyph bounds), never larger than designed
-    const designed = radii.hero * (big ? 0.074 : 0.086);
+    // (the design's u is the ternary pair's; the quinary glyph is drawn as tall as the pair was)
+    const tall = quinaryScale(frc);
+    const designed = radii.hero * (big ? 0.074 : 0.086) * tall;
     const room = rIn - (big ? 9 : 6) * s * Math.max(0.6, radii.centre) - 1.5;
-    const fits = room / odometerExtent(frc, reading.digits.length, { dy: ODOMETER_DROP });
+    const fits = room / quinaryExtent({ dy: ODOMETER_DROP });
     const wanted = withWords ? designed * radii.centre : Math.min(designed, Math.max(designed * radii.centre, fits));
     const u = crispUnit(frc, wanted, ctx.ratio);
-    const place = { x: cx, y: cy + u * ODOMETER_DROP, u, strokes: 2, pitch: PAIR_PITCH, snap: true };
+    const place = { x: cx, y: cy + u * ODOMETER_DROP, u, snap: true };
     const glyphGlow = { sigma, alpha: glow.glyph };
-    const mix = motion?.digits?.from ? motion.digits.mix : 1;
-    if (mix < 1) paintOdometer(ctx, frc, motion.digits.from, place, { color: color.lumen, alpha: 1 - mix, glow: glyphGlow });
-    paintOdometer(ctx, frc, reading.digits, place, { color: color.lumen, alpha: mix, glow: glyphGlow });
+    const mix = motion?.glyph && motion.glyph.from !== null ? motion.glyph.mix : 1;
+    if (mix < 1) paintQuinary(ctx, motion.glyph.from, place, { color: color.lumen, alpha: 1 - mix, glow: glyphGlow });
+    paintQuinary(ctx, reading.glyph, place, { color: color.lumen, alpha: mix, glow: glyphGlow });
     const nameSize = (big ? 19 : 12.5) * Math.min(1, Math.max(0.62, rIn / (big ? 122 : 72)));
-    // the name stands above the odometer while it stays inside the ticks (words go first: DESIGN.md section 11)
-    if (rIn >= NAME_FROM && wanted * 5.05 + nameSize * 0.75 <= room) paintReading(ctx, reading.name, cx, cy - wanted * 5.05, nameSize);
+    // the name stands above the glyph while it stays inside the ticks (words go first: DESIGN.md section 11)
+    const above = (wanted / tall) * 5.05;
+    if (rIn >= NAME_FROM && above + nameSize * 0.75 <= room) paintReading(ctx, reading.name, cx, cy - above, nameSize);
   }
 }
 

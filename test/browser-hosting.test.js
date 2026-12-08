@@ -25,7 +25,7 @@ import { startServer } from '../tools/serve.mjs';
 
 const skip = haveChrome() ? false : `no browser at ${CHROME} (set CHROME=)`;
 const PREFIX = '/a/deep/sub/path/';
-const STAMP_A = 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν';
+const STAMP_A = 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν'; // SPEC 15.6 (3.0.0)
 
 let inner;
 let outer;
@@ -92,7 +92,7 @@ test('under a sub-path every request is relative and answered; offline, every sc
     // the network goes away
     await page.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
     const before = await page.evaluate('performance.getEntriesByType("resource").length');
-    for (const screen of ['ladder', 'lens', 'wave', 'now']) {
+    for (const screen of ['ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math', 'now']) {
       await page.evaluate(`document.querySelector('.sigil-button[data-screen="${screen}"]').click()`);
       await page.settle();
       assert.equal(await page.evaluate('document.querySelector("#app").dataset.screen'), screen);

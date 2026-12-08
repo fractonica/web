@@ -3,8 +3,9 @@
  *
  * A seal is the carrier plus the 2 x factor(level) first-level arcs, scaled
  * so that the OUTER EXTENT is the same for every level (11 px in lists, 30 px
- * when focused). Beta and gamma1 look different because 13 is not 5: the icon
- * is the factor (DESIGN.md section 5, "Seals").
+ * when focused). Delta and gamma1 look different because 13 is not 5: the icon
+ * is the factor (DESIGN.md section 5, "Seals"; its example, beta and gamma1, was
+ * SPEC 2.x's: since 3.0.0 both have 5).
  */
 import { theme } from '../design/tokens.js';
 import { ringCarrier } from './arcs.js';

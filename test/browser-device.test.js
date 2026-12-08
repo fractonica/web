@@ -74,6 +74,7 @@ test('touch targets: every small control answers a finger over 44 px, without ta
     [`${away}&screen=now`, ['.now-mark', '.mode-toggle', '.sigil-button']],
     [`${A}&mode=pure&screen=ladder&level=6&focus=6`, ['.ladder-focus', '.mode-toggle']],
     [`${A}&mode=pure&screen=lens&level=6&focus=6`, ['.mode-toggle']],
+    [`${A}&mode=pure&screen=sequence&focus=6`, ['.seq-scrub', '.mode-toggle', '.sigil-button[data-screen="sequence"]']],
   ];
   for (const [query, controls] of views) {
     await withPage(query, PHONE, async (page) => {
@@ -106,6 +107,70 @@ test('touch targets: every small control answers a finger over 44 px, without ta
     await page.click(now[0], now[1]);
     await page.settle();
     assert.doesNotMatch(await page.evaluate('location.search'), /at=/);
+  });
+  // the GLYPHS converter (below the cycle and the charts on a phone: scrolled to first)
+  await withPage(`${A}&mode=pure&screen=glyphs&focus=6`, PHONE, async (page) => {
+    await page.evaluate('document.querySelector(".gl-convert").scrollIntoView({ block: "center" })');
+    await page.settle();
+    for (const [selector, owner] of [
+      ['.gl-input', '.gl-form'],
+      ['.gl-choice[data-kind="scalar"]', '.gl-choice[data-kind="scalar"]'],
+      ['.gl-choice[data-kind="phase"]', '.gl-choice[data-kind="phase"]'],
+      ['.gl-choice[data-strokes="1"]', '.gl-choice[data-strokes="1"]'],
+      ['.gl-choice[data-strokes="2"]', '.gl-choice[data-strokes="2"]'],
+    ]) {
+      const hit = await page.evaluate(HIT(selector, owner));
+      assert.equal(hit.centre, true, `${selector}: its own centre is its own`);
+      assert.ok(hit.width >= 44 && hit.height >= 44, `${selector} ${hit.box}: hit area ${hit.width} x ${hit.height}`);
+    }
+    // a touch in the field's area below it types into the field
+    const below = await page.evaluate('(() => { const r = document.querySelector(".gl-form").getBoundingClientRect(); return [r.left + 20, r.bottom + 8]; })()');
+    await page.click(below[0], below[1]);
+    assert.equal(await page.evaluate('document.activeElement === document.querySelector(".gl-input")'), true);
+  });
+  // the MATH calculator: the fields, a state back and on, the operations, the strokes, play again
+  await withPage(`${A}&mode=pure&screen=math&focus=6`, PHONE, async (page) => {
+    for (const [selector, owner, view] of [
+      ['.ma-operand[data-operand="a"] .ma-input', '.ma-operand[data-operand="a"] .ma-form', '.ma-inputs'],
+      ['.ma-operand[data-operand="a"] .ma-step[data-step="-1"]', null, '.ma-inputs'],
+      ['.ma-operand[data-operand="a"] .ma-step[data-step="1"]', null, '.ma-inputs'],
+      ['.ma-operand[data-operand="b"] .ma-step[data-step="1"]', null, '.ma-inputs'],
+      ['.gl-choice[data-op="add"]', null, '.ma-ops'],
+      ['.gl-choice[data-op="scale"]', null, '.ma-ops'],
+      ['.gl-choice[data-op="pair"]', null, '.ma-ops'],
+      ['.gl-choice[data-arith-strokes="2"]', null, '.ma-ops'],
+      ['.ma-replay', null, '.ma-foot'],
+    ]) {
+      await page.evaluate(`document.querySelector(${JSON.stringify(view)}).scrollIntoView({ block: "center" })`);
+      await page.settle();
+      const hit = await page.evaluate(HIT(selector, owner ?? selector));
+      assert.equal(hit.centre, true, `${selector}: its own centre is its own`);
+      assert.ok(hit.width >= 44 && hit.height >= 44, `${selector} ${hit.box}: hit area ${hit.width} x ${hit.height}`);
+    }
+  });
+});
+
+test('touch targets on the wave: an anchor answers a finger 20 px from its ring, its label over 44 px', { skip, timeout: 30000 }, async () => {
+  // the θ wave on a phone: its rings stand about 24 px apart (screens/wave/wave-field.js `waveAnchors`, a hook for tests)
+  await withPage(`${A}&mode=pure&screen=wave&focus=7`, PHONE, async (page) => {
+    const anchors = await page.evaluate('document.querySelector(".wave-field").waveAnchors()');
+    const nearest = (x, y) => anchors.reduce((best, a) => (Math.hypot(a.x - x, a.y - y) < Math.hypot(best.x - x, best.y - y) ? a : best));
+    // a press 20 px beside a ring (where no other ring is nearer) takes that ring
+    let press = null;
+    for (const a of anchors) {
+      for (const [dx, dy] of [[20, 0], [-20, 0], [0, 20], [0, -20]]) {
+        if (!press && a.x + dx > 10 && a.x + dx < 383 && nearest(a.x + dx, a.y + dy) === a) press = { a, x: a.x + dx, y: a.y + dy };
+      }
+    }
+    assert.ok(press, 'a ring with room around it');
+    await page.click(press.x, press.y);
+    await page.settle();
+    const words = await page.evaluate('document.querySelector(".anchor-label").getAttribute("aria-label")');
+    assert.equal(words.replace(/^.*: /, ''), frc.formatDate(cat.dateAt(BigInt(press.a.instant)), DateForm.LETTERS, Unit.BLINK), 'the ring 20 px away was taken');
+    // the label: a finger's target over 44 x 44 px
+    const hit = await page.evaluate(HIT('.anchor-label'));
+    assert.equal(hit.centre, true);
+    assert.ok(hit.width >= 44 && hit.height >= 44, `.anchor-label ${hit.box}: hit area ${hit.width} x ${hit.height}`);
   });
 });
 
@@ -149,12 +214,12 @@ test('a link to a scrubbed moment brings the same moment back, to the Blink', { 
   let link = '';
   let shown = '';
   await withPage(`${A}&mode=pure&screen=wave&focus=6`, PHONE, async (page) => {
-    // the Blink tumbler up once: the stamp moves by one Blink, less than a second
+    // the Blink tumbler up once: the stamp moves by one Blink, less than a second (8ν at A, SPEC 15.6)
     await page.evaluate('document.querySelectorAll(".tumbler.term")[8].focus()');
     await page.key('ArrowUp');
     await pause(350); // the address bar follows a moving cursor at most four times a second
     shown = await page.evaluate(STAMP);
-    assert.match(shown, / 4ν$/);
+    assert.match(shown, / 8λ 9ν$/);
     link = await page.evaluate('location.search');
     assert.match(link, /[?&]at=1791460800\.\d+&/);
   });
@@ -188,7 +253,8 @@ test('a wall clock set back: the NOW panels and the LENS text follow it at once'
   const stepBack = '(() => { const real = Date.now.bind(Date); Date.now = () => real() - 5000; })()';
   // NOW: the reading under the instrument is the stamp's last five terms, written in the same pass
   await withPage('screen=now&focus=3&mode=pure', PHONE, async (page) => {
-    const pair = async () => [(await page.evaluate(STAMP)).split(' ').slice(4).join(' '), await page.evaluate('document.querySelector(".reading").getAttribute("aria-label")')];
+    // both read in ONE call: two round trips can straddle a Blink (0.31 s) on a busy machine
+    const pair = () => page.evaluate(`[${STAMP}.split(' ').slice(4).join(' '), document.querySelector(".reading").getAttribute("aria-label")]`);
     await pause(400);
     const [stamp, reading] = await pair();
     assert.equal(reading, stamp);
@@ -220,7 +286,7 @@ test('EARTH mode off UTC in a browser: the zone\'s own offset, its English name,
       const lines = await page.evaluate('[...document.querySelectorAll(".earth:not([hidden])")].map((e) => e.innerText.replace(/\\s+/g, " ").replace("Earth: ", "").trim())');
       assert.equal(lines[0], line, `${timezone}, ${locale}`);
       const first = await page.evaluate('document.querySelector(".countdown .earth").innerText.replace(/\\s+/g, " ").replace("Earth: ", "").trim()');
-      assert.equal(first, countdown[0], `${timezone}: the Helion's END, 6ι 43λ after vector A, on the zone's clock`);
+      assert.equal(first, countdown[0], `${timezone}: the Helion's END, 6ι 16λ after vector A, on the zone's clock`);
     });
   }
 });
@@ -231,7 +297,7 @@ test('GO TO: the messages say what is wrong; the field is 16 px type drawn small
       await page.evaluate(`(() => { const input = document.querySelector('.goto-input'); input.focus(); input.value = ${JSON.stringify(text)}; input.form.requestSubmit(); })()`);
       return page.evaluate('document.querySelector(".goto-note").textContent');
     };
-    assert.equal(await go('α#6 β#4 γ#9 δ#3 ε#6'), 'NOT A MOMENT');
+    assert.equal(await go('α#6 β#4 γ#4 δ#2 ε#14'), 'NOT A MOMENT'); // a Delta has 13 Nuclides (SPEC 3.0.0)
     assert.equal(await go('α#0'), 'NOT A MOMENT');
     assert.equal(await go('31 FEB 2026'), 'NOT A MOMENT');
     assert.equal(await go('a#18 b#5'), 'OUT OF CATALOGUE');
@@ -248,7 +314,7 @@ test('GO TO: the messages say what is wrong; the field is 16 px type drawn small
 
 test('the tab names the app; a Tab stop always has a name; the closing instant has no word without a span', { skip, timeout: 60000 }, async () => {
   await withPage(`${A}&mode=pure&screen=lens&level=6&focus=6`, PHONE, async (page) => {
-    assert.equal(await page.evaluate('document.title'), 'Fractonica · δ#3 ε#5 34η 29ι');
+    assert.equal(await page.evaluate('document.title'), 'Fractonica · δ#2 ε#7 34η 29ι');
     // walk the Tab order: every stop has an accessible name (the scrolling body of the lens is a named region)
     const names = [];
     for (let i = 0; i < 14; i++) {

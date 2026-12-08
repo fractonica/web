@@ -31,7 +31,7 @@ function mixedCalls(i) {
   frc.formatLightSpan(i % 63, frc.mediumSpeed(Medium.WATER), true);
   frc.arcPoint(frc.arcChild({ cx: 0, cy: 0, radius: 100, start: 0, sweep: 6 }, 22, i % 22, i & 1), 0.5);
   frc.toAscii(frc.formatDate(date, DateForm.LETTERS, Unit.BLINK));
-  frc.parseDate('a#6 b#4 g#9 d#3 e#5 34h 29i');
+  frc.parseDate('a#6 b#4 g#4 d#2 e#7 34h 29i');
   frc.formatCivil(frc.civilFromTime(t, 3600), 3600);
   // calls that fail must not leak either
   assert.throws(() => cat.cycleAt(cat.last + 1n, 6), FractonicaError);

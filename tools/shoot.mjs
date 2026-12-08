@@ -18,7 +18,7 @@
  *
  * VIEWS  (all at ?t=1791460800, SPEC test vector A, 2026-10-08T12:00:00Z)
  *   <screen>-<layout>-<mode>.png        every screen x layout x mode
- *       screen  now | ladder | lens | wave        (from public/app/model/url.js SCREENS:
+ *       screen  now | ladder | lens | wave | sequence   (from public/app/model/url.js SCREENS:
  *                                                  a screen added there is shot without touching this file)
  *       layout  phone 393 x 852 at 3x | desktop 1280 x 800 at 2x     (DESIGN.md section 7)
  *       mode    pure | earth
@@ -28,8 +28,12 @@
  *   lens-<layout>-<mode>-l<NN>.png      the LENS on levels 0 12 13 30 62 (the plain lens view is the Helion)
  *   wave-<layout>-<mode>-f<NN>.png      the WAVE at focus levels 3 and 9 (the plain wave view is the Helion's, 6)
  *   wave-<layout>-<mode>-away.png       the WAVE with a scrubbed cursor (&at=): the NOW mark shows the offset
+ *   wave-<layout>-<mode>-anchor.png     the WAVE with an anchor selected (the running Helion's peak, tapped)
+ *   sequence-<layout>-<mode>-closing.png the SEQUENCE in the Helion that closes the circle (77η, shown as YHWH:
+ *                                       at 1792230000, in the same Nuclide as vector A), as the iOS app's pictures
  *
- * To add a view of your own, push it in `views()` below: { name, query, width, height, scale }.
+ * To add a view of your own, push it in `views()` below: { name, query, width, height, scale, prepare? }
+ * (`prepare(page)`: input given to the page before the picture, as `tapWavePeak`).
  *
  * Options
  *   --out <dir>       where the PNGs go             (build/shots)
@@ -62,6 +66,17 @@ const LENS_LEVELS = [0, 12, 13, 30, 62];
 const WAVE_FOCUS = [3, 9];
 /** ... and with the cursor this many seconds after the frozen present (9 200 s: half a Helion on). */
 const WAVE_AWAY_SECONDS = 9200n;
+/** The SEQUENCE is also shot at this instant, inside the last Helion of vector A's Nuclide (77η: YHWH). */
+const SEQUENCE_CLOSING_T = '1792230000';
+
+/** A view's `prepare`: tap the lit peak of the WAVE's running cycle (its anchor; wave-field.js `waveAnchors`). */
+async function tapWavePeak(page) {
+  const anchors = await page.evaluate('document.querySelector(".wave-field").waveAnchors()');
+  const peak = anchors.find((anchor) => anchor.own && anchor.quarter === 0 && anchor.lit);
+  if (!peak) return;
+  await page.click(peak.x, peak.y);
+  await page.settle();
+}
 
 /** Command-line options: --name value; everything else is a filter word. */
 function parseArgs(argv) {
@@ -94,6 +109,11 @@ function views({ t, query, scale }) {
       }
       // a scrubbed cursor: the NOW mark shows how far it is from the (frozen) present
       list.push({ name: `wave-${layout}-${mode}-away`, query: `t=${t}&at=${BigInt(t) + WAVE_AWAY_SECONDS}&mode=${mode}&screen=wave&focus=6${more}`, ...size });
+      // an anchor selected: a tap on the running Helion's peak, its label beside it
+      list.push({ name: `wave-${layout}-${mode}-anchor`, query: `t=${t}&mode=${mode}&screen=wave&focus=6${more}`, prepare: tapWavePeak, ...size });
+    }
+    for (const mode of MODES) {
+      list.push({ name: `sequence-${layout}-${mode}-closing`, query: `t=${SEQUENCE_CLOSING_T}&mode=${mode}&screen=sequence&focus=6${more}`, ...size });
     }
     for (const [screen, levels] of [['ladder', LADDER_LEVELS], ['lens', LENS_LEVELS]]) {
       for (const mode of MODES) {
@@ -136,6 +156,7 @@ try {
       problems++;
       console.error(`shoot: ${view.name}: the page never set data-ready on <html>; shot as it was`);
     }
+    if (view.prepare) await view.prepare(page);
     await page.screenshot(file);
     for (const message of page.problems()) {
       problems++;

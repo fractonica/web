@@ -4,7 +4,7 @@
   app/main.js loads the core (fractonica.wasm through lib/fractonica.js) and
   builds everything inside #app. Colours and fonts are NOT written here or in
   styles/app.css: they are generated from app/design/tokens.js.
-  URL state: ?t=<unix s>&mode=pure|earth&screen=now|ladder|lens|wave&focus=0..13&level=0..62&theme=astrolabe|basalt
+  URL state: ?t=<unix s>&mode=pure|earth&screen=now|ladder|lens|wave|sequence|glyphs|math&focus=0..13&level=0..62&theme=astrolabe|basalt
 -->
 <html lang="en">
   <head>
@@ -29,6 +29,9 @@
     <link rel="stylesheet" href="styles/ladder.css" />
     <link rel="stylesheet" href="styles/lens.css" />
     <link rel="stylesheet" href="styles/wave.css" />
+    <link rel="stylesheet" href="styles/sequence.css" />
+    <link rel="stylesheet" href="styles/glyphs.css" />
+    <link rel="stylesheet" href="styles/math.css" />
     <link rel="modulepreload" href="lib/fractonica.js" />
   </head>
   <body>

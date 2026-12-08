@@ -33,11 +33,12 @@
  *  model/rungs.js            rungFacts, rungEarth: the static facts of a rung of the ladder, as text
  *  drawing/canvas.js         fitCanvas, stroke, fill, disc, ring, line, text, measure, engraved
  *  drawing/arcs.js           ringCarrier, buildNest, nestPath, nowPoint, paintNest, paintNowPoint
- *  drawing/glyphs.js         paintOdometer (canvas), odometerSvg / updateOdometerSvg (DOM)
+ *  drawing/glyphs.js         paintQuinary (canvas), quinarySvg / updateQuinarySvg (DOM), quinaryExtent, quinaryScale
  *  drawing/seal.js           paintSeal, sealSvgPath, sealGeometry
  *  drawing/counter-ring.js   paintCounterRing, paintEarthRing
  *  drawing/limb.js           paintCurvedLimb, paintStraightLimb (+ hit tests)
- *  drawing/wheel.js          wheelRim, rimPoint, rowOffset, paintRim, paintBandRail (the ladder's great wheel)
+ *  drawing/wheel.js          wheelRim, rimPoint, rowOffset, paintRim, paintBandRail (the ladder's great wheel;
+ *                            the SEQUENCE turns on it too)
  *  drawing/spine.js          paintSpine, spineLevelAt (the whole ladder as a line of ticks)
  *  drawing/live-ring.js      paintLiveRing, paintThresholdMarks (a level's ring drawn small: the lens)
  *  drawing/wave.js           buildWaveCell, fitWaveCell, paintWave (cycles along a line), paintSunLane
@@ -73,11 +74,15 @@
  *   `next` = the earliest instant at which something shown changes (from the core), `frameMs` = a
  *   delay for continuous arc fill, `animating` = a transition is running (call on the next frame).
  * @property {() => void} unmount  remove everything the screen added and stop what it started
+ * @property {(delta: number) => boolean} [step]  optional: what Left / Right (and Up / Down) do on this screen
+ *   when no control of its own has the keyboard; answer true when the step was taken (the SEQUENCE turns its
+ *   wheel, the GLYPHS its pick round the cycle). Without it, Left / Right move the scale (store.stepScale) and
+ *   Up / Down do nothing.
  */
 
 /**
  * @typedef {object} ScreenModule
- * @property {'now' | 'ladder' | 'lens' | 'wave'} id
+ * @property {'now' | 'ladder' | 'lens' | 'wave' | 'sequence' | 'glyphs' | 'math'} id
  * @property {(host: HTMLElement, app: App) => ScreenInstance} mount
  */
 

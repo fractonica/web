@@ -9,14 +9,25 @@
  * Points on circles come from the core (`frc.arcPoint` on a ring carrier).
  */
 import { ringCarrier } from './arcs.js';
+import { quinaryTop } from './glyphs.js';
+import { quinaryOutline } from '../model/shim-quinary-glyph.js';
 import { svg } from '../shell/dom.js';
 
 const fixed = (n) => +n.toFixed(2);
+/** The SEQUENCE sigil's arcs: a mark, not a count (the iOS app's; the screen itself counts the ζ from the core). */
+const SEQUENCE_ARCS = 7;
+/** The GLYPHS sigil: which state is drawn (7 on the falling branch, so it has its dot), its size and its dot's. */
+const GLYPHS_SIGIL = Object.freeze({ state: 17, u: 2.2, dot: 1.25 });
+/** The MATH sigil: a ring and the arms of its cross (a circled times; the circled plus is the Earth mark). */
+const MATH_SIGIL = Object.freeze({ r: 7, arm: 4.4 });
 
 /**
- * The four sigils: ring-with-planet (NOW), rungs (LADDER), reticle (LENS),
- * two half-arcs (WAVE). 24 x 24, drawn around the centre.
- * @param {'now' | 'ladder' | 'lens' | 'wave'} screen
+ * The sigils: ring-with-planet (NOW), rungs (LADDER), reticle (LENS),
+ * two half-arcs (WAVE), a ring of seven arcs (SEQUENCE: the seven ζ of a
+ * Nuclide, eleven names each; as the iOS app draws it), a quinary glyph
+ * (GLYPHS), a circled times (MATH: one of the calculator's operations).
+ * 24 x 24, drawn around the centre.
+ * @param {'now' | 'ladder' | 'lens' | 'wave' | 'sequence' | 'glyphs' | 'math'} screen
  */
 export function sigil(frc, screen) {
   const root = svg('svg', { class: 'sigil', viewBox: '-12 -12 24 24', width: 24, height: 24, 'aria-hidden': 'true' });
@@ -32,6 +43,20 @@ export function sigil(frc, screen) {
       const b = frc.arcPoint(ringCarrier(frc, 0, 0, 9), k / 4);
       root.append(svg('path', { d: `M${fixed(a.x)} ${fixed(a.y)}L${fixed(b.x)} ${fixed(b.y)}`, class: 'ink' }));
     }
+  } else if (screen === 'sequence') {
+    // seven arcs round a circle, the first starting at the top, a gap of 0.32 of a radian between each
+    const carrier = ringCarrier(frc, 0, 0, 7.5);
+    const gap = 0.32 / (2 * frc.constants.PI);
+    for (let k = 0; k < SEQUENCE_ARCS; k++) root.append(svg('path', { d: frc.arcSvgPath(carrier, k / SEQUENCE_ARCS + gap / 2, (k + 1) / SEQUENCE_ARCS - gap / 2), class: 'ink' }));
+  } else if (screen === 'glyphs') {
+    // a two-stroke quinary glyph with its dot (the screen's subject), in the sigils' line
+    const outline = quinaryOutline(GLYPHS_SIGIL.state, { u: GLYPHS_SIGIL.u, x: 0, y: quinaryTop(0, GLYPHS_SIGIL.u) });
+    root.append(svg('path', { d: outline.stroke, class: 'ink' }));
+    if (outline.dot) root.append(svg('circle', { cx: fixed(outline.dot.x), cy: fixed(outline.dot.y), r: GLYPHS_SIGIL.dot, class: 'solid' }));
+  } else if (screen === 'math') {
+    const { r, arm } = MATH_SIGIL;
+    const d = fixed(arm * Math.SQRT1_2);
+    root.append(svg('circle', { r, class: 'ink' }), svg('path', { d: `M${-d} ${-d}L${d} ${d}M${d} ${-d}L${-d} ${d}`, class: 'ink' }));
   } else {
     root.append(svg('path', { d: 'M-9 0A4.5 4.5 0 0 1 0 0A4.5 4.5 0 0 0 9 0', class: 'ink' }));
   }

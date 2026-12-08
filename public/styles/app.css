@@ -135,9 +135,9 @@ p {
 
 /*
  * Touch targets: a small engraved control (the NOW marks, the mode, the sigils, a tumbler, the ladder's focus
- * mark, the "go to" field) answers a finger over at least 44 x 44 px around it, without changing what is
- * drawn: an invisible ::before reaches out by half the shortfall on each side (a pseudo-element is hit as
- * its element). Where two controls stand closer than 44 px (the phone's WAVE: the mode, "go to", NOW and the
+ * mark, the "go to" field, the GLYPHS converter's and the MATH calculator's fields and buttons) answers a finger over at
+ * least 44 x 44 px around it, without changing what is drawn: an invisible ::before reaches out by half the
+ * shortfall on each side (a pseudo-element is hit as its element). Where two controls stand closer than 44 px (the phone's WAVE: the mode, "go to", NOW and the
  * tumblers within 50 px of height) wave.css sets the sides (--hit-top / -bottom / -left / -right) so that the
  * areas meet without covering each other's own box; test/browser-touch.test.js measures every one with
  * elementFromPoint.
@@ -153,7 +153,11 @@ p {
 .wave-now::before,
 .tumbler::before,
 .ladder-focus::before,
-.wave-goto::before {
+.wave-goto::before,
+.gl-form::before,
+.gl-choice::before,
+.ma-step::before,
+.ma-replay::before {
   content: '';
   position: absolute;
   top: var(--hit-top, min(0px, calc((100% - 44px) / 2)));
@@ -427,7 +431,9 @@ svg {
 }
 
 #app[data-layout='phone'] .sigil-button {
-  width: 70px;
+  /* seven sigils, 62 px apart where there is room (the iOS app's six are), else a seventh of the width each: 56 px on
+     a 393 px phone, 45 on a 320 (the design's 70 held five) */
+  width: min(62px, calc(100vw / 7));
   gap: 4px;
   padding-bottom: 6px;
 }
@@ -452,7 +458,7 @@ svg {
   transform: translateX(-50%);
 }
 
-/* desktop: a rail on the left (mode at the top, the four sigils centred), the screen beside it */
+/* desktop: a rail on the left (mode at the top, the sigils centred), the screen beside it */
 #app[data-layout='desktop'] {
   grid-template-columns: 88px minmax(0, 1fr);
 }
@@ -482,7 +488,9 @@ svg {
 
 #app[data-layout='desktop'] .sigils {
   flex-direction: column;
-  gap: clamp(2px, 3.25dvh, 26px);
+  /* 26 px apart from 800 px of height; a short window (a phone on its side, 200 % zoom) closes them up to 2 px,
+     so that the seven stay clear of the mode at the top */
+  gap: clamp(2px, (100dvh - 384px) / 16, 26px);
   /* the design centres the four marks, not the marks with their words */
   transform: translateY(6px);
 }
@@ -491,6 +499,23 @@ svg {
   width: 64px;
   gap: 6px;
   padding: 6px 0 4px;
+}
+
+/* a short window (a phone on its side): seven sigils of 48 px do not fit under the mode, so each word closes up on
+   its mark (40 px a sigil) and the column is centred in the height below the mode instead of in the whole rail */
+@media (max-height: 560px) {
+  #app[data-layout='desktop'] .rail {
+    padding-top: calc(clamp(8px, 5.9dvh, 47px) + 40px);
+  }
+
+  #app[data-layout='desktop'] .sigils {
+    transform: none;
+  }
+
+  #app[data-layout='desktop'] .sigil-button {
+    gap: 3px;
+    padding: 3px 0 2px;
+  }
 }
 
 #app[data-layout='desktop'] .mode-toggle {
@@ -712,6 +737,54 @@ svg {
   margin-left: 0.316em;
 }
 
+/* the running Helion's name (SPEC 15.7) and what it means, at the top as in the iOS app: the name large in bone,
+   the meaning in engraved caps under it */
+.helion-title {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.helion-title .ht-name {
+  font-weight: var(--w-reading);
+  color: var(--c-bone);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.helion-title .ht-meaning {
+  color: var(--c-ash);
+  white-space: nowrap;
+}
+
+/* between the Pentad and the mode, the meaning on the Pentad's line */
+#app[data-layout='phone'] .helion-title {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--inset-top) - 47px);
+  left: 96px;
+  right: 96px;
+  align-items: center;
+}
+
+#app[data-layout='phone'] .helion-title .ht-name {
+  font-size: 24px;
+}
+
+#app[data-layout='phone'] .helion-title .ht-meaning {
+  /* as large as the Pentad's caps beside it: smaller text would set the floor of the column's scale
+     (screens/now/now.js, MIN_TEXT_PX) and keep a 320 px phone from fitting the column */
+  font-size: 8px;
+  margin-top: 3px;
+  /* centre the ink: the last letter's tracking hangs off the right */
+  padding-left: var(--track-caps);
+}
+
+/* the way back to the present (the shell's .now-mark) stands there while the cursor is away */
+#app[data-layout='phone'] .helion-title.away {
+  visibility: hidden;
+}
+
 #app[data-layout='phone'] .earth-line {
   font-size: 11.5px;
   line-height: 14px;
@@ -724,7 +797,7 @@ svg {
   grid-template-columns: 1fr 1fr;
   width: 360px;
   max-width: 100%;
-  margin: calc(var(--v) * 16) auto 0;
+  margin: calc(var(--v) * 9 - 12px) auto 0;
   position: relative;
 }
 
@@ -781,8 +854,9 @@ svg {
   margin-right: auto;
 }
 
+/* the two quinary glyphs centred where the three ternary ones were (x 58, as the iOS app) */
 #app[data-layout='phone'] .sun .glyphs {
-  margin: 3px 0 0 6.5px;
+  margin: 3px 0 0 15.2px;
 }
 
 #app[data-layout='phone'] .sun .caps {
@@ -812,7 +886,7 @@ svg {
 }
 
 #app[data-layout='phone'][data-mode='earth'] .countdowns {
-  margin-top: calc(var(--v) * 13);
+  margin-top: calc(var(--v) * 8 - 12px);
 }
 
 #app[data-layout='phone'][data-mode='earth'] .rule-sun {
@@ -932,6 +1006,20 @@ svg {
   white-space: nowrap;
 }
 
+#app[data-layout='desktop'] .helion-title {
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+#app[data-layout='desktop'] .helion-title .ht-name {
+  font-size: 34px;
+}
+
+#app[data-layout='desktop'] .helion-title .ht-meaning {
+  font-size: 9px;
+  margin-top: 6px;
+}
+
 #app[data-layout='desktop'] .earth-line {
   font-size: 13px;
   line-height: 16px;
@@ -941,11 +1029,11 @@ svg {
 #app[data-layout='desktop'] .countdowns {
   display: grid;
   grid-template-columns: 196px 1fr;
-  margin-top: 55px;
+  margin-top: 27px;
 }
 
 #app[data-layout='desktop'][data-mode='earth'] .countdowns {
-  margin-top: 57.5px;
+  margin-top: 29.5px;
 }
 
 /* one period: the glyph pair on the left, its letter, counter, next threshold and span beside it */
@@ -1017,8 +1105,9 @@ svg {
   min-height: 62px;
 }
 
+/* the two quinary glyphs centred where the three ternary ones were (x0 + 44, as the iOS app) */
 #app[data-layout='desktop'] .sun .glyphs {
-  margin: 1.8px 0 0 4.75px;
+  margin: 1.8px 0 0 15.5px;
 }
 
 #app[data-layout='desktop'] .sun .caps {

@@ -55,8 +55,8 @@ export function readInstrument(frame, focus, depth, mode) {
     thresholds: BEZEL_QUARTERS.map((quarter) => ({ quarter, word: frc.formatQuarter(quarter), time: '' })),
     /** Which threshold comes next (a Quarter), or -1. */
     next: -1,
-    /** The focused level's odometer (two 2-stroke glyph states), or null. */
-    digits: null,
+    /** The focused level's quinary glyph state (0..47, model/shim-quinary-glyph.js), or null. */
+    glyph: null,
     /** The focused cycle's own name in the reading style ("34η"). */
     name: '',
     /** Counter rings of the ancestors, outward: parent first. */
@@ -93,10 +93,10 @@ export function readInstrument(frame, focus, depth, mode) {
   reading.graduations.lit = cycleIndexWithin(frame, focus, focus + 2);
   const threshold = frame.threshold(focus);
   reading.next = threshold.name;
-  const odometer = frame.odometer(focus);
-  reading.digits = odometer.digits;
+  const quinary = frame.quinary(focus);
+  reading.glyph = quinary.state;
   reading.name = frc.formatCycleName(focus, cycle.cycle, true);
-  reading.changes.push(odometer.nextChange, threshold.time, frame.cycle(focus + 1).end, frame.cycle(focus + 2).end);
+  reading.changes.push(quinary.nextChange, threshold.time, frame.cycle(focus + 1).end, frame.cycle(focus + 2).end);
 
   if (earth) {
     const points = frame.points(focus); // start, peak, node, valley, end

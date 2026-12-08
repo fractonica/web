@@ -9,6 +9,8 @@
  *     child half index = parent half index * m + j          (m = frc_factor(parent level))
  *     first child of cycle c at level L = c * frc_factor(L)
  *
+ * (and, from the same two rules, where the WAVE draws each threshold of a cycle: `waveThresholdPlaces`)
+ *
  * It is index bookkeeping on the core's exact answers (BigInt), not clock
  * arithmetic: no period, no time, no position is computed here. A core
  * function for it has been requested (frc_half_cycle_at); when it lands,
@@ -111,4 +113,68 @@ export function cyclesWithin(frc, ancestor, level) {
   let count = 1;
   for (let l = ancestor; l < level; l++) count *= frc.factor(l);
   return count;
+}
+
+/**
+ * The child cycles of one cycle: the global index of the first cycle of `level + 1` inside cycle `cycle` of
+ * `level`, and how many there are (the header's rule: first child of cycle c at level L = c * frc_factor(L)).
+ * @returns {{ first: bigint, count: number }}
+ */
+export function childCycles(frc, level, cycle) {
+  const count = frc.factor(level);
+  return { first: cycle * BigInt(count), count };
+}
+
+/**
+ * Where the thresholds of one cycle of the WAVE lie on its drawing (drawing/wave.js). The wave's thick line is
+ * the first layer of its two carriers: the half-cycles of level `focus + 1`, `m = frc_factor(focus)` on each
+ * half of the focused cycle. Counted from the start of the focused cycle, child cycle i is the child
+ * half-cycles 2i and 2i + 1; its PEAK is the middle of the first, its NODE the end of the first, its VALLEY the
+ * middle of the second, its END the end of the second. Child half-cycle q lies on carrier floor(q / m) as its
+ * arc q mod m (child half index = parent half index * m + j). A threshold of the focused level itself falls on
+ * the child threshold that lies m x its quarter number of child quarters from the start.
+ * @param {import('../../lib/fractonica.js').Fractonica} frc
+ * @param {number} focus the level of the wave
+ * @returns {{ child: number, point: 1 | 2 | 3 | 4, half: 0 | 1, arc: number, at: 0.5 | 1, own: 0 | 1 | 2 | 3 | 4 }[]}
+ *   4 m places in time order: `point` indexes the child cycle's `cat.cyclePoints` (peak, node, valley, end),
+ *   `half` / `arc` / `at` the arc of the first layer and the place along it, `own` the focused cycle's
+ *   `cat.cyclePoints` index where the place is also one of its four thresholds (0 where it is not)
+ */
+export function waveThresholdPlaces(frc, focus) {
+  const m = frc.factor(focus);
+  const places = [];
+  for (let child = 0; child < m; child++) {
+    for (let point = 1; point <= 4; point++) {
+      const q = 2 * child + (point > 2 ? 1 : 0);
+      const half = q >= m ? 1 : 0;
+      const quarters = 4 * child + point;
+      places.push({ child, point, half, arc: q - half * m, at: point % 2 === 1 ? 0.5 : 1, own: quarters % m === 0 ? quarters / m : 0 });
+    }
+  }
+  return places;
+}
+
+/**
+ * The cycles of the next finer level inside a cycle the core returned, in time order, each asked of the core by
+ * its index (the header's rule: the first child of cycle c at level L is c * frc_factor(L)). Children the core
+ * refuses (FRC_ERR_RANGE: past the catalogue's last instant) are left out, so the list may be short at its end.
+ * The SEQUENCE reads a Nuclide's ζ and their Helions with it.
+ * @param {import('../../lib/fractonica.js').Fractonica} frc
+ * @param {import('../../lib/fractonica.js').Catalogue} cat
+ * @param {import('../../lib/fractonica.js').Cycle} cycle
+ * @returns {import('../../lib/fractonica.js').Cycle[]}
+ */
+export function cyclesInside(frc, cat, cycle) {
+  const count = frc.factor(cycle.level);
+  const first = cycle.cycle * BigInt(count);
+  const children = [];
+  for (let j = 0; j < count; j++) {
+    try {
+      children.push(cat.cycleByIndex(cycle.level + 1, first + BigInt(j)));
+    } catch (error) {
+      if (error?.status !== 'FRC_ERR_RANGE') throw error;
+      break;
+    }
+  }
+  return children;
 }

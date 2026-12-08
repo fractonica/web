@@ -1,6 +1,7 @@
 /**
- * SPEC.md section 15.6: the notation vectors, typed in from the specification,
- * and the worked examples of 15.3 - 15.5 that the clock screens print.
+ * SPEC.md section 15.6: the notation vectors, typed in from the specification
+ * (3.0.0, the factor sequence 5 5 5 13 7 11 9 4), and the worked examples of
+ * 15.3 - 15.5 that the clock screens print.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -13,22 +14,22 @@ const VECTORS = [
   {
     name: 'A',
     t: A,
-    full: 'Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Nonafracton Valley, Delta Trifracton End, ε#5 34η 29ι 21λ 3ν',
-    short: 'Delta Trifracton End ε#5 34η 29ι',
+    full: 'Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Tetrafracton Node, Delta Difracton Node, ε#7 34η 29ι 8λ 8ν',
+    short: 'Delta Difracton Node ε#7 34η 29ι',
     pair: [13, 0],
   },
   {
     name: 'B',
     t: B,
-    full: 'Alpha Hexafracton Node, Beta Difracton End, Gamma Didecafracton Node, Delta Trifracton Node, ε#2 21η 12ι 6λ 5ν',
-    short: 'Delta Trifracton Node ε#2 21η 12ι',
+    full: 'Alpha Hexafracton Node, Beta Difracton End, Gamma Pentafracton Peak, Delta Monofracton Peak, ε#2 21η 12ι 2λ 25ν',
+    short: 'Delta Monofracton Peak ε#2 21η 12ι',
     pair: [5, 6],
   },
   {
     name: 'C',
     t: C,
-    full: 'Alpha Heptafracton Peak, Beta Difracton Peak, Gamma Monofracton End, Delta Pentafracton Peak, ε#2 1η 23ι 1λ 21ν',
-    short: 'Delta Pentafracton Peak ε#2 1η 23ι',
+    full: 'Alpha Heptafracton Peak, Beta Difracton Peak, Gamma Monofracton Node, Delta Difracton Valley, ε#9 1η 23ι 0λ 46ν',
+    short: 'Delta Difracton Valley ε#9 1η 23ι',
     pair: [10, 3],
   },
   {
@@ -56,42 +57,48 @@ for (const vector of VECTORS) {
   });
 }
 
-test('SPEC 15.6: the stamp at A, and the depth-7 end as the span 6ι 43λ', () => {
+test('SPEC 15.6: the stamp at A, and the depth-7 end as the span 6ι 16λ', () => {
   const date = cat.dateAt(A);
-  assert.equal(frc.formatDate(date, DateForm.LETTERS, Unit.BLINK), 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν');
+  // "The stamp at A is α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν"
+  assert.equal(frc.formatDate(date, DateForm.LETTERS, Unit.BLINK), 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν');
+  // the quarters of the full date: Alpha and Beta in their Valley, Gamma and Delta at their Node
   assert.deepEqual(
     { ...date, quarters: [...date.quarters] },
-    { alpha: 6, beta: 4, gamma: 9, delta: 3, epsilon: 5, eta: 34, iota: 29, lambda: 21, nu: 3, quarters: [2, 2, 2, 3] },
+    { alpha: 6, beta: 4, gamma: 4, delta: 2, epsilon: 7, eta: 34, iota: 29, lambda: 8, nu: 8, quarters: [2, 2, 1, 1] },
   );
-  // "At A the depth-7 end is 3,372.428 s away (§12), which is the span 6ι 43λ"
+  // "At A the depth-7 end is 3,372.428 s away (§12), which is the span 6ι 16λ"
   const end = cat.nextThreshold(A, 6);
   assert.equal(frc.formatQuarter(end.name), 'End');
-  assert.equal(frc.formatSpan(cat.spanBetween(A, end.time)), '6ι 43λ');
-  // the same for depth 8: the node is 340.937 s away, 1096.5 Blinks. A span is
-  // counted greedily and never rounded up (SPEC 15.4), so it reads "43λ 21ν",
-  // and "43λ" with one part; the design brief's "44λ" is that figure rounded.
+  assert.equal(frc.formatSpan(cat.spanBetween(A, end.time)), '6ι 16λ');
+  // the same for depth 8: the node is 340.937 s away (§12), 16.87 Flavons of 20.21 s.
+  // A span is counted greedily and never rounded up (SPEC 15.4), so it reads
+  // "16λ 56ν", and "16λ" with one part, never "17λ". (The design brief, written for
+  // SPEC 2.x, printed the old figure rounded up: "44λ" for 43λ 21ν.)
   const node = cat.nextThreshold(A, 7);
   assert.equal(frc.formatQuarter(node.name), 'Node');
-  assert.equal(frc.formatSpan(cat.spanBetween(A, node.time)), '43λ 21ν');
-  assert.equal(frc.formatSpan(cat.spanBetween(A, node.time), 1), '43λ');
+  assert.equal(frc.formatSpan(cat.spanBetween(A, node.time)), '16λ 56ν');
+  assert.equal(frc.formatSpan(cat.spanBetween(A, node.time), 1), '16λ');
 });
 
 test('SPEC 15.3: the four forms of a date, and the header examples at A', () => {
   const date = cat.dateAt(A);
-  assert.equal(frc.formatDate(date, DateForm.LETTERS, Unit.PREON), 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι');
-  assert.equal(frc.formatDate(date, DateForm.SHORT_LETTERS, Unit.PREON), 'δ#3 ε#5 34η 29ι');
-  assert.equal(frc.formatDate(date, DateForm.SHORT, Unit.PREON), 'Delta Trifracton End ε#5 34η 29ι');
+  assert.equal(frc.formatDate(date, DateForm.LETTERS, Unit.PREON), 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι');
+  assert.equal(frc.formatDate(date, DateForm.SHORT_LETTERS, Unit.PREON), 'δ#2 ε#7 34η 29ι');
+  assert.equal(frc.formatDate(date, DateForm.SHORT, Unit.PREON), 'Delta Difracton Node ε#7 34η 29ι');
   // the defaults are the full form down to the Blink
   assert.equal(frc.formatDate(date), VECTORS[0].full);
   // ASCII shorthand reads back to the same Preon
-  const { date: parsed, finest } = frc.parseDate('a#6 b#4 g#9 d#3 e#5 34h 29i');
+  const { date: parsed, finest } = frc.parseDate('a#6 b#4 g#4 d#2 e#7 34h 29i');
   assert.equal(finest, Unit.PREON);
-  assert.equal(frc.formatDate(parsed, DateForm.LETTERS, Unit.PREON), 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι');
+  assert.equal(frc.formatDate(parsed, DateForm.LETTERS, Unit.PREON), 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι');
   // a short form takes its majors from the context
-  const short = frc.parseDate('δ#3 ε#5 34η 29ι', date);
-  assert.deepEqual([short.date.alpha, short.date.beta, short.date.gamma], [6, 4, 9]);
-  assert.throws(() => frc.parseDate('δ#3 ε#5 34η 29ι'), (error) => error instanceof FractonicaError && error.status === 'FRC_ERR_PARSE');
-  assert.equal(frc.toAscii('α#6 β#4 γ#9 δ#3 ε#5 34η 29ι'), 'a#6 b#4 g#9 d#3 e#5 34h 29i');
+  const short = frc.parseDate('δ#2 ε#7 34η 29ι', date);
+  assert.deepEqual([short.date.alpha, short.date.beta, short.date.gamma], [6, 4, 4]);
+  assert.throws(() => frc.parseDate('δ#2 ε#7 34η 29ι'), (error) => error instanceof FractonicaError && error.status === 'FRC_ERR_PARSE');
+  assert.equal(frc.toAscii('α#6 β#4 γ#4 δ#2 ε#7 34η 29ι'), 'a#6 b#4 g#4 d#2 e#7 34h 29i');
+  // SPEC 3.0.0: a Beta holds 5 Gammas and a Delta 13 Nuclides, so γ#9 (a SPEC 2.x Gamma) is not a date, and ε#13 is
+  assert.throws(() => frc.parseDate('a#6 b#4 g#9 d#3 e#5'), (error) => error instanceof FractonicaError && error.status === 'FRC_ERR_ARG');
+  assert.equal(frc.parseDate('a#6 b#4 g#4 d#2 e#13').date.epsilon, 13);
 });
 
 test('SPEC 15.2 - 15.3: ordinals and cycle names', () => {
@@ -101,13 +108,20 @@ test('SPEC 15.2 - 15.3: ordinals and cycle names', () => {
   assert.equal(frc.formatOrdinal(12), 'Dodecafracton');
   assert.equal(frc.formatOrdinal(20), 'Icosafracton');
   assert.equal(frc.formatOrdinal(25), '#25');
+  // SPEC 15.7: the Helion's name, by its number in the Nuclide; at A the Helion is 34η, Jesse
+  assert.equal(frc.formatHelionName(cat.dateAt(A).eta), 'Jesse');
+  assert.equal(frc.formatHelionName(1), 'Adam');
+  assert.equal(frc.formatHelionName(70), 'Joseph II');
+  assert.equal(frc.formatHelionName(77), 'Jesus');
+  assert.throws(() => frc.formatHelionName(0), (error) => error instanceof FractonicaError && error.status === 'FRC_ERR_ARG');
+  assert.throws(() => frc.formatHelionName(78), (error) => error instanceof FractonicaError && error.status === 'FRC_ERR_ARG');
   // at A: the Delta, the Nuclide, the Helion and the theta cycle that are running
-  assert.equal(frc.formatCycleName(3, cat.cycleAt(A, 3).cycle), 'Delta Trifracton');
-  assert.equal(frc.formatCycleName(3, cat.cycleAt(A, 3).cycle, true), 'δ#3');
-  assert.equal(frc.formatCycleName(4, cat.cycleAt(A, 4).cycle), 'ε#5');
-  assert.equal(frc.formatCycleName(6, cat.cycleAt(A, 6).cycle), 'ε#5 34η');
+  assert.equal(frc.formatCycleName(3, cat.cycleAt(A, 3).cycle), 'Delta Difracton');
+  assert.equal(frc.formatCycleName(3, cat.cycleAt(A, 3).cycle, true), 'δ#2');
+  assert.equal(frc.formatCycleName(4, cat.cycleAt(A, 4).cycle), 'ε#7');
+  assert.equal(frc.formatCycleName(6, cat.cycleAt(A, 6).cycle), 'ε#7 34η');
   assert.equal(frc.formatCycleName(6, cat.cycleAt(A, 6).cycle, true), '34η');
-  assert.equal(frc.formatCycleName(7, cat.cycleAt(A, 7).cycle), 'ε#5 34η 28ι'); // θ starts on multiples of 4ι
+  assert.equal(frc.formatCycleName(7, cat.cycleAt(A, 7).cycle), 'ε#7 34η 28ι'); // θ starts on multiples of 4ι
 });
 
 test('SPEC 7.5: the Pentad at A in its three forms', () => {
@@ -132,19 +146,20 @@ test('SPEC 7.5: the Pentad at A in its three forms', () => {
 test('SPEC 15.3 - 15.4: stamp terms, signed spans, spans in one unit, a countdown\'s next change', () => {
   const date = cat.dateAt(A);
   const terms = Object.values(Unit).map((unit) => frc.formatDateTerm(date, unit));
-  assert.deepEqual(terms, ['α#6', 'β#4', 'γ#9', 'δ#3', 'ε#5', '34η', '29ι', '21λ', '3ν']);
+  assert.deepEqual(terms, ['α#6', 'β#4', 'γ#4', 'δ#2', 'ε#7', '34η', '29ι', '8λ', '8ν']);
   assert.equal(terms.join(' '), frc.formatDate(date, DateForm.LETTERS, Unit.BLINK));
   // the lens's thresholds at A: a later one led by "+", an earlier one by the core's minus
   const end = cat.nextThreshold(A, 7).time;
-  assert.equal(frc.formatSpanSigned(cat.spanBetween(A, cat.nextThreshold(A, 6).time)), '+6ι 43λ');
-  assert.equal(frc.formatSpanSigned(cat.spanBetween(A, end)), '+43λ 21ν');
+  assert.equal(frc.formatSpanSigned(cat.spanBetween(A, cat.nextThreshold(A, 6).time)), '+6ι 16λ');
+  assert.equal(frc.formatSpanSigned(cat.spanBetween(A, end)), '+16λ 56ν');
   assert.equal(frc.formatSpanSigned(cat.spanBetween(A, A)), '0ν');
   assert.equal(frc.formatSpanSigned(cat.spanBetween(A, A + 1n)), '<0.001ν');
   assert.equal(frc.formatSpanSigned(cat.spanBetween(A + 1n, A)), '<0.001ν');
   const helion = cat.cycleAt(A, 6);
   assert.equal(frc.formatSpanSigned(cat.spanBetween(helion.end, helion.start)), '−1η');
-  assert.equal(frc.formatSpanInUnit(frc.spanOfLevel(6), Unit.FLAVON), '2\u202f340λ');
-  assert.equal(frc.formatSpanInUnit(cat.spanBetween(helion.end, helion.start), Unit.FLAVON), '−2\u202f340λ');
+  // a Helion is 36ι of 25λ: 900λ
+  assert.equal(frc.formatSpanInUnit(frc.spanOfLevel(6), Unit.FLAVON), '900λ');
+  assert.equal(frc.formatSpanInUnit(cat.spanBetween(helion.end, helion.start), Unit.FLAVON), '−900λ');
   assert.equal(frc.formatSpanInUnit(frc.spanOfLevel(12), Unit.FLAVON), '0λ'); // cut, never "−0λ"
   // a countdown sleeps until its text changes: then the text differs, a microsecond before it does not
   const next = cat.spanNextChange(A, end);
@@ -189,8 +204,8 @@ test('SPEC 6.2, 7.1: glyph states at the thresholds, and instants at a phase', (
 
 test('SPEC 15.4: exact cycle lengths as spans', () => {
   const span = (level) => frc.formatSpan(frc.spanOfLevel(level));
-  // "ζ = 11η, θ = 4ι, κ = 13λ, μ = 5ν, and ξ = 0.14ν"
-  assert.deepEqual([5, 7, 9, 11, 13].map(span), ['11η', '4ι', '13λ', '5ν', '0.14ν']);
+  // "ζ = 11η, θ = 4ι, κ = 5λ, μ = 13ν, and ξ = 0.14ν"
+  assert.deepEqual([5, 7, 9, 11, 13].map(span), ['11η', '4ι', '5λ', '13ν', '0.14ν']);
   // "depths 1–5, 7, 9, 11 and 13 are one unit each"
   assert.deepEqual([0, 1, 2, 3, 4, 6, 8, 10, 12].map(span), ['1α', '1β', '1γ', '1δ', '1ε', '1η', '1ι', '1λ', '1ν']);
   // a cycle's start -> end is its length exactly
@@ -199,7 +214,7 @@ test('SPEC 15.4: exact cycle lengths as spans', () => {
   assert.equal(frc.formatSpan(cat.spanBetween(helion.end, helion.start)), '−1η');
   assert.deepEqual(
     frc.spanParts(cat.spanBetween(A, cat.nextThreshold(A, 6).time), 2).map((part) => [part.unit, part.count]),
-    [[Unit.PREON, 6n], [Unit.FLAVON, 43n]],
+    [[Unit.PREON, 6n], [Unit.FLAVON, 16n]],
   );
 });
 
@@ -211,11 +226,12 @@ test('SPEC 15.5: Blinks and pB', () => {
   assert.equal(frc.formatPerBlink(2772, 1), '2\u202f772 pB');
   assert.deepEqual(frc.levelPerBlink(6), { num: 1n, den: 58500n });
   assert.equal(frc.formatPerBlink(1, 58500), '1 per 58\u202f500 Blinks');
-  // "The natural presets are whole counts: 5ν (5×), λ (25×), 13λ (325×), ι (1,625×), 4ι (6,500×), η (58,500×), 11η (643,500×)"
+  // "The natural presets are whole counts: 13ν (13×), λ (65×), 5λ (325×), ι (1,625×), 4ι (6,500×), η (58,500×), 11η (643,500×)"
   assert.deepEqual(
     Array.from({ length: 8 }, (_, i) => frc.ratePreset(i).factor),
-    [1n, 5n, 25n, 325n, 1625n, 6500n, 58500n, 643500n],
+    [1n, 13n, 65n, 325n, 1625n, 6500n, 58500n, 643500n],
   );
+  assert.deepEqual([1, 2, 3].map((i) => frc.formatRate(frc.ratePreset(i))), ['13ν per Blink', 'λ per Blink', '5λ per Blink']);
   assert.equal(frc.formatRate(frc.ratePreset(0)), 'real time');
   assert.equal(frc.formatRate(frc.ratePreset(5)), '4ι per Blink');
 });
@@ -224,10 +240,10 @@ test('pure wording (design rulings 2 - 3): counts, a level in a unit, rates, lig
   // grouped numbers are separated by U+202F NARROW NO-BREAK SPACE, written \u202f here so that it shows
   assert.equal(frc.formatCount(58500), '58\u202f500');
   assert.equal(frc.formatCount(142033641750000n), '142\u202f033\u202f641\u202f750\u202f000');
-  // the Helion: "58 500ν" in Blinks, "2 340λ" in Flavons, "36ι" in Preons, "1η"
+  // the Helion: "58 500ν" in Blinks, "900λ" in Flavons, "36ι" in Preons, "1η"
   assert.deepEqual(
     [Unit.BLINK, Unit.FLAVON, Unit.PREON, Unit.HELION].map((unit) => frc.formatLevelInUnit(6, unit)),
-    ['58\u202f500ν', '2\u202f340λ', '36ι', '1η'],
+    ['58\u202f500ν', '900λ', '36ι', '1η'],
   );
   assert.equal(frc.formatLevelInUnit(5, Unit.HELION), '11η');
   assert.throws(() => frc.formatLevelInUnit(6, Unit.NUCLIDE), (error) => error.status === 'FRC_ERR_ARG');
@@ -240,14 +256,16 @@ test('pure wording (design rulings 2 - 3): counts, a level in a unit, rates, lig
   // one Helion in each medium of SPEC 16.3 (fractonica.h, frc_format_light_span)
   assert.deepEqual(
     Object.values(Medium).map((medium) => frc.formatLightSpan(6, frc.mediumSpeed(medium))),
-    ['1η', '24ι 1λ', '3.5ν', '2.05ξ', '5.15ο', '1.80ο', '6.15χ'],
+    ['1η', '24ι 26ν', '3.5ν', '2.05ξ', '5.15ο', '1.80ο', '6.15χ'],
   );
-  assert.equal(frc.formatLightSpan(6, frc.mediumSpeed(Medium.BOUNDED), true), '24ι 1λ light');
+  // (24.017ι: the 8.4 s past 24ι are no whole Flavon of 20.21 s, so the second part is in Blinks)
+  assert.equal(frc.formatLightSpan(6, frc.mediumSpeed(Medium.BOUNDED), true), '24ι 26ν light');
   assert.equal(frc.formatLightSpan(6, frc.mediumSpeed(Medium.VACUUM), true), '1η light');
   assert.equal(frc.formatLightWord(), 'light');
-  // rates below one pB with a whole reciprocal are "1 per N Blinks" (changed in the core: (1, 25) was "0.04 pB")
-  assert.equal(frc.formatLevelRate(10), '1 per 25 Blinks');
-  assert.equal(frc.formatLevelRate(11), '1 per 5 Blinks');
+  // rates below one pB with a whole reciprocal are "1 per N Blinks" (changed in the core: (1, 25) was "0.04 pB");
+  // a Flavon is 65 Blinks (5 μ × 13 ν) and μ is 13
+  assert.equal(frc.formatLevelRate(10), '1 per 65 Blinks');
+  assert.equal(frc.formatLevelRate(11), '1 per 13 Blinks');
   assert.equal(frc.formatPerBlink(2, 50), '1 per 25 Blinks');
   assert.equal(frc.formatPerBlink(3, 4), '0.75 pB');
   // what a level is and where it stands
@@ -258,7 +276,7 @@ test('pure wording (design rulings 2 - 3): counts, a level in a unit, rates, lig
   assert.equal(frc.formatLevelChildren(6), '9 θ');
   assert.equal(frc.formatLevelInParent(6), '11 in ζ');
   assert.equal(frc.formatUnitInParent(Unit.HELION), '77 in ε');
-  assert.equal(frc.formatPrefixFactors(6), '125\u202f125 = 5 · 13 · 5 · 5 · 7 · 11');
+  assert.equal(frc.formatPrefixFactors(6), '125\u202f125 = 5 · 5 · 5 · 13 · 7 · 11'); // SPEC 3.1: S = [5, 5, 5, 13, 7, 11, 9, 4]
   assert.equal(frc.formatPrefixFactors(0), '1');
   assert.ok(frc.formatPrefixFactors(62).startsWith(frc.formatPrefix(62).replace(/\B(?=(\d{3})+$)/g, '\u202f')));
   assert.throws(() => frc.formatLevelChildren(62), (error) => error.status === 'FRC_ERR_ARG');

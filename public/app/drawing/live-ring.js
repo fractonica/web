@@ -4,8 +4,8 @@
  *
  * The same construction as the instrument's hero ring, without the orrery
  * and the bezel: the carrier with its elapsed part, the nested arcs, the
- * beads of the children, the point of now, and the level's odometer in the
- * middle. Around it `paintThresholdMarks` sets the four thresholds: a tick
+ * beads of the children, the point of now, and the level's quinary glyph in
+ * the middle. Around it `paintThresholdMarks` sets the four thresholds: a tick
  * and the glyph state the level shows from that threshold on, the next one in
  * the colour of the present.
  *
@@ -17,7 +17,7 @@
 import { theme } from '../design/tokens.js';
 import { nestPath, nowPoint, paintNest, paintNowPoint, ringCarrier } from './arcs.js';
 import { disc, line, ring, stroke } from './canvas.js';
-import { PAIR_PITCH, paintOdometer } from './glyphs.js';
+import { paintQuinary, quinaryScale } from './glyphs.js';
 
 /**
  * @param {CanvasRenderingContext2D & { ratio?: number }} ctx
@@ -26,9 +26,9 @@ import { PAIR_PITCH, paintOdometer } from './glyphs.js';
  * @param {number} scene.cx
  * @param {number} scene.cy
  * @param {import('./arcs.js').Nest} scene.nest built on the ring's carrier
- * @param {{ lit: boolean, fraction: number, steps: object[] | null, beads: { count: number, lit: number }, digits: readonly number[] | null }} scene.reading
+ * @param {{ lit: boolean, fraction: number, steps: object[] | null, beads: { count: number, lit: number }, glyph: number | null }} scene.reading
  * @param {number} [scene.scale] 1 = the phone's ring; marks and weights follow it
- * @param {number} [scene.unit] px per design unit of the odometer in the middle; 0 = none
+ * @param {number} [scene.unit] px per design unit of the glyph in the middle; 0 = none
  */
 export function paintLiveRing(ctx, frc, { cx, cy, nest, reading, scale = 1, unit = 0 }) {
   const { color, line: weight, glow } = theme();
@@ -59,8 +59,8 @@ export function paintLiveRing(ctx, frc, { cx, cy, nest, reading, scale = 1, unit
 
   const now = lit ? nowPoint(frc, nest, path) : null;
   if (now) paintNowPoint(ctx, now, 2.2 * Math.max(0.9, scale), sigma);
-  if (lit && reading.digits && unit > 0) {
-    paintOdometer(ctx, frc, reading.digits, { x: cx, y: cy + unit * 0.3, u: unit, strokes: 2, pitch: PAIR_PITCH }, { color: color.lumen, glow: { sigma, alpha: glow.glyph } });
+  if (lit && reading.glyph !== null && unit > 0) {
+    paintQuinary(ctx, reading.glyph, { x: cx, y: cy + unit * 0.3, u: unit * quinaryScale(frc) }, { color: color.lumen, glow: { sigma, alpha: glow.glyph } });
   }
 }
 
@@ -84,6 +84,6 @@ export function paintThresholdMarks(ctx, frc, { cx, cy, radius, tick, unit, item
     const a = frc.arcPoint(inner, item.fraction);
     const b = frc.arcPoint(outer, item.fraction);
     line(ctx, a.x, a.y, b.x, b.y, { color: item.next ? color.now : color.etch3, width: 1 });
-    paintOdometer(ctx, frc, [item.glyph], { x: item.x, y: item.y, u: unit, strokes: 2 }, { color: item.next ? color.now : color.ash, glow: item.next ? { sigma: glow.sigmaPhone * 0.6, alpha: glow.glyph } : null });
+    paintQuinary(ctx, item.glyph, { x: item.x, y: item.y, u: unit * quinaryScale(frc) }, { color: item.next ? color.now : color.ash, glow: item.next ? { sigma: glow.sigmaPhone * 0.6, alpha: glow.glyph } : null });
   }
 }

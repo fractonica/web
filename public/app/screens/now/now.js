@@ -105,7 +105,7 @@ export const screen = {
         let frameMs = wants.frameMs;
         if (due) {
           const reading = readNow(frame, focus, mode);
-          panels.update(reading, layout);
+          panels.update(reading, layout, store.away);
           if (changed !== null) {
             fitColumn(); // the words just written decide the floor of the scale
             for (const overflow of overflows) overflow.check();

@@ -12,6 +12,7 @@ import { BEZEL_FRACTIONS } from '../../instrument/reading.js';
 import { driftFlavons, outOfCatalogueText } from '../../model/frame.js';
 import { clockTime, dateLine, dayMonthTime, duration, when } from '../../model/earth.js';
 import { driftSeconds } from '../../model/shim-earth-text.js';
+import { shownMeaning, shownName } from '../../model/shim-helion-meaning.js';
 
 /** The four majors, said in words (levels 0..3). */
 const MAJORS = Object.freeze([0, 1, 2, 3]);
@@ -29,7 +30,7 @@ export function readNow(frame, focus, mode) {
   const earthLine = earth ? dateLine(frc, t) : '';
   if (!frame.inCatalogue) return { lit: false, out: outOfCatalogueText(frc, cat), earthLine, changes: [] };
 
-  const stamp = frame.stamp(); // "α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν"
+  const stamp = frame.stamp(); // "α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν"
   const terms = frame.terms(); // the same, term by term: "α#6" ... "3ν"
   const changes = [frame.cycle(frc.unitLevel(Unit.BLINK)).end];
 
@@ -43,7 +44,9 @@ export function readNow(frame, focus, mode) {
   const countdowns = [focus, focus + 1].map((level) => {
     const cycle = frame.cycle(level);
     const threshold = frame.threshold(level);
-    changes.push(threshold.time, frame.spanChange(threshold.time)); // the countdown's text: the core's next change
+    const quinary = frame.quinary(level);
+    // the countdown's text: the core's next change; its glyph: the next quinary state
+    changes.push(threshold.time, frame.spanChange(threshold.time), quinary.nextChange);
     const kind = frc.levelKind(level);
     const unit = frc.unitOfLevel(level);
     return {
@@ -53,7 +56,8 @@ export function readNow(frame, focus, mode) {
       kind: unit !== null ? frc.formatUnitName(unit) : kind === LevelKind.BETWEEN ? frc.formatLevelKind(kind) : frc.formatLevelWord(level),
       siblings: cycle.siblings,
       local: cycle.local,
-      digits: frame.odometer(level).digits,
+      /** The level's quinary glyph state, 0..47 (model/shim-quinary-glyph.js). */
+      glyph: quinary.state,
       // the catalogue's closing instant: nothing comes later, so there is no "η PEAK IN" without a span either
       quarter: threshold.time === null ? '' : frc.formatQuarter(threshold.name),
       span: threshold.time === null ? '' : frame.spanTo(threshold.time),
@@ -72,7 +76,8 @@ export function readNow(frame, focus, mode) {
       digits: frame.syncOdometer().digits,
       // a sync before the anchor has a negative number ("−3"): the core writes it with its sign
       number: frc.formatCountSigned(sync.sync),
-      // "−6 235λ": the drift in Flavons, as the core cuts it (towards zero; the design's "−6 236λ" is rounded)
+      // "−2 398λ" at vector A: the drift in Flavons, as the core cuts it (towards zero; the design's "−6 236λ" is
+      // the SPEC 2.x figure, rounded)
       drift: driftFlavons(frame, sync),
       nextQuarter: frc.formatQuarter(sync.next.name),
       nextFraction: BEZEL_FRACTIONS[sync.next.name],
@@ -99,12 +104,22 @@ export function readNow(frame, focus, mode) {
   return {
     lit: true,
     stamp,
-    /** "Delta Trifracton" and "End": the innermost major and its quarter (the phone's date line). */
+    /** "Delta Difracton" and "Node": the innermost major and its quarter (the phone's date line). */
     dateName: majors[3].name,
     dateQuarter: majors[3].quarter,
     majors,
     /** The reading: the Nuclide, Helion and Preon terms large, Flavons and Blinks at half size. */
     reading: { main: terms.slice(4, 7), fine: terms.slice(7) },
+    /**
+     * The running Helion's name (SPEC 15.7) and what it means, at the top as in the iOS app: "Jesse" and "gift";
+     * in the 77th Helion "YHWH" and "he who is" (the owner's choice; model/shim-helion-meaning.js).
+     */
+    helion: {
+      letter: frc.formatUnitSymbol(Unit.HELION),
+      name: shownName(frc, frame.date().eta) ?? '',
+      meaning: shownMeaning(frc, frame.date().eta) ?? '',
+      word: frc.formatUnitName(Unit.HELION), // "Helion", for the accessible label
+    },
     earthLine,
     countdowns,
     pentad: {

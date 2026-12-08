@@ -12,7 +12,8 @@
  *                               .wave-out (outside the catalogue) · .wave-earth (EARTH: the date-time
  *                               line, six .tumbler.civil)
  *     .wave-sun                 .sun-caption · .sun-lane (canvas, a slider)
- *     .wave-main                .field-caption · .wave-field (canvas, a slider; it takes the height left)
+ *     .wave-main                .field-caption · .wave-field (canvas, a slider; it takes the height left) ·
+ *                               .anchor-label (the selected anchor's label, a button placed over the wave)
  *     .limb-straight            the scale
  *     .wave-next                NEXT THRESHOLDS, .next-row x up to 8
  *
@@ -351,6 +352,8 @@
 /* ------------------------------------------------------- the wave */
 
 .wave-main {
+  /* the box the label of a selected anchor is placed in (wave-field.js sets its transform) */
+  position: relative;
   flex: 1 1 220px;
   min-height: 130px;
   max-height: 330px;
@@ -382,6 +385,102 @@
 
 .wave-field:active {
   cursor: grabbing;
+}
+
+/*
+ * The label of a selected anchor (wave-field.js `placeLabel`): the threshold, GO TO (hidden when the moment
+ * shown is already the anchor's), the stamp of its instant, and in EARTH mode its civil date and time. It
+ * stands above or below its ring, over the wave, inside the field; a click on it travels there. A finger's
+ * target of at least 44 x 44 px, as the touch targets of app.css (an invisible ::before).
+ */
+.anchor-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 5px 8px 6px;
+  border: 0.75px solid var(--c-etch2);
+  border-radius: 3px;
+  background: var(--c-void);
+  color: var(--c-bone);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.anchor-label::before {
+  content: '';
+  position: absolute;
+  top: min(0px, calc((100% - 44px) / 2));
+  bottom: min(0px, calc((100% - 44px) / 2));
+  left: min(0px, calc((100% - 44px) / 2));
+  right: min(0px, calc((100% - 44px) / 2));
+}
+
+.anchor-label:focus-visible {
+  outline-offset: 2px;
+}
+
+.anchor-head {
+  display: flex;
+  align-self: stretch;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.anchor-word {
+  font-size: 7.5px;
+  line-height: 10px;
+  color: var(--c-ash);
+}
+
+.anchor-go {
+  font-size: 7px;
+  line-height: 10px;
+  color: var(--c-lumen);
+  /* the last letter's tracking hangs off the right */
+  margin-right: calc(var(--track-caps) * -1);
+}
+
+.anchor-stamp {
+  font-family: var(--font-reading);
+  font-weight: var(--w-value);
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.anchor-earth {
+  font-size: 9px;
+  line-height: 11px;
+}
+
+#app[data-layout='desktop'] .anchor-label {
+  gap: 3px;
+  padding: 6px 10px 7px;
+}
+
+#app[data-layout='desktop'] .anchor-word {
+  font-size: 8.5px;
+  line-height: 11px;
+}
+
+#app[data-layout='desktop'] .anchor-go {
+  font-size: 8px;
+  line-height: 11px;
+}
+
+#app[data-layout='desktop'] .anchor-stamp {
+  font-size: 13px;
+  line-height: 15px;
+}
+
+#app[data-layout='desktop'] .anchor-earth {
+  font-size: 10.5px;
+  line-height: 13px;
 }
 
 .wave .limb-straight {

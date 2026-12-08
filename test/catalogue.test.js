@@ -43,15 +43,21 @@ test('a rung\'s pure facts are the core\'s wordings: the Helion, a level between
     [7, 'η', 'Eta', 'Helion', 'Helion', 'unit', true, true],
   );
   assert.deepEqual([helion.inParent, helion.children, helion.grandchildren, helion.madeOf, helion.childIsUnit], ['11 in ζ', '9 θ', '4 ι', '36ι', false]);
-  assert.deepEqual(helion.inUnits, ['36ι', '2 340λ', '58 500ν']);
+  assert.deepEqual(helion.inUnits, ['36ι', '900λ', '58 500ν']); // SPEC 15.1: 36 Preons of 25 Flavons of 65 Blinks
   assert.deepEqual([helion.span, helion.rate, helion.rateShort, helion.lengthOrRate], ['1η', '1 per 58 500 Blinks', '1 per 58 500 Blinks', '1η']);
-  assert.deepEqual([helion.prefix, helion.prefixFactors], ['125 125', '125 125 = 5 · 13 · 5 · 5 · 7 · 11']);
+  assert.deepEqual([helion.prefix, helion.prefixFactors], ['125 125', '125 125 = 5 · 5 · 5 · 13 · 7 · 11']);
   assert.equal(rungFacts(frc, 6), helion, 'kept: one object per rung');
 
   const zeta = rungFacts(frc, 5);
   assert.deepEqual([zeta.kind, zeta.kindShort, zeta.kindWords, zeta.title, zeta.span, zeta.madeOf, zeta.childIsUnit], [LevelKind.BETWEEN, 'between', 'between', 'Zeta', '11η', '11η', true]);
   const alpha = rungFacts(frc, 0);
   assert.deepEqual([alpha.kindWords, alpha.inParent, alpha.siblings, alpha.madeOf, alpha.prefix, alpha.prefixFactors, alpha.inUnits.length, alpha.isFirst], ['major', '', 0, '5β', '1', '1', 8, true]);
+  // the rungs SPEC 3.0.0 moved: a Delta of 13 Nuclides, a Flavon of 65 Blinks (5 μ × 13 ν), μ of 13 Blinks
+  const delta = rungFacts(frc, 3);
+  assert.deepEqual([delta.title, delta.inParent, delta.madeOf, delta.children, delta.grandchildren, delta.prefixFactors], ['Delta', '5 in γ', '13ε', '13 ε', '7 ζ', '125 = 5 · 5 · 5']);
+  const flavon = rungFacts(frc, 10);
+  assert.deepEqual([flavon.title, flavon.inParent, flavon.madeOf, flavon.children, flavon.grandchildren, flavon.rate], ['Flavon', '5 in κ', '65ν', '5 μ', '13 ν', '1 per 65 Blinks']);
+  assert.deepEqual([rungFacts(frc, 11).span, rungFacts(frc, 11).rate], ['13ν', '1 per 13 Blinks']);
   const blink = rungFacts(frc, 12);
   assert.deepEqual([blink.title, blink.span, blink.rate, blink.madeOf, blink.inUnits], ['Blink', '1ν', '1 pB', '7 ξ', []]);
   const xi = rungFacts(frc, 13);
@@ -128,19 +134,20 @@ test('the lens reads the Helion at vector A: thresholds as signed spans, glyph s
   assert.deepEqual(
     lens.live.thresholds.map((item) => [item.quarter, item.word, item.span, item.glyph, item.next, item.fraction, item.earth]),
     [
-      [Quarter.END, 'End', '+6ι 43λ', 0, true, 0, ''],
-      [Quarter.PEAK, 'Peak', '−20ι 21λ', 4, false, 0.25, ''],
-      [Quarter.NODE, 'Node', '−11ι 21λ', 8, false, 0.5, ''],
-      [Quarter.VALLEY, 'Valley', '−2ι 21λ', 12, false, 0.75, ''],
+      // the quinary glyph's states at the thresholds: 0, M, 2M, 3M with M = 12
+      [Quarter.END, 'End', '+6ι 16λ', 0, true, 0, ''],
+      [Quarter.PEAK, 'Peak', '−20ι 8λ', 12, false, 0.25, ''],
+      [Quarter.NODE, 'Node', '−11ι 8λ', 24, false, 0.5, ''],
+      [Quarter.VALLEY, 'Valley', '−2ι 8λ', 36, false, 0.75, ''],
     ],
   );
-  assert.deepEqual([lens.live.name, lens.live.siblings, lens.live.ring.digits, lens.live.ring.beads], ['ε#5 34η', { count: 11, local: 0 }, [13, 0], { count: 9, lit: 7 }]);
-  assert.deepEqual([lens.prefix, lens.madeOf, lens.siblings, lens.period, lens.travel], ['125 125 = 5 · 13 · 5 · 5 · 7 · 11', '36ι  ·  9 θ × 4 ι', '11 in ζ', '36ι  ·  2 340λ  ·  58 500ν', 'one Helion of travel']);
+  assert.deepEqual([lens.live.name, lens.live.siblings, lens.live.ring.glyph, lens.live.ring.beads], ['ε#7 34η', { count: 11, local: 0 }, 39, { count: 9, lit: 7 }]);
+  assert.deepEqual([lens.prefix, lens.madeOf, lens.siblings, lens.period, lens.travel], ['125 125 = 5 · 5 · 5 · 13 · 7 · 11', '36ι  ·  9 θ × 4 ι', '11 in ζ', '36ι  ·  900λ  ·  58 500ν', 'one Helion of travel']);
   // fractonica.h, frc_format_light_span: one Helion in each medium of SPEC 16.3
-  assert.deepEqual(lens.media.map((item) => item.light), ['1η', '24ι 1λ', '3.5ν', '2.05ξ', '5.15ο', '1.80ο', '6.15χ']);
+  assert.deepEqual(lens.media.map((item) => item.light), ['1η', '24ι 26ν', '3.5ν', '2.05ξ', '5.15ο', '1.80ο', '6.15χ']);
   assert.deepEqual(lens.media.map((item) => item.name), ['Light in vacuum', 'Light in bounded medium', 'Diamond sound', 'Water sound', 'Air sound', 'Nerve conduction', 'Chemical transport']);
   assert.ok(lens.media[0].place === 1 && lens.media[0].first && lens.media.every((item, i) => i === 0 || item.place < lens.media[i - 1].place), 'faster media stand further along the rule');
-  assert.deepEqual(lens.lineage.map((item) => `${item.name}${item.factor}`), ['α5', 'β13', 'γ5', 'δ5', 'ε7', 'ζ11', 'η']);
+  assert.deepEqual(lens.lineage.map((item) => `${item.name}${item.factor}`), ['α5', 'β5', 'γ5', 'δ13', 'ε7', 'ζ11', 'η']);
   assert.deepEqual([lens.lineageCut, lens.devices, lens.earthPeriod, lens.earthFrequency, lens.media[0].metres], [false, null, '', '', '']);
   assert.ok(lens.changes.every((instant) => instant === null || instant > A) && lens.changes.length >= 2, 'it says when its texts change');
 
@@ -164,10 +171,14 @@ test('the lens on every rung: pure-safe, live to level 13, static below, the dev
     assert.equal(lens.devices, null, 'no device in pure mode');
     assert.equal(lens.period !== '', level <= 12, 'a period in spans down to the Blink');
   }
-  // the theta of vector A: the next threshold is the node, 43λ 21ν away (never rounded up: SPEC 15.4)
+  // the theta of vector A: the next threshold is the node, 16λ 56ν away (never rounded up: SPEC 15.4)
   const theta = readLens(frame, 7, 'pure');
-  assert.deepEqual(theta.live.thresholds.find((item) => item.next).span, '+43λ 21ν');
-  assert.deepEqual([theta.madeOf, theta.period, theta.travel], ['4ι', '4ι  ·  260λ  ·  6 500ν', 'one θ of travel']);
+  assert.deepEqual(theta.live.thresholds.find((item) => item.next).span, '+16λ 56ν');
+  assert.deepEqual([theta.madeOf, theta.period, theta.travel], ['4ι', '4ι  ·  100λ  ·  6 500ν', 'one θ of travel']);
+  // the Delta of vector A, Delta Difracton Node: 13 Nuclides, its node next, in 4η 24ι (SPEC 15.1, 15.6)
+  const delta = readLens(frame, 3, 'pure');
+  assert.deepEqual([delta.madeOf, delta.siblings, delta.live.thresholds.find((item) => item.next).span], ['13ε', '5 in γ', '+4η 24ι']);
+  assert.equal(readLens(frame, 10, 'pure').madeOf, '65ν  ·  5 μ × 13 ν');
   assert.equal(readLens(frame, 0, 'pure').siblings, '18 in Saros 141');
   assert.deepEqual(readLens(frame, 12, 'pure').period, '1ν');
 
@@ -188,7 +199,7 @@ test('the lens outside the catalogue: static facts stay, nothing is live, the th
   const lens = readLens(frame, 6, 'pure');
   assert.deepEqual([lens.lit, lens.live.ring.lit, lens.live.name, lens.live.siblings], [false, false, '', null]);
   assert.deepEqual(lens.live.thresholds.map((item) => [item.span, item.next]), [['—', false], ['—', false], ['—', false], ['—', false]]);
-  assert.deepEqual([lens.madeOf, lens.media[1].light, lens.changes], ['36ι  ·  9 θ × 4 ι', '24ι 1λ', []]);
+  assert.deepEqual([lens.madeOf, lens.media[1].light, lens.changes], ['36ι  ·  9 θ × 4 ι', '24ι 26ν', []]);
   // SPEC 16.1: outside the catalogue no interval holds the instant; the series' mean one is used
   assert.deepEqual(frame.interval(), cat.intervalMean());
 });

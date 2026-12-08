@@ -92,6 +92,26 @@ static void put_cycle(const frc_cycle_t *c)
     put_time(c->end);
 }
 
+/* frc_count_at of one level at t: inside the Alpha, the Nuclide, two levels up, itself, and one level finer
+ * (refused), one line each, as test/crosscheck-lines.js writes them. */
+static void put_counts(const frc_catalogue_t *cat, frc_time_t t, const char *tag, unsigned level)
+{
+    const unsigned withins[5] = {0, 4, level >= 2 ? level - 2 : 0, level, level + 1};
+    frc_count_t count;
+    frc_status_t status;
+    unsigned k;
+
+    for (k = 0; k < 5; k++) {
+        printf("%s count %u %u", tag, level, withins[k]);
+        status = frc_count_at(cat, t, (uint8_t)level, (uint8_t)withins[k], &count);
+        if (status != FRC_OK) {
+            printf(" %s\n", status_name(status));
+        } else {
+            printf(" %" PRIu64 " %" PRIu64 " %" PRIu64 "\n", count.index, count.total, count.number);
+        }
+    }
+}
+
 static void put_threshold(const frc_threshold_t *th)
 {
     printf(" %u", th->name);
@@ -385,6 +405,14 @@ static void dump_names(void)
         put_text(frc_format_ordinal(ordinals[i], text, sizeof text), text);
         printf("\n");
     }
+    for (i = 0; i <= 78; i++) {
+        printf("helionname %u", (unsigned)i);
+        put_text(frc_format_helion_name((uint8_t)i, text, sizeof text), text);
+        printf("\n");
+    }
+    printf("helionname 255");
+    put_text(frc_format_helion_name(255, text, sizeof text), text);
+    printf("\n");
     for (i = 0; i < sizeof counts / sizeof counts[0]; i++) {
         printf("count %" PRIu64, counts[i]);
         put_text(frc_format_count(counts[i], text, sizeof text), text);
@@ -595,7 +623,7 @@ static void dump_phases(void)
 
 static void dump_arcs(void)
 {
-    static const uint8_t factors[] = {5, 13, 5, 5, 7, 11, 9, 4};
+    static const uint8_t factors[] = {5, 5, 5, 13, 7, 11, 9, 4}; /* SPEC 3.1 (3.0.0) */
     static const float fractions[] = {0.0f, 0.25f, 0.5f, 0.8125f, 1.0f};
     frc_arc_t carrier, arc, child;
     unsigned half, f, j, k, i;
@@ -659,12 +687,13 @@ static void dump_civil_and_text(void)
     static const int64_t big[] = {0, 1, -1, INT64_C(1791460800), INT64_C(9223372036854775), INT64_C(9223372036854776),
                                   INT64_C(-9223372036854776), INT64_MAX, INT64_MIN};
     static const char *const texts[] = {
-        "α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν", "−2ε 5η", "2.454 × 10⁻²⁵ s", "⬠II·3", "◻", "54.98 µHz", "1 per 58 500 Blinks",
+        "α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν", "−2ε 5η", "2.454 × 10⁻²⁵ s", "⬠II·3", "◻", "54.98 µHz", "1 per 58 500 Blinks",
         "plain ASCII", "", "ς ζ ξ ψ ω — – ⁺¹⁰", "日本語 ok",
     };
     static const char *const dates[] = {
-        "a#6 b#4 g#9 d#3 e#5 34h 29i", "Pentad II · Delta Trifracton End ε#5 34η 29ι", "d#3 e#5 34h", "a6 b4", "",
-        "α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν", "a#6 b#9 g#9 d#3 e#5 34h", "PII.3 a#1 b#1 g#1 d#1 e#1 1h 0i 0l 0n", "a#0 b#1 g#1 d#1 e#1",
+        "a#6 b#4 g#4 d#2 e#7 34h 29i", "Pentad II · Delta Difracton Node ε#7 34η 29ι", "d#2 e#7 34h", "a6 b4", "",
+        "α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν", "α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν", "a#6 b#9 g#9 d#3 e#5 34h",
+        "PII.3 a#1 b#1 g#1 d#1 e#1 1h 0i 0l 0n", "a#0 b#1 g#1 d#1 e#1",
     };
     static const frc_civil_t fields[] = {
         {2026, 10, 8, 12, 0, 0, 0, 0}, {2026, 13, 32, 25, 61, 61, 0, 999999}, {-44, 3, 15, 0, 0, 0, 0, 1},
@@ -928,6 +957,9 @@ static void dump_instant_on(const frc_catalogue_t *cat, const char *tag, frc_tim
         } else {
             put_cycle(&cycle);
             printf("\n");
+        }
+        put_counts(cat, t, tag, level);
+        if (status == FRC_OK) {
             printf("%s byindex %u", tag, level);
             status = frc_cycle_by_index(cat, l, cycle.cycle, &by_index);
             if (status != FRC_OK) {

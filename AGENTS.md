@@ -8,18 +8,33 @@ must not break, and how to do the common changes. Read section 1, then the part 
 - **Sources of truth, in order:** `../SPEC.md` (the clock) → `../core/include/fractonica.h` (the API) →
   `../design/README.md` (rulings) and `../design/astrolabe/DESIGN.md` (the look) → the tests here.
 - **Status:** all six stages are done: the module, the binding, tests, tools; the app shell, the token table,
-  the store and scheduler, the drawing primitives, the instrument; all four screens, NOW, LADDER, LENS and WAVE
-  (both layouts, both modes), and time travel (a cursor shared by every screen); integration: an end-to-end journey
+  the store and scheduler, the drawing primitives, the instrument; all seven screens, NOW, LADDER, LENS, WAVE,
+  SEQUENCE, GLYPHS and MATH (both layouts, both modes), and time travel (a cursor shared by every screen); integration: an end-to-end journey
   test, sizes from 320 px to 1920 px, Firefox, sub-path hosting, offline (service worker), icons and manifest;
   review fixes (stage 6): links to the microsecond, Back between screens, touch targets, zones off UTC, a
   Content-Security-Policy, GO TO messages, a calm title (`test/browser-device.test.js`, `test/zones.test.js`).
   The core's client round (2026-11): every new function is wrapped, typed and cross-checked; the Earth wording,
   band edges, scrub inverse, signs, stamp terms, kind words, "9 θ" / "11 in ζ", prefix factors, glyph at a
   quarter, `sync.helion` and `pentad.first` come from the core; three shims are deleted, one is left (rule 1).
+  2026-12-08 (owner): the pair of two-stroke ternary glyphs (the centre of the instrument and of the LENS ring, the
+  desktop countdowns) is ONE two-stroke balanced quinary glyph of 48 states, and the LENS threshold glyphs are its
+  states (shim `shim-quinary-glyph.js`); the running Helion's name and its meaning stand at the top of NOW, as in the
+  iOS app (shim `shim-helion-meaning.js`). The Sun's three ternary glyphs are TWO quinary glyphs (48 x 48 states of
+  a sync, about 2.5 minutes each; the owner, 2026-12-08): no ternary glyph is drawn any more.
+  2026-12-08: a fifth screen, SEQUENCE: the 77 Helion names of a Nuclide (SPEC 15.7) on the LADDER's wheel, in
+  7 ζ of 11, the last shown as YHWH, ported from the iOS app (section 4.11).
+  2026-12-08 (owner): a sixth screen, GLYPHS: every balanced quinary glyph at once (the 5 x 5 two-stroke scalars and
+  the five one-stroke ones, the 48 two-stroke states round a circle with the 8 one-stroke states outside it) and a
+  converter from base 10 (section 4.12); the shim draws one stroke too. Then a seventh screen, MATH: a calculator
+  of wave digits (glyphs with their dot) after the owner's guide, played on the circle of phases and the double arc
+  wave (section 4.13). The α countdown on NOW has no beads (its 18 ran into the β column, the owner, same day).
   Core 0.2.0 (2026-11-13): the module is rebuilt; `spanNextChangeSince` is wrapped, typed, cross-checked and used
   (every span to a threshold is rewritten at the core's next change, `frame.spanChange`); `PREFIX_FACTORS_SIZE`
   sizes the prefix-factors buffer; the Sun's DRIFT (NOW and WAVE) is `formatSpanInUnit(drift, Unit.FLAVON)`,
-  "−6 235λ" at vector A (the core cuts toward zero; the design's "−6 236λ" is rounded: the core's text wins).
+  "−2 398λ" at vector A (the core cuts toward zero; the design's "−6 236λ" is SPEC 2.x's, rounded: the core's text wins).
+  Core 0.3.0 / SPEC 3.0.0 (2026-12-08, owner): the factor sequence is 5 5 5 13 7 11 9 4 (was 5 13 5 5 ...): a Beta
+  holds 5 Gammas, a Delta 13 Nuclides, a Preon 25 Flavons, a Flavon 65 Blinks (γ δ λ μ τ υ … 2.6 times longer); the
+  module is rebuilt and the tests hold SPEC 3.0.0's literals (vector A: `α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν`).
 - **Before you say something works:** `make check` (it rebuilds the module, compares it with the kept one, and runs
   every suite). For anything visible: `make shoot`, then LOOK at the PNGs (it also fails on any console error).
 - **In a hurry?** Section 4 is the app: where every screen, drawing primitive and piece of state lives.
@@ -30,14 +45,22 @@ must not break, and how to do the common changes. Read section 1, then the part 
    and formatted quantity comes from the wasm core through `public/lib/fractonica.js`. Arc geometry comes from
    `arcChild` / `arcPoint` / `arcWaveRoot`; glyph outlines from `glyphPath`. If the core lacks something, do not
    improvise it: ask for it (exact C signature and the reason). Only if you cannot go on without it, put a clearly
-   marked temporary shim in ONE file named `shim-*.js`. There is one: `app/model/shim-earth-text.js`, two Earth
+   marked temporary shim in ONE file named `shim-*.js`. There are three. `app/model/shim-earth-text.js`: two Earth
    texts the core does not write yet: `driftSeconds` (the sync's drift in seconds with hundredths, "−48 469.99 s";
    `frc_format_duration` words it "−13 h 28 min"; requested: `int frc_format_seconds(int64_t microseconds,
    uint8_t decimals, char *buf, size_t size)`) and `signedDuration` (the plus in front of an Earth duration
    ahead, "+5.41 s": the core writes the minus of a negative duration, never a plus; requested: a signed form of
    `frc_format_duration`, as `frc_format_span_signed` is of `frc_format_span`). Every other Earth text is the
    core's (`frc_format_civil_text`, `frc_format_duration`, `frc_parse_civil`), chosen in `app/model/earth.js`,
-   which is not a shim. Deleted when the core covered them: `shim-band-edges.js` (`frc_band_edges`),
+   which is not a shim. `app/model/shim-helion-meaning.js`: what the Helions' names mean ("gift" for Jesse) and the
+   name their circle closes on ("YHWH", "he who is", shown for the 77th; the owner's choice), copied letter for
+   letter from the iOS app's list (requested: `frc_format_helion_meaning`, `frc_format_helion_closing`, `_meaning`).
+   `app/model/shim-quinary-glyph.js`: the two-stroke balanced quinary glyph that replaced the ternary pair, its
+   count (state = floor(48 × the core's phase), in integers; the next state at `cat.timeAtPhase`), the Sun's
+   odometer of two of them (`quinarySyncOdometer`: floor(48² × the sync phase) in base 48; the next state at
+   `cat.timeAtSyncPhase`) and its outline (the owner's settled geometry from `lab/quinary-glyphs`; requested:
+   `frc_glyph5_at`, `frc_sync_glyph5_odometer`, `frc_glyph5_path`).
+   Deleted when the core covered them: `shim-band-edges.js` (`frc_band_edges`),
    `shim-scrub.js` (`frc_time_at_phase`, `frc_time_at_sync_phase`), `shim-signs.js` (`frc_format_count_signed`,
    `frc_format_span_signed`). `test/app.test.js` lists the shims by name (another needs a line there) and fails
    on a sign composed anywhere else.
@@ -105,7 +128,8 @@ web/
     icons/                        icon.svg (favicon), apple-touch-icon.png, icon-192/512(-maskable).png: written by
                                   tools/icons.mjs from app/drawing/icon.js, kept in the repository
     styles/app.css                layout and type of the shell and NOW; colours and fonts ONLY as var(--c-*) / var(--font-*)
-    styles/ladder.css  lens.css  wave.css   where the parts of the LADDER, the LENS and the WAVE stand (same rule)
+    styles/ladder.css  lens.css  wave.css  sequence.css  glyphs.css  math.css   where the parts of the LADDER, the
+                                  LENS, the WAVE, the SEQUENCE, the GLYPHS and the MATH stand (same rule)
     fractonica.wasm               the built module, kept in the repository
     lib/fractonica.js             THE BINDING (one file, usable alone in browsers and Node)
     lib/fractonica.d.ts           its types, hand-written
@@ -122,18 +146,24 @@ web/
       earth.js                    Earth-mode wording, the core's forms chosen per line (dateLine, clockTime, when,
                                   duration, civilTerms, zoneName, titleDate, parseEarthDate), the Sun's hour ticks
       shim-earth-text.js          SHIM: driftSeconds ("−48 469.99 s"), signedDuration ("+5.41 s"): not in the core yet
+      shim-helion-meaning.js      SHIM: helionMeaning, shownName / shownMeaning (YHWH for the 77th): not in the core yet
+      shim-quinary-glyph.js       SHIM: the 48-state quinary glyph: quinaryAt (state, nextChange), quinaryAtQuarter,
+                                  quinaryOutline (SVG path), QUINARY_BOUNDS; one stroke (8 states, the GLYPHS
+                                  screen): quinaryExtreme, quinaryStateCount, quinaryScalarState: not in the core yet
     app/drawing/                  primitives; know nothing about screens
       canvas.js                   fitCanvas, stroke (+ glow), fill, disc, ring, line, text (tracking, knock-out)
       arcs.js                     ringCarrier, buildNest, nestPath, nowPoint, paintNest, paintNowPoint
-      glyphs.js                   paintOdometer (canvas), odometerSvg / updateOdometerSvg (DOM), crispUnit
+      glyphs.js                   the quinary glyph: paintQuinary (canvas), quinarySvg / updateQuinarySvg (DOM, one glyph
+                                  or a row), quinaryInk / quinaryTop (one glyph placed in a figure's SVG),
+                                  quinaryExtent, quinaryScale, crispUnit, SUN_PITCH
       seal.js                     a level's seal: sealGeometry, paintSeal, sealSvgPath
       counter-ring.js             paintCounterRing (ancestors, the Sun), paintEarthRing (civil hours)
       limb.js                     paintCurvedLimb, paintStraightLimb and their hit tests
       wheel.js                    the LADDER's great wheel: wheelRim, rimPoint, rowOffset / rowAtOffset, paintRim, paintBandRail
       spine.js                    the whole ladder as 63 ticks: paintSpine, spineLevelAt
       live-ring.js                a level's ring drawn small (the LENS): paintLiveRing, paintThresholdMarks
-      wave.js                     cycles laid along a line (the WAVE): buildWaveCell, fitWaveCell, paintWave; the
-                                  Sun's lane: paintSunLane, sunLaneBox
+      wave.js                     cycles laid along a line (the WAVE): buildWaveCell, fitWaveCell, paintWave; its
+                                  anchors: anchorPoints, paintAnchors; the Sun's lane: paintSunLane, sunLaneBox
       marks.js                    inline SVG: sigil, modeRing, pentadMark, beadRow, quarterMark, sunMark
       icon.js                     iconSvg: the app icon (the Helion's ring from the core's arcs, token colours)
       ground.js                   the plate: vignette + machining marks on a fixed canvas
@@ -162,17 +192,34 @@ web/
         lens-panels.js            its DOM: head, title, EXACT P, lineage strip (canvas), data rows, media
         lens-ring.js              createLensRing: the live ring R 54 + the four threshold labels
       wave/wave.js                the WAVE screen: mounts the parts, one pass = read, paint, write
-        wave-reading.js           readWave(frame, focus, mode, view): everything it says and lights, as data
+        wave-reading.js           readWave(frame, focus, mode, view): everything it says and lights, as data;
+                                  readAnchors / readAnchor: the anchors' instants and their label
         wave-panels.js            its DOM: the tumblers (stamp and Earth line), "go to", NOW, captions, the list
-        wave-field.js             createWaveField: the wave's canvas and scrubbing (drag, inertia, snap, wheel, keys)
+        wave-field.js             createWaveField: the wave's canvas and scrubbing (drag, inertia, snap, wheel, keys),
+                                  its anchors and their label
         wave-sun.js               createSunLane: the Sun's lane and coarse moves
+      sequence/sequence.js        the SEQUENCE screen: layout (the LADDER's wheel, a spine or a dial), input, the canvas
+        sequence-reading.js       readSequence(frame, mode): the Helions of a Nuclide, named, in their ζ, as data;
+                                  entryIndex / nearestPlace (the circle without ends); describeEntry (the a11y sentence)
+        sequence-rows.js          its DOM: a row per name, the large entry at the middle
+        sequence-ink.js           every name at once: paintNameSpine (phone), paintNameDial (wide desktop), hit tests
+      glyphs/glyphs.js            the GLYPHS screen: the cycle, the scalar charts, the converter; picking and stepping
+        glyphs-reading.js         what the glyphs are, as data: scalarGrid, scalarRow, describeState, oneStrokeUnder,
+                                  parseDecimal, convert (base 10 to glyph digits, in BigInt)
+        glyphs-figures.js         its figures: buildCycle (one SVG: rail, ticks, 48 + 8 glyphs, the centre),
+                                  buildScalarChart (the 5 x 5 grid and the line of five)
+      math/math.js                the MATH screen: its head and the calculator
+        math-arithmetic.js        wave digits (x, sigma) and their phases: reflect, add, negate, subtract, interfere,
+                                  scale, pair, parseWave; walkOf (the walk the animation plays), no DOM
+        math-calculator.js        buildCalculator: the operands, the operation, the figure (the circle of phases, the
+                                  double arc wave, the amplitude rule) and its player, the computation line by line
   tools/
     serve.mjs           static server (exports startServer; `--port 0` for any free port)
     chrome.mjs          headless Chrome over the DevTools protocol: exact viewport, zone, evaluate, click / drag /
                         key, screenshot, the console
     shoot.mjs           screenshots of every screen x layout x mode, NOW at eight focus levels, the LADDER turned
                         to three more rungs, the LENS on five more, the WAVE at two more scales and with a
-                        scrubbed cursor
+                        scrubbed cursor, the SEQUENCE in the Helion that closes the circle
     measure.mjs         boxes and text baselines of elements, for holding a layout against DESIGN.md
     audit.mjs           every screen x mode at eleven viewports: PNGs + text cut by the edge, scrolling, console
     idle.mjs            measureIdle(page, seconds): main-thread time and canvas clears of an idle page
@@ -206,7 +253,7 @@ store (state + which instant) ──► clock (when to draw) ──► shell ─
 seconds with an optional fraction of up to six digits (`at=1791460800.3125`: a Blink is 0.31 s, so a link keeps the
 microseconds); `parseUrlState` returns them as instants (BigInt µs), `formatSeconds(t)` writes one back, and an
 instant beyond what a JavaScript Date holds (±8.64e15 ms) is dropped like any malformed value ·
-`&mode=pure|earth` · `&screen=now|ladder|lens|wave` · `&focus=0..13` · `&level=0..62` (the rung the LENS inspects and
+`&mode=pure|earth` · `&screen=now|ladder|lens|wave|sequence|glyphs` · `&focus=0..13` · `&level=0..62` (the rung the LENS inspects and
 the LADDER is turned to; kept in the link on those two screens) ·
 `&theme=astrolabe|basalt`. Precedence at start: URL > localStorage (`fractonica.mode`, `fractonica.focus`) > default
 (pure, 6, now). A change of SCREEN is written with `history.pushState` (Back and the Android back gesture go back a
@@ -244,19 +291,20 @@ the page is hidden, time is frozen or a cursor is set: then a pass happens only 
 `clock.refreshSoon()` asks for a pass (a screen's own box changed). Screens never call `add`: the shell does.
 
 `createFrame(frc, cat, t)` → everything at one instant, asked once: `frame.t`, `inCatalogue`, `cycle(L)`,
-`threshold(L)`, `points(L)` (start, peak, node, valley, end), `odometer(L, strokes = 2, digits = 2)`, `date()`,
+`threshold(L)`, `points(L)` (start, peak, node, valley, end), `odometer(L, strokes = 2, digits = 2)`, `quinary(L)`
+(the quinary glyph's `{ state, nextChange }`, from the shim), `date()`,
 `stamp()`, `terms()` (the stamp's nine terms, `frc.formatDateTerm`), `sync()` (null in a partial sync),
-`syncOdometer()`, `pentad()`, `spanTo(instant, parts = 0)` ("6ι 43λ"), `signedSpanTo(instant, parts = 0)` ("+6ι 43λ"),
+`syncOdometer()` (the Sun's two quinary glyphs `{ digits, nextChange }`, from the shim), `pentad()`, `spanTo(instant, parts = 0)` ("6ι 16λ"), `signedSpanTo(instant, parts = 0)` ("+6ι 16λ"),
 `spanChange(instant, parts = 0)` (when that span's text next changes: `cat.spanNextChange` before the instant,
 `cat.spanNextChangeSince` from it on; push it into a reading's `changes` wherever a span is shown),
 `interval()` (the Saros interval the ladder is laid from: the one that holds t; outside the catalogue the mean one).
 Outside the catalogue every other one is null: use `outOfCatalogueText(frc, cat)`. `driftFlavons(frame, sync)` →
-the sync's drift in Flavons ("−6 235λ"), the DRIFT figure of NOW and the WAVE.
+the sync's drift in Flavons ("−2 398λ"), the DRIFT figure of NOW and the WAVE.
 
 `model/rungs.js`: `rungFacts(frc, L)` → the pure facts of a rung, kept per rung (`depth`, `name`, `word`, `title`,
 `kind`, `kindShort` / `kindWords` (the core's "major" "unit" "between" "sub-Blink"), `focusable`, `solar`,
-`children` "9 θ" ('' for level 62: the core refuses it), `inParent` "11 in ζ", `inUnits` ["36ι", "2 340λ",
-"58 500ν"], `madeOf`, `span`, `rate`, `rateShort`, `lengthOrRate`, `prefix`, `prefixFactors` "125 125 = 5 · 13 ...");
+`children` "9 θ" ('' for level 62: the core refuses it), `inParent` "11 in ζ", `inUnits` ["36ι", "900λ",
+"58 500ν"], `madeOf`, `span`, `rate`, `rateShort`, `lengthOrRate`, `prefix`, `prefixFactors` "125 125 = 5 · 5 · 5 · 13 ...");
 `rungEarth(frc, L, interval)` → `band`, `bandName` (the core's "no band" for none), `rule` (the band rule: `place`
 0..1 between the core's edges `frc.bandEdges`, `below` / `above` band names, `low` / `high` edge texts; null for
 no band), `visible`, `period`, `frequency`, `length`.
@@ -265,7 +313,9 @@ Both screens of the catalogue read these; nothing in them is computed in JavaScr
 `model/halves.js`: `halfOf(frc, cycle)` → `{ index: BigInt, second, progress }`; `halfInSync(frc, sync, helion)` →
 `{ index 0..37, progress }` (on the core's `sync.helion`); `ringSteps(frame, focus, depth)` →
 the path to now for `nestPath`; `waveSteps(frame, focus, depth)` → `{ half, progress, steps }`, the same path for the
-wave's two half-cycle carriers; `cycleIndexWithin(frame, ancestor, level)`; `cyclesWithin(frc, ancestor, level)`.
+wave's two half-cycle carriers; `cycleIndexWithin(frame, ancestor, level)`; `cyclesWithin(frc, ancestor, level)`;
+`cyclesInside(frc, cat, cycle)` → the cycle's children, asked of the core by index (`cycleByIndex(level + 1,
+cycle × factor + j)`, stopping where the catalogue does: the SEQUENCE's ζ and Helions).
 
 `model/travel.js`: where a step of time travel leads, every destination an instant the core returned.
 `stepTerm(frc, cat, t, index, delta)` steps one term of the stamp (`TERMS[index]`, 0 = Alpha .. 8 = Blink) by whole
@@ -310,8 +360,8 @@ Positions on circles come from the core: a ring is `ringCarrier(frc, cx, cy, r)`
 | `nowPoint(frc, nest, path)` → `{ x, y }` | on the deepest arc drawn |
 | `paintNest(ctx, frc, nest, path \| null, { heroWidth?, sigma?, allElapsed?, part? })` | DESIGN.md section 5 style table; `path: null` = all engraved; `part: 'settled' \| 'current'` splits a pass for a caller that keeps the settled arcs in a bitmap (the instrument) |
 | `paintNowPoint(ctx, point, radius, sigma?)` | |
-| `paintOdometer(ctx, frc, digits, { x, y, u, strokes = 2, pitch = PAIR_PITCH, snap? }, { color, alpha?, glow? })` | glyphs centred on (x, y); `crispUnit(frc, u, ratio)`; `SUN_PITCH`; `odometerExtent(frc, count, { strokes, pitch, dy })` = how far the ink can reach, per u (from `frc.glyphBounds`) |
-| `odometerSvg(frc, digits, { u, strokes?, pitch? })` → `<svg class="glyphs">`, `updateOdometerSvg(frc, svg, digits, place)` | DOM glyphs, coloured by CSS (`.glyphs`, `.glyphs.sol`) |
+| `paintQuinary(ctx, state, { x, y, u, snap? }, { color, alpha?, glow? })` | the quinary glyph (outline from `model/shim-quinary-glyph.js`) centred on (x, y); `crispUnit(frc, u, ratio)` for a snapped big one; `quinaryExtent({ dy })` = how far the ink can reach, per u; `quinaryScale(frc)` = the factor that makes it as tall as the ternary pair at the same u |
+| `quinarySvg(states, { u, pitch = SUN_PITCH })` → `<svg class="glyphs">`, `updateQuinarySvg(svg, states, place)` | one glyph (`states` a number) or a row (an array, coarsest first: the Sun's two) in the DOM, coloured by CSS (`.glyphs`, `.glyphs.sol`); `data-state` holds the states |
 | `paintSeal(ctx, frc, cx, cy, extent, level, { color?, width?, alpha?, glow? })` → carrier radius; `sealSvgPath(frc, extent, level)` → `{ radius, d }`; `sealGeometry(...)` | the icon of a level: 11 px in lists, 30 px focused |
 | `paintCounterRing(ctx, frc, cx, cy, { radius, slots, current, slotFraction, fraction, letter, kind: 'major' \| 'minor' \| 'sun', groups? }, { big?, sigma?, scale? })` | one ancestor's ring with its planet |
 | `paintEarthRing(ctx, frc, cx, cy, radius, ticks, { big? })` | civil hours on the Sun's ring (ticks from `syncHourTicks`) |
@@ -319,6 +369,7 @@ Positions on circles come from the core: a ring is `ringCarrier(frc, cx, cy, r)`
 | `wheelRim(frc, x, cy, radius = 1150)` → Arc, `rimPoint(frc, rim, offset)`, `rowOffset(rows)` / `rowAtOffset(px)`, `paintRim(ctx, frc, rim, reach)`, `paintBandRail(ctx, frc, rim, runs)`, `WHEEL` | the LADDER's great wheel: the rim is an arc of the core running DOWN from its leftmost point, so a row `offset` px along it is `frc.arcPoint`; rows are 92 px from the index, then 47 px apart |
 | `paintSpine(ctx, { x, top, bottom, count, turn, before, after, focus, rung })`, `spineLevelAt(spine, y)` | the whole ladder as ticks; the control is `screens/ladder/spine-control.js` |
 | `buildWaveCell(frc, level, radius, depth)` → `{ level, radius, width, reach, halves: [Nest, Nest] }`, `fitWaveCell(frc, level, radius, reach, depth)`, `paintWave(ctx, frc, cell, { originX, axisY, left, right, first, last }, now, { heroWidth?, sigma? })` → the point of now | one cycle of a level as two nests on the core's wave roots (`frc.arcWaveRoot(0 | 1)`, x 0 .. 4 r, axis y 0), painted wherever a cycle stands: before the instant all lit, after it engraved, the cycle that holds it split by `waveSteps` (model/halves.js) |
+| `anchorPoints(frc, cell, places)` → `[{ x, y }]`, `paintAnchors(ctx, anchors, selected, { big? })` | the anchors on the thick line: each place of `waveThresholdPlaces` (model/halves.js) at `frc.arcPoint` of its layer-0 arc; small rings knocked out of the line (lit before now, engraved after), the selected one a bone disc with a halo |
 | `paintSunLane(ctx, frc, { x0, x1, y, halves, scale? }, sun, window, sigma?)`, `sunLaneBox(width, halves, scale?)` → `{ axis, height }` | one solar sync as 38 half-Helions in a row, the Pentads bracketed above, the quarters below, the wave's window marked; `sun` is `readWave().sun` |
 | `paintLiveRing(ctx, frc, { cx, cy, nest, reading, scale?, unit? })`, `paintThresholdMarks(ctx, frc, { cx, cy, radius, tick, unit, items })` | a level's ring drawn small (carrier, nest, beads, now, odometer) and the four thresholds with their glyph states; `reading` is a `readInstrument` result |
 | `sigil(frc, id)`, `modeRing()`, `pentadMark(frc)` → `{ element, update(pentad, numeral) }`, `beadRow()` → `{ element, update(count, lit, pitch?) }`, `quarterMark(frc, fraction)`, `sunMark()` | inline SVG marks, coloured by CSS |
@@ -339,12 +390,13 @@ Positions on circles come from the core: a ring is `ringCarrier(frc, cx, cy, r)`
   `describeInstrument(frame, focus)` → pure-safe words.
 - **`drawInstrument(ctx, frc, { fit, radii, nest, reading, motion?, settled? })`** paints it (`settled` = `{ canvas,
   key }` kept by the caller: the nest's settled arcs are painted into it only when an arc is completed, and each
-  pass lays the lit part of the running arcs over it). The centre odometer is u = 0.086 R (0.074 R desktop), or
+  pass lays the lit part of the running arcs over it). The centre glyph (one quinary glyph, `reading.glyph`) is as
+  tall as the ternary pair of the design at u = 0.086 R (0.074 R desktop): u × `quinaryScale(frc)`; or
   as large as the circle inside the threshold ticks holds where the bezel is smaller (θ, γ, λ); the cycle's name
   above it only while it fits. To draw a ring elsewhere (the
   lens): `fit = fitInstrument({...})` or your own `{ cx, cy, big, markScale }`, `radii = { ...ringRadii(frc, F, fit),
   ...heroShape(frc, F, depth, hero, tick) }`, `nest = buildNest(frc, ringCarrier(frc, cx, cy, radii.carrier), F,
-  { depth: radii.depth, minRadius: 0 })`. For a bare ring use `buildNest` + `paintNest` + `paintOdometer` directly.
+  { depth: radii.depth, minRadius: 0 })`. For a bare ring use `buildNest` + `paintNest` + `paintQuinary` directly.
 - **Geometry** (`geometry.js`): `REFERENCE.phone` (R 102, gaps 9.5 / 6.5, limb 209) and `.desktop` (R 172, 13 / 10.5,
   limb 352). `fitInstrument({ layout, width, height, viewportWidth, viewportHeight, topInset })` → `{ cx, cy, R, k,
   big, markScale, depth }`. `ringRadii(frc, focus, fit)` → `{ hero, rings [{ level | 'sun', radius, major }], outer,
@@ -372,6 +424,9 @@ export const screen = {
         return { next, frameMs, animating };   // when to be called again (4.2)
       },
       unmount() { … },
+      step(delta) { … },        // optional: the shell's Left / Up (-1) and Right / Down (+1); true = taken, the
+                                // focus is left alone (the SEQUENCE turns its wheel, the GLYPHS steps its pick);
+                                // absent or false = stepScale
     };
   },
 };
@@ -383,16 +438,17 @@ export const screen = {
   NOW return mark (phone: top centre; desktop: rail), the sigils (phone: bottom centre, about 100 px; desktop: the
   88 px rail). Phone screens keep `app.insetTop()` px free at the top (CSS: `var(--inset-top)`).
 - Text helpers (`shell/dom.js`): `h(tag, attrs, ...children)`, `svg(...)`, `setText(el, text)` (touches the DOM only
-  when changed), `setWords(el, words)` (engraved caps), `setReading(el, "6ι 43λ")` (letters in `<span class="u">`),
+  when changed), `setWords(el, words)` (engraved caps), `setReading(el, "6ι 16λ")` (letters in `<span class="u">`),
   `watchOverflow(box)` → `{ check, destroy }` (a box that scrolls gets `.more-below`, a fade at its bottom edge, while
   it holds more than it shows: scroll bars are hidden, this is the cue; NOW and the LENS use it).
 - The page is an instrument, not a document: `#app` has `user-select: none` and the default cursor; only the NOW
   `.reading` and inputs can be selected, in the token colours (`::selection`, app.css).
-- Touch targets (app.css): `.mode-toggle .now-mark .sigil-button .wave-now .tumbler .ladder-focus .wave-goto` get
-  an invisible `::before` of at least 44 × 44 px; where controls stand closer, `--hit-top/-bottom/-left/-right`
-  set its sides (the phone's WAVE, wave.css). A new small control: add it to that list and to
+- Touch targets (app.css): `.mode-toggle .now-mark .sigil-button .wave-now .tumbler .ladder-focus .wave-goto
+  .gl-form .gl-choice .ma-step .ma-replay` get an invisible `::before` of at least 44 × 44 px; where controls stand closer, `--hit-top/-bottom/-left/-right`
+  set its sides (the phone's WAVE, wave.css). The WAVE's anchors are hit-tested in `wave-field.js` (±22 px
+  around each ring) and their `.anchor-label` has its own `::before` in wave.css. A new small control: add it to that list and to
   `test/browser-device.test.js`.
-- The document title is `Fractonica · δ#3 ε#5 34η 29ι` (the short letter form down to the Preon: it changes about
+- The document title is `Fractonica · δ#2 ε#7 34η 29ι` (the short letter form down to the Preon: it changes about
   every eight minutes), plus `· ⊕ 8 OCT 2026 12:00` in EARTH mode (the core's DAY_MONTH_YEAR and MINUTE forms).
   The whole stamp is `<html data-stamp>`.
 - CSS classes ready to use: `.caps` (engraved words), `.u`, `.earth` (+ `.sign`), `.sr-only`, `.rule`, `.glyphs`,
@@ -402,7 +458,7 @@ export const screen = {
   `civilText`, `EARTH_SIGN`: every text is `frc.formatCivilText` / `frc.formatDuration`) and the shim
   `model/shim-earth-text.js` (`driftSeconds`, `signedDuration`), only behind
   `store.state.mode === 'earth'`. An Earth element in pure mode is `hidden` AND empty (`test/browser.test.js` reads
-  every text, aria-label and title of all four screens in pure mode).
+  every text, aria-label and title of all seven screens in pure mode).
 - **Another view in the pictures:** `tools/shoot.mjs` takes its screens from `model/url.js` `SCREENS`; more views
   (another focus, a cursor, a theme) are one line in its `views()`, or `--query "at=1791470000&theme=basalt"`.
 - **A screen's own stylesheet** is `styles/<screen>.css`, linked in `index.html`; a CSS custom property it defines
@@ -412,8 +468,12 @@ export const screen = {
 
 
 `now.js` mounts the instrument and the panels; `now-reading.js` `readNow(frame, focus, mode)` is all of its text as
-data (stamp, majors, reading, the two countdowns of the focus and its child, Pentad, Sun, next thresholds, and the
-Earth lines when `mode === 'earth'`); `panels.js` is its DOM. One DOM tree serves both layouts; `styles/app.css`
+data (stamp, majors, reading, the running Helion's name and meaning, the two countdowns of the focus and its child,
+Pentad, Sun, next thresholds, and the Earth lines when `mode === 'earth'`); `panels.js` is its DOM. The Helion's name
+(`.helion-title`: "Jesse" large, "GIFT" under it; "YHWH" / "HE WHO IS" in the 77th) is at the top as in the iOS
+app: on a phone between the Pentad and the mode (hidden while the cursor is away: the shell's NOW mark stands
+there), on a desktop over the column. A countdown's beads (its siblings, the one running lit) are drawn for every
+level but α: the Alphas' row (18) would run into the next column (the owner, 2026-12-08; `panels.js`). One DOM tree serves both layouts; `styles/app.css`
 places it at the positions of DESIGN.md section 7 (held with `tools/measure.mjs`). The block is scaled as a whole
 (`--column-scale`, CSS `zoom`) on narrow phones and in narrow or very wide desktop columns.
 
@@ -457,7 +517,7 @@ Everything about one rung (renders screen4.png / screen4_pure.png). `store.state
 - **`readLens(frame, level, mode)`** (`lens-reading.js`) → `{ facts, band, lit, live, media, devices, lineage,
   lineageCut, prefix, period, madeOf, siblings, travel, earthPeriod, earthFrequency, changes }`.
   `live` is null for levels deeper than 13 (design ruling 9); else `{ ring (a readInstrument result), name,
-  siblings { count, local }, thresholds [{ quarter, word, fraction, glyph, next, span "+6ι 43λ", earth }] }`.
+  siblings { count, local }, thresholds [{ quarter, word, fraction, glyph, next, span "+6ι 16λ", earth }] }`.
   `media[i]` = `{ name, place (0..1 on a logarithmic rule of the seven speeds), light (frc.formatLightSpan), metres }`.
   `devices` (EARTH mode, rungs below the Blink): SPEC 16.4 for a 1 MHz timer and a 32-bit phase at 48 kHz.
 - **Two rhythms** (`lens.js`): `ring.paint(frame, level)` every pass (it answers `{ next, frameMs }`);
@@ -488,7 +548,7 @@ under a fixed hairline. State: `store.state.cursor`
   nothing is repainted until the state changes.
 - **`readWave(frame, focus, mode, { selected, present, away })`** (`wave-reading.js`) → `{ lit, out, title "Helion
   wave", caption "9 θ · 36 ι", stamp, terms [{ name, text, previous, next }] (neighbours only for the selected
-  tumbler), earth { weekday, zone, fields [{ field, label, text, lead, previous, next }] } | null, offset "+18ι 13λ",
+  tumbler), earth { weekday, zone, fields [{ field, label, text, lead, previous, next }] } | null, offset "+18ι 5λ",
   atNow, wave { cycle, count, fraction, millis, name, nextWord, nextSpan, thresholds [{ quarter, fraction, word,
   time, next, earth }], points }, sun { number, drift, sync, half, progress, pentads [{ index, first, count,
   numeral, on }], pentadName, quarters [{ word, time, next, earth }], nextWord, nextSpan } | null, upcoming [{ sun,
@@ -506,7 +566,31 @@ under a fixed hairline. State: `store.state.cursor`
   (velocity × 0.92 per frame; not under reduced motion) and where it rests within 6 px of a threshold it takes
   `cat.cyclePoints(...)` of that threshold exactly. A cursor changed by anyone else ends the coasting. Horizontal
   wheel = scrub, vertical wheel = scale. Keys on the focused wave: Left / Right = `stepThreshold`, Page Up / Down =
-  one cycle, Home = now.
+  one cycle, Home = now, Enter = an anchor (below). A press on the wave does not draw the focus ring
+  (`focusVisible: false`); the keyboard's focus does.
+- **Anchors** (`wave-field.js`, owner's ask 2026-12-08): a small ring on the wave's thick line at every peak, node,
+  valley and end it draws. The thick line is the first layer of the two carriers, the half-cycles of `focus + 1`, so
+  the anchors are the thresholds of the level under the focus: the middles (peak, valley) and ends (node, end) of its
+  arcs, `4 × factor(focus)` per cycle (`waveThresholdPlaces` in `model/halves.js`, the header's index rules; places
+  `anchorPoints` in `drawing/wave.js` = `frc.arcPoint` of those arcs, so a ring sits on the line at any scale and
+  depth). Instants: `readAnchors(frc, cat, focus, cycle, places)` (`wave-reading.js`) = `cat.cyclePoints(focus + 1,
+  child)`; the four places that are also the focused cycle's own thresholds take `cat.cyclePoints(focus, cycle)` (the
+  same microsecond; the core says so for every focus, `test/wave.test.js`) and are named by the focus ("η PEAK").
+  Where neighbours would stand under `MIN_ANCHOR_GAP` (10 px) apart (the ζ, β, κ, ξ waves on a phone), only the
+  focused level's own four per cycle are shown. At rest: rings knocked out of the line (`paintAnchors`: lumen where
+  the instant has passed, etch-3 to come, the own four a little larger; the node ring of the threshold rule is one of
+  them). A press that does not move (under the 3 px slop) selects the nearest ring within a 44 × 44 px square; the
+  selected one is a bone disc with a halo. Its label (`.anchor-label`, a `<button>` in `.wave-main` beside the
+  slider, placed by `placeLabel` above the ring, else below, inside the field, between the cycle names and the
+  threshold rule): `readAnchor()` → the threshold "θ PEAK", GO TO (hidden when the moment shown is the anchor's), the
+  stamp, and in EARTH mode `⊕ dateLine` (hidden and empty in PURE mode); its `aria-label` is the same, pure-safe in
+  PURE mode. A second press on the ring, or a click / Enter on the label → `store.setCursor(instant)` (it stays
+  selected). Escape (a document listener that runs before the shell's "back to now"), a press anywhere else, a press
+  on no ring, or the ring leaving the view lets it go. Keys: Enter on the focused wave selects the ring nearest to the
+  hairline and gives the label the focus; on the label Left / Right = the neighbouring ring, Enter = travel, Escape =
+  let go (the focus back on the wave). A press that moves is a scrub, as before. Tests and `tools/shoot.mjs` (the
+  `wave-*-anchor` views) read the rings in view through `document.querySelector('.wave-field').waveAnchors()`
+  (viewport px, level, quarter, instant as a string).
 - **The Sun's lane** (`wave-sun.js`): always the whole sync that holds the instant; drag = a sync per width (into
   the neighbouring syncs through `cat.syncByNumber`), click = that place, Left / Right = one Helion, Page = one sync.
   Its height follows its width (`sunLaneBox`): the marks keep their distance from arcs of any size.
@@ -525,6 +609,136 @@ under a fixed hairline. State: `store.state.cursor`
   MOMENT caption, 10 px higher than the render so that the ghost above any selected tumbler is clear of it; a short
   screen takes rows from the list first (`fitRows`), then height from the wave. Desktop = the moment and the Sun
   side by side (`.wave-top`, wrapping when narrow), the wave across the whole screen, the list in two columns.
+
+### 4.11 The SEQUENCE screen (`screens/sequence/`, `styles/sequence.css`)
+
+The names of the 77 Helions of a Nuclide (SPEC 15.7, Adam .. Jesus) on the rim of the LADDER's wheel, gathered in
+the Nuclide's 7 ζ of 11, ported from the iOS app's SEQUENCE (pictures: `../ios/docs/screens/sequence-*.png`). The
+last name closes the circle: it is shown as `YHWH`, "he who is", in the closing colour (hAlpha), and the wheel has
+no ends (after YHWH comes Adam). Sigil: seven arcs of a dashed circle (`drawing/marks.js`).
+
+- **Reading** (`sequence-reading.js` `readSequence(frame, mode)`): the Nuclide at the moment shown and its children
+  and theirs, asked of the core by index (`model/halves.js` `cyclesInside`); per entry the number, term and name
+  from the Helion's date (`frc.formatDateTerm`, `frc.formatHelionName`), its place and its ζ's place
+  (`frc.formatCyclePlace`: "1 of 11", "4 of 7"), what the name means and the closing name from the shim
+  (`model/shim-helion-meaning.js` `shownName`, `shownMeaning`, `isClosing`). `running` is the index of the Helion
+  of the moment (null outside the catalogue, where the first or last Nuclide's names are listed). The last Nuclide
+  of the catalogue is cut short: the one before it is listed (same names). EARTH mode adds when each name runs
+  next: the running one and those after it in this Nuclide, the earlier ones in the next (as iOS). It is read
+  again only when the running Helion, the mode or the side of the catalogue changes (about 10 to 20 ms).
+- **State:** the place at the middle (`shown` in `sequence.js`, a place on the circle counted without end,
+  fractional while the wheel turns; `entryIndex` takes it round, `nearestPlace` finds an entry on the lap the wheel
+  is on). It is the screen's own, not the store's or the URL's: kept in the module (`remembered`) while the page
+  lives. The first time the screen is shown the running Helion is at the middle.
+- **DOM** (`sequence-rows.js`): `.seq-head` (`.title` "HELION NAMES", `.sub` "ADAM TO YHWH · LUKE 3.23–38") ·
+  `.seq-heads` (EARTH: ⊕ STARTS) · `.seq-row` x 77 (`role="option"`, id `seq-<i>`: `.s-term .s-name .s-meaning`,
+  `.s-group` beside the first of each ζ, `.s-earth`) · `.seq-focus` (the large entry: `.sf-title` "HELION · 1 OF
+  11", `.sf-note` with `.sf-group` "ζ 4 OF 7" and `.sf-now`, `.sf-name`, `.sf-meaning`, `.sf-value` with the term
+  and the beads of its ζ, `.sf-earth`) · `.seq-wheel` (a listbox; `aria-activedescendant` is the large entry,
+  whose `aria-label` is `describeEntry`) · `.seq-scrub` (a vertical slider over the spine or the dial). Classes
+  `.running` and `.closing` colour a row and the large entry.
+- **Canvas:** the LADDER's rim and band rail (`drawing/wheel.js`; the rail broken at every ζ, the closing entry's
+  rail red), the marks, the large entry's ring (a dot in it when running), the closing entry's halo; then
+  `sequence-ink.js`: `paintNameSpine` at the right edge (a tick per name, the first of every ζ longer and lettered,
+  the running one ringed, the closing one red, the wheel's window bracketed) or, on a desktop whose room right of
+  the list holds a dial of radius 140 px or more (226 at most; `data-scrub="dial"` on `.sequence`),
+  `paintNameDial` (every name engraved round a ring, a hand to the entry at the middle, the seam at the top).
+- **Input:** drag vertically (62 px per entry, the LADDER's; it settles, a flick carries on), the mouse wheel /
+  trackpad (settles 140 ms after the last event), a tap on a row brings it to the middle; on `.seq-wheel` and
+  `.seq-scrub` Up / Down, Page Up / Down (a ζ), Home / End (Adam / YHWH, on the lap the wheel is on); a press or
+  drag on the spine or the dial (the name under the pointer or in its direction: `spineIndexAt`, `dialIndexAt`,
+  the latter through `drawing/limb.js`'s one inverse). The shell's Left / Right / Up / Down from anywhere turn the
+  wheel through the screen's `step(delta)` (section 4.6) and leave the focus alone.
+- **Geometry:** the wheel's middle at `cy = (inset + 64 + height) / 2`, the rim at x 46 (phone) / 78 (desktop),
+  rows 47 px, the large entry 184 px (the iOS FocusMetrics: ring 16 / 18 px off the rim, text 62 / 68, the name
+  36 / 44 px and scaled down to the room). Like the LADDER, the phone's screen box is extended below itself (section 9).
+- **Time:** nothing moves between those reads; `update` returns the end of the running Blink only because the
+  shell's stamp carries it.
+- **Not as iOS:** the wheel turns 62 px per entry (iOS 47), the web LADDER's geometry is used on both layouts, the
+  rows and the large entry swap without iOS's cross-fade (as the web LADDER), the dial is drawn only when the
+  window has room for it (else the spine), Page Up / Down and Home / End are additions.
+
+### 4.12 The GLYPHS screen (`screens/glyphs/`, `styles/glyphs.css`)
+
+Every balanced quinary glyph the app draws, at once, and a converter (the owner, 2026-12-08). The glyph is the shim's
+(`model/shim-quinary-glyph.js`, the lab's settled design): two strokes have 48 states (M = 12), one stroke 8
+(M = 2: 0 1 2 1. 0. −1. −2 −1., the digit at the top, the stem's foot bare); a scalar is the undotted state
+`mod(value, 4M)`, a phase uses all of them (the dot: the falling branch). Sigil: the two-stroke glyph of state 17
+(`drawing/marks.js`).
+
+- **Reading** (`glyphs-reading.js`, no DOM): `scalarGrid()` (25 cells, value = top + 5 x bottom, row r the bottom
+  digit r − 2, column c the top digit c − 2: −12..12 in reading order), `scalarRow()` (−2..2), `describeState(index,
+  strokes)` (value, dotted, slope: rising / peak / falling / valley), `oneStrokeUnder(index)` (floor(i / 6): the
+  one-stroke state a two-stroke state lies in), `parseDecimal(text)` (a sign, digits, spaces ignored; up to the int64
+  range, `LARGEST`), `convert(n, kind, strokes)` (scalar: balanced base 5 or 25, digits −2..2 / −12..12; phase: an
+  odometer of base 8 or 48, n ≥ 0; most significant first, in BigInt).
+- **DOM** (`glyphs.js`, `glyphs-figures.js`): `section.glyph-screen` (not `.glyphs`: that is the glyph SVG's class) ·
+  `.gl-head` (`.title` "GLYPHS", `.sub` "BALANCED QUINARY · SCALAR AND PHASE") · `.gl-body` (scrolls, `.more-below`):
+  `.gl-phase` with `.gl-cycle` (a group, focusable: `svg.gl-cycle-svg` holds the rail, the arc of states gone through
+  (`.gl-elapsed`), ticks per state / eighth / quarter, a `g.gl-glyph[data-strokes][data-index]` per state with its
+  `.gl-hit` circle, and `.gl-centre` (`data-state` "strokes:index"); `.gl-centre-text` over it: `.gl-c-head`,
+  `.gl-c-value`, `.gl-c-slope`) · `.gl-side`: `.gl-scalars` (`.gl-chart`: `.gl-grid` of 25 `.gl-cell[data-value]`, a
+  rule, `.gl-grid.gl-one` of 5) and `.gl-convert` (`form.gl-form` with `.gl-input`, the `.goto-input` field and its
+  steady caret; `.gl-choice` buttons, `aria-pressed`, `data-kind` scalar / phase and `data-strokes` 1 / 2;
+  `.gl-out[data-states]` of `.gl-cell` (glyph, `.gl-num` digit, `.gl-weight` "× 25"); `output.gl-note`, the base and
+  the count, or why nothing is shown). Classes on a glyph of the cycle: `.lit` (the state now) and `.selected` (the
+  pick).
+- **Geometry** (`glyphs-figures.js` `CYCLE`, viewBox units of a 400 square): the 48 at radius 134 (1.9 units per
+  design unit), the 8 at 177 (4.6), the rail at 154 between them, each glyph centred at (index + 0.5) / count of the
+  turn, clockwise from 12 (`frc.arcPoint`). A phone shows one column (cycle, charts, converter); a desktop wraps the
+  cycle (at most `100dvh − 160px`, 620 px) beside a 300 px column of the charts and the converter.
+- **State and time:** the pick and the converter's text, kind and strokes are the screen's own (`remembered`, while
+  the page lives). Lit is the focused level's state (`frame.quinary(focus).state`, and its one-stroke state outside);
+  `update` returns its `nextChange` or the Blink's end, whichever is sooner (the shell's stamp carries the Blink). Outside the catalogue
+  nothing is lit.
+- **Input:** a click or tap on a glyph of the cycle picks it (the same one again: back to the lit one); the shell's
+  Left / Right / Up / Down step the pick round its ring through `step(delta)` (always taken: the focus is not moved
+  here). The converter reads its field on every keystroke; the field's arrow keys stay the field's.
+- **Not drawn:** no Earth text in either mode (nothing here is an Earth unit; EARTH shows the same screen).
+
+### 4.13 The MATH screen (`screens/math/`, `styles/math.css`)
+
+A calculator of wave digits (glyphs with their dot), the owner's guide made visible: two digits, an operation, the
+result and its computation, and the walk that takes the first digit's phase to the result played a state at a time on
+the circle of phases and the double arc wave (the owner, 2026-12-08: first under the GLYPHS, then its own tab). The
+glyphs are the shim's, as on GLYPHS. Sigil: a ring with the arms of a cross, a circled times (`drawing/marks.js`
+`MATH_SIGIL`; the circled plus is the Earth mark).
+
+- **DOM** (`math.js`): `section.math-screen` · `.ma-head` (`.title` "MATH", `.sub` "WAVE DIGITS · ARITHMETIC WITH
+  THE DERIVATIVE") · `.ma-body` (scrolls, `.more-below`) holding `section.ma-calc`: `.ma-caption`, `.ma-inputs` (two
+  `.ma-operand[data-operand]`), `.ma-ops`, `.ma-figure`, `.ma-result`. A phone shows them in one column; a desktop puts
+  the inputs, the operations and the result in a 320 px column beside the figure.
+- **The arithmetic** (`math-arithmetic.js`, no DOM; the owner's guide "Binary Operations Between Two Wave Digits",
+  2026-12-08). A wave digit is W = (x, sigma): amplitude x in −M..M and the sign of its derivative, +1 rising (no
+  dot) or −1 falling (the dot; the extremes never carry it), written `9^` for the falling 9. Its phase is x mod 4M rising, (2M − x)
+  mod 4M falling: exactly the glyph's state index. The operations are computed on amplitudes and dots, no table:
+  add `reflect(s1 s2 (s1 x1 + s2 x2), s1 s2)` (the guide's three rules in one formula; `reflect` bounces a raw sum
+  past ±M back off the peak or the valley and flips the dot), negate (−x, sigma), subtract, interfere
+  (displacements add, the dot from the net velocity, one digit reflected or two with a carry: NOT a phase
+  operation), scale (phase × B's signed phase), pair (beat and carrier, and back from them up to half a wave).
+  `test/math-arithmetic.test.js` holds every pair of one stroke and of two against the phase arithmetic. Where
+  the guide disagrees with its own phase map the phase map wins: (−)(−12) is +12, −12 (+) −12 is the dotted 0, the
+  falling 7 (+) the falling −5 is −2.
+- **Inputs** (`math-calculator.js`): per operand a field (`.ma-input`, `^` or a dot after the number for the dot;
+  Up / Down step a state) with a state back / on (`.ma-step`); the operation (`.gl-choice[data-op]`: add, subtract, interfere, scale, pair) and
+  the strokes (`[data-arith-strokes]`, each with its own two numbers: 10 and 5, or 1 and 2). Typing plays the
+  result once it rests (260 ms); a button plays it at once; `.ma-replay` again.
+- **The figure** (`.ma-figure`, `data-op`, `data-frame` "k/n", `data-walkers` their phases): `svg.ma-circle` (the 4M
+  phases clockwise from 12, the falling half marked inside, the quarters' glyphs, A, B, the walkers, the way
+  walked or the hops of scale as chords, the walkers' glyphs in the middle) and `svg.ma-wave` (two cycles of the
+  double arc wave from −2M to 6M built from `frc.arcWaveRoot`, the peak and valley lines that light while a walker
+  is on them, and the amplitude rule −M..M with each walker's mark, ▲ rising ▼ falling, and glyph). `walkOf`
+  gives the frames: a state at a time (add, subtract, pair: two walkers, the beat in the sun's colour), hops of
+  A's phase from 0 (scale), the amplitude a unit at a time with the bounce (interfere). The player steps them
+  (about 1.5 s for a walk, 70..280 ms a step); under reduced motion the last frame only.
+- **The result:** `.ma-out` (`data-result` as the guide writes it, `data-phase`) with the glyph(s), `.ma-lines` the
+  computation (the rule, y, the bounce, the phase arithmetic), `.ma-note` the result in words or why nothing is
+  shown. The circled plus of the guide is drawn (`operationMark`), never written: ⊕ is this app's Earth mark, and
+  the PURE sweep fails on it.
+- **State and time:** the digits typed, the operation and the strokes are the screen's own (`remembered`, while the
+  page lives); nothing here follows the clock: `update` returns the Blink's end (the shell's stamp). No `step`: the
+  shell's arrows move the focus, the fields' Up / Down are the fields'.
+- **Not drawn:** no Earth text in either mode (EARTH shows the same screen).
 
 ## 5. The binding: `public/lib/fractonica.js`
 
@@ -620,22 +834,22 @@ BigInt: `US_PER_DAY`, `INTERVAL_REFERENCE_MS`, `GREGORIAN_REFORM_MS`), `layout`,
 | the sync at `t` | `cat.syncAt(t)` → Sync (`FRC_ERR_RANGE` in the first / last partial sync too); `helion` = the running Helion's place 0..18 |
 | the instant at a phase of a sync | `cat.timeAtSyncPhase(sync, phase)` → first microsecond at it, or null |
 | a sync by number | `cat.syncByNumber(n)` |
-| sync phase as digits | `cat.syncOdometer(t, strokes, digits)` (reference: 2 strokes, 3 digits) |
+| sync phase as digits | `cat.syncOdometer(t, strokes, digits)` (reference: 2 strokes, 3 digits; the app shows two quinary glyphs instead: `quinarySyncOdometer` in the shim) |
 | the Pentad | `cat.pentadAt(t)`, `cat.pentadByNumber(sync, index)` → Pentad (`index` 3 is the Hypopentad) |
 | "Pentad II", "⬠II·3", "P2.3", "II" | `frc.formatPentad(pentad, form = FULL, withHelion = false)` (`NUMERAL`: "" for the Hypopentad); `pentad.first` = 0 5 10 15 |
 | **Notation** | |
 | the date at `t` | `cat.dateAt(t)` → FrcDate |
 | the instant a date names | `cat.dateToTime(date)` → first microsecond of that Blink |
 | write a date; the stamp | `frc.formatDate(date, form = FULL, finest = Unit.BLINK)`; stamp = `DateForm.LETTERS`, `Unit.BLINK` |
-| one term of the stamp | `frc.formatDateTerm(date, unit)` → "α#6", "34η", "3ν" |
+| one term of the stamp | `frc.formatDateTerm(date, unit)` → "α#6", "34η", "8ν" |
 | read a date | `frc.parseDate(text, context = null)` → `{ date, finest }` (`FRC_ERR_PARSE`) |
 | "Trifracton" | `frc.formatOrdinal(n)` |
-| the name of a cycle | `frc.formatCycleName(L, cycle, shortForm = false)`: "Delta Trifracton", "ε#5 34η", short "δ#3", "34η" |
+| the name of a cycle | `frc.formatCycleName(L, cycle, shortForm = false)`: "Delta Difracton", "ε#7 34η", short "δ#2", "34η" |
 | **Spans and rates** | |
 | a span between two instants | `cat.spanBetween(t1, t2)` → Span |
 | the length of a level's cycle | `frc.spanOfLevel(L)` → Span |
-| a span as text / as counts | `frc.formatSpan(span, maxParts = 0)` ("6ι 43λ"; 0 means 2 parts; counted greedily, never rounded up; "<0.001ν" for any non-zero span under a thousandth of a Blink), `frc.spanParts(span, maxParts = 9, keepZeros = false)` → `[{ unit, count }]` |
-| a span with its direction / in one unit | `frc.formatSpanSigned(span, maxParts = 0)` ("+6ι 43λ", "−20ι 21λ"), `frc.formatSpanInUnit(span, unit)` ("−6 235λ": the drift at vector A, cut toward zero) |
+| a span as text / as counts | `frc.formatSpan(span, maxParts = 0)` ("6ι 16λ"; 0 means 2 parts; counted greedily, never rounded up; "<0.001ν" for any non-zero span under a thousandth of a Blink), `frc.spanParts(span, maxParts = 9, keepZeros = false)` → `[{ unit, count }]` |
+| a span with its direction / in one unit | `frc.formatSpanSigned(span, maxParts = 0)` ("+6ι 16λ", "−20ι 8λ"), `frc.formatSpanInUnit(span, unit)` ("−2 398λ": the drift at vector A, cut toward zero) |
 | when a countdown's text changes | `cat.spanNextChange(t, boundary, maxParts = 0)` → instant, or null when t >= boundary |
 | when an elapsed span's text changes (a signed span past zero) | `cat.spanNextChangeSince(origin, t, maxParts = 0)` → instant (origin + 1 at the origin), or null when t < origin or nothing changes before the catalogue ends; in the app `frame.spanChange(instant)` picks one of the two |
 | time-lapse presets | `frc.ratePreset(i)` → Rate, `frc.formatRate(rate)` |
@@ -644,10 +858,10 @@ BigInt: `US_PER_DAY`, `INTERVAL_REFERENCE_MS`, `GREGORIAN_REFORM_MS`), `layout`,
 | a grouped count | `frc.formatCount(n)` → "58 500"; signed `frc.formatCountSigned(n)` → "−3" |
 | what a level is | `frc.formatLevelKind(kind)` → "major", "unit", "between", "sub-Blink" |
 | "9 θ", "11 in ζ", "77 in ε" | `frc.formatLevelChildren(L)` (L ≤ 61), `frc.formatLevelInParent(L)` (L ≥ 1), `frc.formatUnitInParent(unit)` |
-| P(L) and its factors | `frc.formatPrefixFactors(L)` → "125 125 = 5 · 13 · 5 · 5 · 7 · 11" (every level; 62 is 428 bytes) |
+| P(L) and its factors | `frc.formatPrefixFactors(L)` → "125 125 = 5 · 5 · 5 · 13 · 7 · 11" (every level; 62 is 428 bytes) |
 | a cycle counted in a unit | `frc.formatLevelInUnit(L, unit)` → "58 500ν", "36ι" (L ≤ 12, unit not coarser than L) |
 | a rung's rate | `frc.formatLevelRate(L, digits = 0)` → "2 772 pB", "1.420 × 10¹⁴ pB" (digits 4), "1 per 58 500 Blinks" |
-| a length as a span of light | `frc.formatLightSpan(L, speed, withWord = false)` → "24ι 1λ", "6.15χ light"; the word alone `frc.formatLightWord()` |
+| a length as a span of light | `frc.formatLightSpan(L, speed, withWord = false)` → "24ι 26ν", "6.15χ light"; the word alone `frc.formatLightWord()` |
 | **Ladder** (EARTH figures) | |
 | the scale to lay the ladder from | `cat.intervalAt(t)`, `cat.intervalMean()`, `frc.intervalOfAlphaMs(ms)`, `frc.referenceInterval` → `{ num, den }` ms |
 | period / frequency / length, exact digits | `frc.period(L, interval)`, `frc.frequency(L, interval)`, `frc.length(L, interval, speed)` → Sci |
@@ -723,7 +937,7 @@ new state. `null` means nothing comes later (the catalogue's closing instant). F
 `setTimeout(draw, frc.toDate(next).getTime() + 1 - Date.now())`. In the app `model/clock.js` does this: a screen
 only returns `{ next }` from `update` (section 4.2).
 
-**A countdown.** `frc.formatSpan(cat.spanBetween(t, cat.nextThreshold(t, L).time))`. At vector A: `η END IN 6ι 43λ`.
+**A countdown.** `frc.formatSpan(cat.spanBetween(t, cat.nextThreshold(t, L).time))`. At vector A: `η END IN 6ι 16λ`.
 
 **Earth translation of an instant.** `const off = frc.utcOffsetSeconds(t); const c = frc.civilFromTime(t, off);`
 then `frc.formatCivilText(c, off, CivilForm.DATE_TIME)` (or another form; the zone's abbreviation is the
@@ -788,7 +1002,8 @@ platform's, appended by the app). In the app: `model/earth.js` chooses the forms
   `ladder-<layout>-<mode>-l<NN>.png` turned to rungs 0 29 62 and `lens-<layout>-<mode>-l<NN>.png` on levels 0 12 13
   30 62 (the plain ladder and lens views are at the Helion), `wave-<layout>-<mode>-f<NN>.png` at focus 3 and 9 and
   `wave-<layout>-<mode>-away.png` with a scrubbed cursor (`&at=`, 9 200 s after the frozen present: the NOW mark
-  shows `+18ι 13λ`), all at `?t=1791460800` in zone UTC. Options `--t`, `--scale`, `--out`, `--tz <IANA | local>`, `--query "theme=basalt"`; other words
+  shows `+18ι 5λ`), `sequence-<layout>-<mode>-closing.png` at `?t=1792230000` (77η, the name shown as YHWH, in
+  vector A's Nuclide: the iOS app's closing pictures), all at `?t=1791460800` in zone UTC. Options `--t`, `--scale`, `--out`, `--tz <IANA | local>`, `--query "theme=basalt"`; other words
   filter (`now phone` = names with both parts; a full name picks one view). Console errors, warnings and uncaught
   exceptions are printed and make it exit 1.
 - **`tools/measure.mjs`**: prints left / right / top / bottom / centre / text baseline of elements by selector at a
@@ -799,7 +1014,7 @@ platform's, appended by the app). In the app: `model/earth.js` chooses the forms
 | Suite | Proves |
 |---|---|
 | `spec-vectors.test.js` | SPEC 12 A, B, C, anchor: indices, digits, cycles, thresholds, sync, drift, typed in literally |
-| `notation.test.js` | SPEC 15.6 literally; 15.2 – 15.5 examples; Pentad forms (NUMERAL, `first`, `sync.helion`); the pure wordings (kind, signed count, "8 of 9", "9 θ", "11 in ζ", "77 in ε", prefix factors, rates "1 per 25 Blinks"); stamp terms, signed spans, spans in a unit, `spanNextChange` and `spanNextChangeSince`; glyph at a quarter, `timeAtPhase`, `timeAtSyncPhase`; no Earth unit in pure text |
+| `notation.test.js` | SPEC 15.6 literally; 15.2 – 15.5 examples; Pentad forms (NUMERAL, `first`, `sync.helion`); the pure wordings (kind, signed count, "8 of 9", "9 θ", "11 in ζ", "77 in ε", prefix factors, rates "1 per 65 Blinks"); stamp terms, signed spans, spans in a unit, `spanNextChange` and `spanNextChangeSince`; glyph at a quarter, `timeAtPhase`, `timeAtSyncPhase`; no Earth unit in pure text |
 | `ladder.test.js` | SPEC 16.5: exact rationals rounded to 17 digits with BigInt and compared; 16.1 rows ("no band" where SPEC prints a dash); 16.2 band edges; media; devices |
 | `roundtrip.test.js` | date ↔ instant, stamp ↔ date, civil ↔ instant, cycles / points / thresholds agree, 400 instants each |
 | `crosscheck.test.js` | **the marshalling proof**: `native/dump.c` (host cc, `-ffp-contract=off`) and `crosscheck-lines.js` print every kind of answer for the static facts and ~330 instants; the outputs must be equal byte for byte (floats as IEEE bits) |
@@ -809,15 +1024,21 @@ platform's, appended by the app). In the app: `model/earth.js` chooses the forms
 | `binding.test.js` | error shape, argument checks, `null` for no-instant, frozen results, time helpers, glyph / arc helpers, the Earth wording (civil text forms, a negative year with U+2212, the offset's ±1 day limit, durations, validation, `parseCivil` with what 0.2.0 refuses and takes) |
 | `serve.test.js` | MIME types, 404 / 405, no path escape, the binding loading over HTTP (streaming) |
 | `app.test.js` | the app without a browser: URL contract (instants to the microsecond, the Date range), store (precedence, clamping, cursor, the history: push per screen, popstate, Back), the Content-Security-Policy and its script hash, no sign composed outside a shim, the one shim by name, the closing instant's countdowns, token table (two themes, one shape; CSS variables), **no colour / font literal and no trigonometry outside their one place**, what the instrument and NOW READ at vector A (beads 8 of 9, ζ 1 of 11, the Sun's slot, the path to now), geometry (the design's radii; arcs of every focus stay between bezel and rings), Earth wording, every focus at the catalogue's edges, outside the catalogue |
-| `catalogue.test.js` | the LADDER and the LENS without a browser: `rungFacts` / `rungEarth` against SPEC 16.1 and the pure wordings; **the band rule from `frc.bandEdges` against `frc.band` for every rung of four intervals**; `describeRung` and `readLens` pure-safe for all 63 rungs; the lens at vector A (thresholds `+6ι 43λ`, `−20ι 21λ` ..., glyph states 0 4 8 12, the seven light spans of the header); SPEC 16.4 devices; outside the catalogue; the wheel's geometry |
-| `wave.test.js` | the WAVE and time travel without a browser: `readWave` at vector A (the nine terms and the selected one's neighbours, the Helion's thresholds, the Sun's lane: sync 4 820, half-Helion 13 of 38, the Pentads with the Hypopentad's four, the list of screen5.png) and pure-safe at every focus; EARTH wordings; away and outside the catalogue; **`stepTerm`: every term up and down as literals, carries, the catalogue's edges, and forth-and-back at 300 instants**; `stepCivil`, `stepThreshold`, `parseMoment` (Earth dates only in EARTH mode); **the scrub read back through the core** (`cycleAt(timeAtPhase(fracFromDouble(f))).fraction` is `f`, a microsecond late at most) at eight levels; `waveSteps` against `floor(progress × arcs)`; a wave cell joined end to end with the right parities and fitted to its band |
-| `browser-wave.test.js` | headless Chrome: the WAVE at the design's positions on the phone; scrubbing with a pointer (20 px = 20 px of time, a release 3 px from the Helion's END takes the END exactly, a thrown wave coasts and rests, NOW ends the coasting, none under reduced motion), keys on the wave and the Sun's lane; tumblers by key, drag and wheel with the core's carries and the catalogue's edges; GO TO; the scrubbed moment on NOW, LADDER and LENS; the limb re-scaling the wave (same picture back at the Helion); **pure mode at focus 0 3 9 13, away and outside the catalogue, on both layouts**; EARTH tumblers; the desktop arrangement; repaints (frozen: none) |
+| `catalogue.test.js` | the LADDER and the LENS without a browser: `rungFacts` / `rungEarth` against SPEC 16.1 and the pure wordings; **the band rule from `frc.bandEdges` against `frc.band` for every rung of four intervals**; `describeRung` and `readLens` pure-safe for all 63 rungs; the lens at vector A (thresholds `+6ι 16λ`, `−20ι 8λ` ..., quinary glyph states 0 12 24 36, the seven light spans of the header); SPEC 16.4 devices; outside the catalogue; the wheel's geometry |
+| `wave.test.js` | the WAVE and time travel without a browser: `readWave` at vector A (the nine terms and the selected one's neighbours, the Helion's thresholds, the Sun's lane: sync 4 820, half-Helion 13 of 38, the Pentads with the Hypopentad's four, the list of screen5.png) and pure-safe at every focus; EARTH wordings; away and outside the catalogue; **`stepTerm`: every term up and down as literals, carries, the catalogue's edges, and forth-and-back at 300 instants**; `stepCivil`, `stepThreshold`, `parseMoment` (Earth dates only in EARTH mode); **the scrub read back through the core** (`cycleAt(timeAtPhase(fracFromDouble(f))).fraction` is `f`, a microsecond late at most) at eight levels; `waveSteps` against `floor(progress × arcs)`; a wave cell joined end to end with the right parities and fitted to its band; **the anchors**: `waveThresholdPlaces` in time order on the thick line, `readAnchors` equal to the core's `cyclePoints` (and `nextThreshold`) at A, B, C and a random instant for every focus, the clipped last α without a throw, `readAnchor`'s words and stamp, pure-safe at every focus |
+| `sequence.test.js` | the SEQUENCE without a browser: `readSequence` at vector A (77 entries, Jesse running, the rows of the iOS pictures, YHWH closing, the title), every entry's number, term and name from the core and its meaning from the shim, seven ζ of eleven, **when each name runs next against the core's Helions**, EARTH wordings (zone UTC), pure-safe anywhere in the catalogue, the ends of the catalogue (the first Nuclide, the last one cut short, outside), the circle without ends (`entryIndex`, `nearestPlace`), the spine's and the dial's hit tests |
+| `browser-sequence.test.js` | headless Chrome: the SEQUENCE at vector A on a phone (the large entry, the rows around it, the list box and the slider); keys round the circle (a step, a ζ, Home / End, past YHWH to Adam), the shell's arrows turning the wheel and leaving the focus; drag, tap, mouse wheel; the spine and the desktop dial; EARTH's starts column and back to PURE |
+| `glyphs.test.js` | the GLYPHS without a browser: the shim's one- and two-stroke glyphs against the lab's design, scalar states (`mod(value, 4M)`, undotted), the 5 x 5 chart and the line of five, `describeState` and `oneStrokeUnder`, `parseDecimal` (signs, spaces, what it refuses, the int64 edge), `convert` round-trips for both kinds and both strokes up to ±LARGEST (14 scalar glyphs, 12 phase glyphs) |
+| `math-arithmetic.test.js` | the MATH calculator's arithmetic without a browser: the phase map against the glyph's states, the boundary reflection, the guide's cases (and its three slips, as the phase map has them), **every pair of one stroke and of two computed on amplitudes and dots against the phase arithmetic** (add, subtract, negate, scale, the pair and what comes back from it), the three rules against the one formula, interference (velocities, one digit, the carry), parsing, and the walk the animation plays (it ends on the result, stays on the wave drawn, a state at a time) |
+| `browser-glyphs.test.js` | headless Chrome: the GLYPHS at vector A on a phone (both charts, all 48 + 8 glyphs of the cycle inked, η's state 39 lit and its one-stroke state 6, the centre's words); a click picks a glyph, the shell's arrows step it round and leave the focus, an outer glyph, the same glyph again lets go; the converter (scalar and phase, one stroke and two, and each reason it gives for showing nothing); on a desktop the cycle clear of the side column; the audit and no console problems |
+| `browser-math.test.js` | headless Chrome: the MATH calculator at vector A: 10 (+) 5 played a state at a time over the peak to the falling 9 on both figures, the computation's lines, every operation, the guide's cases typed, a state on and back (the buttons and the field's arrows, the shell's focus untouched), one stroke, its messages, reduced motion, the desktop arrangement; the audit and no console problems |
+| `browser-wave.test.js` | headless Chrome: the WAVE at the design's positions on the phone; scrubbing with a pointer (20 px = 20 px of time, a release 3 px from the Helion's END takes the END exactly, a thrown wave coasts and rests, NOW ends the coasting, none under reduced motion), keys on the wave and the Sun's lane; tumblers by key, drag and wheel with the core's carries and the catalogue's edges; GO TO; the scrubbed moment on NOW, LADDER and LENS; the limb re-scaling the wave (same picture back at the Helion); **pure mode at focus 0 3 9 13, away and outside the catalogue, on both layouts**; EARTH tumblers; the desktop arrangement; repaints (frozen: none); **anchors**: their instants against the core, a tap selects (label with the stamp, no travel, inside the field), a second tap or the label travels, Escape / a press elsewhere / scrolling away deselects, a drag from a ring still scrubs, Enter and Left / Right by key, the Earth line only in EARTH mode, thinning on a crowded phone |
 | `browser-catalogue.test.js` | headless Chrome: the ladder's rows and positions at zeta-1, turning it by keys / wheel / drag / a row / the spine, Enter and Escape, the instrument-focus mark, F, double click, long press; EARTH replacing (phone) and beside (desktop) without columns colliding; the lens at the design's positions, its limb over 63 rungs, the lineage, swipe down; pure mode at every kind of rung on both screens and layouts; EARTH rows and devices; repaint rates (the ladder: none) |
 | `browser-journey.test.js` | headless Chrome, one connected session (also: the finest focus on a desktop within 30 passes a second and 35 %): NOW at A, B, C with every figure compared with the core asked in Node (not literals); limb by key and drag, mode toggle and back, every sigil, the lens's words, a tumbler step, a wave scrub, the scrubbed moment on NOW, the return mark, Tab order, Enter on a sigil and on the ladder's wheel, Escape; a live clock moves (NOW phone, WAVE desktop); an idle NOW at the Helion under 10 % main-thread time (prints the figure) |
 | `browser-hosting.test.js` | the site behind a sub-path (`/a/deep/sub/path/`): every request under it and answered; then offline: every screen and EARTH mode with no request, and a reload answered by the service worker |
 | `browser-firefox.test.js` | headless Firefox: every screen x layout x mode ready, vector A, no console problem, nothing cut by the edge; keys, toggle, sigil. Skips without Firefox |
 | `zones.test.js` | EARTH mode off UTC, one child process per zone (`zone-probe.mjs`): vector A's date line in Kolkata, New York, St John's, Chatham, Lord Howe; the zone named in English under German, French, Russian; **the civil hour ticks of a sync held against the platform's own whole local hours** across a whole-hour and a half-hour change of offset |
-| `browser-device.test.js` | headless Chrome, the stage-6 review findings: touch targets by `elementFromPoint` (44 px, or shared where controls stand closer), no selection but the reading, Back and Escape through the history, a link that brings the same Blink back, `?t=` beyond a Date, a wall clock set back 5 s (NOW and LENS text follow), EARTH in Kolkata / New York / Berlin (de-DE), GO TO messages and the 16 px field, the title, named Tab stops, the closing instant; every page with a clean console (a CSP violation is a console error) |
+| `browser-device.test.js` | headless Chrome, the stage-6 review findings: touch targets by `elementFromPoint` (44 px, or shared where controls stand closer; the GLYPHS converter's field and choices and the MATH calculator's fields and buttons too), no selection but the reading, Back and Escape through the history, a link that brings the same Blink back, `?t=` beyond a Date, a wall clock set back 5 s (NOW and LENS text follow), EARTH in Kolkata / New York / Berlin (de-DE), GO TO messages and the 16 px field, the title, named Tab stops, the closing instant, a WAVE anchor answering a finger 20 px from its ring and its 44 px label; every page with a clean console (a CSP violation is a console error) |
 | `browser.test.js` | headless Chrome: NOW at 393 × 852 reads vector A; **pure mode leaves no Earth text in any text, aria-label or title of any screen**; Earth mode's lines; keys, limb tap and drag, wheel, pinch, centre → lens, Escape, sigils, Tab order and focus ring; the cursor and the NOW mark on every screen; out of catalogue (nothing lit); a running clock (repaints per second); Basalt; a clean console |
 
 Tests may do arithmetic (they hold the core against SPEC's figures). Nothing under `public/` may.
@@ -827,8 +1048,9 @@ Do not weaken a test to make it pass; when the core's behaviour changes on purpo
 
 - **`factor` vs `siblings`.** A Helion (level 6) has `factor(6)` = 9 children (θ) and is one of `siblings(6)` = 11
   in its parent (ζ). The ring of a focus F has `2 * factor(F)` first-level arcs.
-- **Spans are never rounded up.** At vector A the θ node is `43λ 21ν` away (`43λ` with one part). The design
-  brief's "44λ" is that figure rounded; the core does not round a count up (SPEC 15.4), and neither do we.
+- **Spans are never rounded up.** At vector A the θ node is `16λ 56ν` away (`16λ` with one part, never `17λ`).
+  The design brief's "44λ" is the SPEC 2.x figure (`43λ 21ν`) rounded; the core does not round a count up
+  (SPEC 15.4), and neither do we.
 - **U+202F.** Grouped numbers contain NARROW NO-BREAK SPACE, not a space. In tests write ` `.
 - **`frc_sync_at` is not defined everywhere:** in the first and last partial sync it throws `FRC_ERR_RANGE` while
   `pentadAt` still answers.
@@ -853,7 +1075,8 @@ Do not weaken a test to make it pass; when the core's behaviour changes on purpo
   `getBoundingClientRect` are already scaled; lengths you set in CSS inside it are not.
 - **The phone's screen box ends above where the design draws.** `#screen` ends where the sigils' box begins (y 725
   in PURE mode, 744 in EARTH mode: app.css gives the sigils less padding there, their marks stay at y 772). The
-  ladder's last row, the lens's limb and the last rows of the wave's list stand lower, so those three screens set
+  ladder's and the sequence's last rows, the lens's limb and the last rows of the wave's list stand lower, so those
+  four screens set
   `#screen { overflow: visible }` and a negative `bottom` (two values, one per mode) in their stylesheets.
 - **A scrub sets the cursor on every frame.** Anything that reacts to `'cursor'` in `changed` runs sixty times a
   second while the wave is dragged: keep it cheap. The address bar is written at most four times a second then

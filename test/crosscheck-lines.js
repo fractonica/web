@@ -160,6 +160,8 @@ function nameLines(out, frc) {
   for (const n of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 25, 100, 65535]) {
     out.push(`ordinal ${n} ${text(() => frc.formatOrdinal(n))}`);
   }
+  for (let n = 0; n <= 78; n++) out.push(`helionname ${n} ${text(() => frc.formatHelionName(n))}`);
+  out.push(`helionname 255 ${text(() => frc.formatHelionName(255))}`);
   for (const n of [0n, 7n, 999n, 1000n, 58500n, 142033641750000n, 2n ** 64n - 1n]) {
     out.push(`count ${n} ${text(() => frc.formatCount(n))}`);
   }
@@ -292,7 +294,7 @@ function phaseLines(out, frc) {
 }
 
 function arcLines(out, frc) {
-  const factors = [5, 13, 5, 5, 7, 11, 9, 4];
+  const factors = [5, 5, 5, 13, 7, 11, 9, 4]; // SPEC 3.1 (3.0.0), as dump.c
   const fractions = [0, 0.25, 0.5, 0.8125, 1];
   const pi = frc.constants.PI;
   for (let half = 0; half < 6; half++) out.push(`waveroot ${half} ${arcText(frc.arcWaveRoot(half))}`);
@@ -381,13 +383,14 @@ function civilAndTextLines(out, frc) {
     })}`);
   });
   const texts = [
-    'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν', '−2ε 5η', '2.454 × 10⁻²⁵ s', '⬠II·3', '◻', '54.98 µHz', '1 per 58 500 Blinks',
+    'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν', '−2ε 5η', '2.454 × 10⁻²⁵ s', '⬠II·3', '◻', '54.98 µHz', '1 per 58 500 Blinks',
     'plain ASCII', '', 'ς ζ ξ ψ ω — – ⁺¹⁰', '日本語 ok',
   ];
   texts.forEach((value, i) => out.push(`ascii ${i} ${text(() => frc.toAscii(value))}`));
   const dates = [
-    'a#6 b#4 g#9 d#3 e#5 34h 29i', 'Pentad II · Delta Trifracton End ε#5 34η 29ι', 'd#3 e#5 34h', 'a6 b4', '',
-    'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν', 'a#6 b#9 g#9 d#3 e#5 34h', 'PII.3 a#1 b#1 g#1 d#1 e#1 1h 0i 0l 0n', 'a#0 b#1 g#1 d#1 e#1',
+    'a#6 b#4 g#4 d#2 e#7 34h 29i', 'Pentad II · Delta Difracton Node ε#7 34η 29ι', 'd#2 e#7 34h', 'a6 b4', '',
+    'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν', 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν', 'a#6 b#9 g#9 d#3 e#5 34h',
+    'PII.3 a#1 b#1 g#1 d#1 e#1 1h 0i 0l 0n', 'a#0 b#1 g#1 d#1 e#1',
   ];
   dates.forEach((value, i) => {
     out.push(`parsetext ${i} ${attempt(() => {
@@ -494,6 +497,12 @@ export function instantLines(frc, cat, tag, t, previous, full) {
   for (let level = 0; level <= CLOCK_MAX_LEVEL + 1; level++) {
     let cycle = null;
     out.push(`${tag} cycle ${level} ${attempt(() => cycleText((cycle = cat.cycleAt(t, level))))}`);
+    for (const within of [0, 4, Math.max(0, level - 2), level, level + 1]) {
+      out.push(`${tag} count ${level} ${within} ${attempt(() => {
+        const count = cat.countAt(t, level, within);
+        return `${count.index} ${count.total} ${count.number}`;
+      })}`);
+    }
     if (cycle !== null) {
       const index = cycle.cycle;
       out.push(`${tag} byindex ${level} ${attempt(() => cycleText(cat.cycleByIndex(level, index)))}`);

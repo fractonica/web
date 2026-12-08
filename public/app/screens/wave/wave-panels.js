@@ -4,7 +4,7 @@
  *
  *   .wave-head      WAVE (the screen's word, design ruling 4) · the "go to" field
  *   .wave-moment    MOMENT ............................ (o) NOW   [+3η 12ι]
- *                   α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν      the stamp: nine tumblers
+ *                   α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν      the stamp: nine tumblers
  *                   ⊕ THU 8 OCT 2026 · 12:00:00 UTC          EARTH mode: the date-time line, whose
  *                                                            six fields are tumblers too
  *   .wave-next      NEXT THRESHOLDS: mark, level, quarter, (⊕ when), span
@@ -243,7 +243,7 @@ export function buildMoment({ frc, onStep, onSelect, onGoTo, onNow }) {
   return { head, element, update, input, destroy: dropCaret };
 }
 
-/** The Sun lane's caption: SOLAR SYNC 4 820 ............ DRIFT −6 235λ (the drift in Flavons) */
+/** The Sun lane's caption: SOLAR SYNC 4 820 ............ DRIFT −2 398λ (the drift in Flavons) */
 export function buildSunCaption() {
   const number = h('span', { class: 'caps' });
   const drift = h('span', { class: 'caps' });

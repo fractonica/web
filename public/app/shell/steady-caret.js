@@ -1,5 +1,6 @@
 /**
- * steady-caret.js - a text caret that does not blink, for the one text field of the app ("go to").
+ * steady-caret.js - a text caret that does not blink, for the app's text fields ("go to" on the WAVE, the
+ * GLYPHS converter).
  *
  * WHY: nothing blinks (design ruling 11, DESIGN.md section 10), and a browser's own caret blinks. Engines
  * with CSS `caret-animation: manual` (wave.css sets it) draw a steady caret themselves: then this module

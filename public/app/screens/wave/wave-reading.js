@@ -6,17 +6,19 @@
  * and 9): the nine terms of the stamp with the neighbours of the selected
  * one, the wave of the focused level (its cycle, its four thresholds), the
  * Sun's lane (sync, Pentads, quarters), the list of next thresholds and the
- * distance of the cursor from the present. Each string is the core's own
+ * distance of the cursor from the present. `readAnchors` / `readAnchor`: the
+ * instants of the anchors on the wave's line and the words of a selected one.
+ * Each string is the core's own
  * wording; this module chooses WHICH readings are shown and in which order.
  * Earth translations are present only when `mode === 'earth'` ('' or null
  * otherwise, so pure mode cannot leak one).
  */
-import { PentadForm, Quarter, Unit } from '../../../lib/fractonica.js';
+import { DateForm, PentadForm, Quarter, Unit } from '../../../lib/fractonica.js';
 import { BEZEL_FRACTIONS } from '../../instrument/reading.js';
 import { driftFlavons, outOfCatalogueText } from '../../model/frame.js';
-import { cyclesWithin, halfInSync } from '../../model/halves.js';
+import { childCycles, cyclesWithin, halfInSync } from '../../model/halves.js';
 import { rungFacts } from '../../model/rungs.js';
-import { civilTerms, dayMonthTime, when, whenOrOffset } from '../../model/earth.js';
+import { EARTH_SIGN, civilTerms, dateLine, dayMonthTime, when, whenOrOffset } from '../../model/earth.js';
 import { CIVIL_FIELDS, TERMS, stepCivil, stepTerm } from '../../model/travel.js';
 
 /** The list of next thresholds reaches from this many levels finer than the focus ... */
@@ -30,6 +32,9 @@ const WAVE_QUARTERS = Object.freeze([
   { quarter: Quarter.VALLEY, fraction: 0.75, point: 3 },
   { quarter: Quarter.END, fraction: 1, point: 4 },
 ]);
+
+/** The quarter named by each index of `cat.cyclePoints` but the start: peak, node, valley, end. */
+const POINT_QUARTERS = Object.freeze([null, Quarter.PEAK, Quarter.NODE, Quarter.VALLEY, Quarter.END]);
 
 /** What does not change inside one solar sync: its Pentads and the instants of its quarters. */
 const syncCache = new Map();
@@ -95,7 +100,7 @@ export function readWave(frame, focus, mode, { selected, present, away }) {
   // --- how far the cursor is from the present --------------------------------------
   let offset = '';
   if (away && cat.contains(present) && present !== t) {
-    // the core says the direction: "+18ι 13λ" to a later instant, "−6ι 43λ" to an earlier one
+    // the core says the direction: "+18ι 5λ" to a later instant, "−6ι 16λ" to an earlier one
     offset = frc.formatSpanSigned(cat.spanBetween(present, t));
   }
 
@@ -138,7 +143,7 @@ export function readWave(frame, focus, mode, { selected, present, away }) {
     sun = {
       // a sync before the anchor has a negative number ("−3"): the core writes it with its sign
       number: frc.formatCountSigned(sync.sync),
-      drift: driftFlavons(frame, sync), // "−6 235λ", as on NOW
+      drift: driftFlavons(frame, sync), // "−2 398λ", as on NOW
       sync,
       /** The running half-Helion counted from the sync's start (the header's rule on the core's place of the Helion). */
       half: half.index,
@@ -225,6 +230,61 @@ function syncFacts(frc, cat, sync) {
   if (syncCache.size > 16) syncCache.clear();
   syncCache.set(sync.sync, facts);
   return facts;
+}
+
+/**
+ * The anchors of one cycle of the wave: the instant of every place that
+ * model/halves.js `waveThresholdPlaces` lays on the wave's thick line. Each is
+ * a threshold of the child level (`cat.cyclePoints(focus + 1, ...)`); a place
+ * that is also one of the focused cycle's own four thresholds is named by the
+ * focused level and takes its instant from `cat.cyclePoints(focus, cycle)`
+ * (the core gives both the same microsecond).
+ * @param {import('../../../lib/fractonica.js').Fractonica} frc
+ * @param {import('../../../lib/fractonica.js').Catalogue} cat
+ * @param {number} focus the level of the wave
+ * @param {bigint} cycle a cycle of it inside the catalogue
+ * @param {ReturnType<typeof import('../../model/halves.js').waveThresholdPlaces>} places
+ * @returns {{ level: number, quarter: number, instant: bigint | null }[]} aligned with `places`; null where
+ *   the instant lies beyond the catalogue (its clipped last cycle)
+ */
+export function readAnchors(frc, cat, focus, cycle, places) {
+  const own = cat.cyclePoints(focus, cycle);
+  const children = childCycles(frc, focus, cycle);
+  const count = cat.cycleCount(focus + 1);
+  const asked = new Map();
+  const childPoints = (child) => {
+    if (!asked.has(child)) {
+      const index = children.first + BigInt(child);
+      asked.set(child, index < count ? cat.cyclePoints(focus + 1, index) : null);
+    }
+    return asked.get(child);
+  };
+  return places.map((place) => {
+    if (place.own) return { level: focus, quarter: POINT_QUARTERS[place.own], instant: own[place.own] };
+    const points = childPoints(place.child);
+    return { level: focus + 1, quarter: POINT_QUARTERS[place.point], instant: points ? points[place.point] : null };
+  });
+}
+
+/**
+ * What the label of a selected anchor says: the threshold ("θ Peak"), the
+ * stamp of its instant, and in EARTH mode its civil date and time ('' in
+ * PURE mode, so pure mode cannot leak one); `label` is the same as one
+ * accessible name.
+ * @param {import('../../../lib/fractonica.js').Fractonica} frc
+ * @param {import('../../../lib/fractonica.js').Catalogue} cat
+ * @param {{ level: number, quarter: number, instant: bigint }} anchor
+ * @param {'pure' | 'earth'} mode
+ * @param {boolean} here the moment shown is the anchor's instant (nothing to travel to)
+ * @returns {{ word: string, stamp: string, earth: string, label: string }}
+ */
+export function readAnchor(frc, cat, anchor, mode, here) {
+  const level = frc.formatLevelName(anchor.level);
+  const word = `${level} ${frc.formatQuarter(anchor.quarter)}`;
+  const stamp = frc.formatDate(cat.dateAt(anchor.instant), DateForm.LETTERS, Unit.BLINK);
+  const earth = mode === 'earth' ? dateLine(frc, anchor.instant) : '';
+  const named = `${level} ${frc.formatQuarter(anchor.quarter, true)}: ${stamp}${earth ? ` ${EARTH_SIGN} ${earth}` : ''}`;
+  return { word, stamp, earth, label: here ? named : `Go to ${named}` };
 }
 
 /**

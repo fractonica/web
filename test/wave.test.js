@@ -6,11 +6,13 @@
  * -> an instant: the core's frc_time_at_phase, no longer a shim), held against
  * the core.
  *
- * Literals are SPEC's vector A (2026-10-08T12:00:00Z): the stamp
- * "α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν", the Helion's END in "6ι 43λ", sync
- * 4820, Pentad II; and the list of next thresholds as design/astrolabe
- * screen5.png prints it (with the core's "43λ 21ν" where the brief rounded
- * to 44λ). U+202F groups thousands in the core's numbers.
+ * Literals are SPEC's vector A (2026-10-08T12:00:00Z) as SPEC 3.0.0 (the
+ * sequence 5 5 5 13 7 11 9 4) gives it: the stamp
+ * "α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν", the Helion's END in "6ι 16λ", sync
+ * 4820, Pentad II; and the list of next thresholds laid out as design/astrolabe
+ * screen5.png prints it (the brief, drawn for SPEC 2.x, has the old spans:
+ * "44λ" where the core now says 16λ 56ν). U+202F groups thousands in the
+ * core's numbers.
  */
 process.env.TZ = 'UTC'; // Earth-mode readings use the platform's zone: fix it before any Date is made
 
@@ -19,11 +21,12 @@ import { test } from 'node:test';
 
 import { DateForm, Quarter, Unit } from '../public/lib/fractonica.js';
 import { nestPath, nowPoint } from '../public/app/drawing/arcs.js';
-import { SUN_LANE, buildWaveCell, fitWaveCell, sunLaneBox } from '../public/app/drawing/wave.js';
+import { SUN_LANE, anchorPoints, buildWaveCell, fitWaveCell, sunLaneBox } from '../public/app/drawing/wave.js';
 import { createFrame } from '../public/app/model/frame.js';
-import { ringSteps, waveSteps } from '../public/app/model/halves.js';
+import { childCycles, ringSteps, waveSteps, waveThresholdPlaces } from '../public/app/model/halves.js';
+import { dateLine } from '../public/app/model/earth.js';
 import { CIVIL_FIELDS, TERMS, parseMoment, stepCivil, stepTerm, stepThreshold } from '../public/app/model/travel.js';
-import { defaultTerm, describeWave, readWave } from '../public/app/screens/wave/wave-reading.js';
+import { defaultTerm, describeWave, readAnchor, readAnchors, readWave } from '../public/app/screens/wave/wave-reading.js';
 import { A, B, C, cat, frc, makeRandom } from './helpers.js';
 
 const FOCUSES = Array.from({ length: 14 }, (_, level) => level);
@@ -53,23 +56,24 @@ function instants(count) {
 test('the WAVE reads vector A: the stamp term by term, the Helion wave, the Sun, the next thresholds', () => {
   const wave = read(A);
   assert.equal(wave.lit, true);
-  assert.equal(wave.stamp, 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν');
+  assert.equal(wave.stamp, 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν');
   assert.deepEqual(wave.terms.map((term) => term.name), ['Alpha', 'Beta', 'Gamma', 'Delta', 'Nuclide', 'Helion', 'Preon', 'Flavon', 'Blink']);
-  assert.deepEqual(wave.terms.map((term) => term.text), ['α#6', 'β#4', 'γ#9', 'δ#3', 'ε#5', '34η', '29ι', '21λ', '3ν']);
+  assert.deepEqual(wave.terms.map((term) => term.text), ['α#6', 'β#4', 'γ#4', 'δ#2', 'ε#7', '34η', '29ι', '8λ', '8ν']);
   // only the selected tumbler shows its neighbours: the Preon before and the Preon after
   assert.deepEqual(wave.terms.map((term) => `${term.previous}|${term.next}`), ['|', '|', '|', '|', '|', '|', '28ι|30ι', '|', '|']);
   assert.deepEqual([wave.title, wave.caption, wave.offset, wave.atNow, wave.earth], ['Helion wave', '9 θ  ·  36 ι', '', true, null]);
 
-  // the Helion that holds the instant: SPEC 12 A gives its END in 6ι 43λ
-  assert.deepEqual([wave.wave.name, wave.wave.nextWord, wave.wave.nextSpan], ['ε#5 34η', 'End', '6ι 43λ']);
+  // the Helion that holds the instant: SPEC 15.6 gives its END (3 372.428 s on, SPEC 12 A) as 6ι 16λ
+  assert.deepEqual([wave.wave.name, wave.wave.nextWord, wave.wave.nextSpan], ['ε#7 34η', 'End', '6ι 16λ']);
   assert.deepEqual(wave.wave.thresholds.map((item) => [item.word, item.fraction, item.next, item.earth]), [['Peak', 0.25, false, ''], ['Node', 0.5, false, ''], ['Valley', 0.75, false, ''], ['End', 1, true, '']]);
   assert.deepEqual(wave.wave.thresholds.map((item) => item.time), cat.cyclePoints(6, wave.wave.cycle).slice(1));
   assert.equal(wave.wave.cycle, cat.cycleAt(A, 6).cycle);
   assert.equal(wave.wave.count, cat.cycleCount(6));
-  assert.equal(describeWave(wave), 'Helion wave: ε#5 34η. End in 6ι 43λ.');
+  assert.equal(describeWave(wave), 'Helion wave: ε#7 34η. End in 6ι 16λ.');
 
-  // the Sun: sync 4820, Pentad II; the 7th Helion of the sync is in its second half (half 13 of 38)
-  assert.deepEqual([wave.sun.number, wave.sun.drift, wave.sun.half, wave.sun.pentadName, wave.sun.nextWord, wave.sun.nextSpan], ['4\u202f820', '−6\u202f235λ', 13, 'Pentad II, 2nd Helion', 'Node', '2η 24ι']);
+  // the Sun: sync 4820, Pentad II; the 7th Helion of the sync is in its second half (half 13 of 38);
+  // the drift of SPEC 12 A, −48 469.99 s, in Flavons of 20.21 s, cut toward zero
+  assert.deepEqual([wave.sun.number, wave.sun.drift, wave.sun.half, wave.sun.pentadName, wave.sun.nextWord, wave.sun.nextSpan], ['4\u202f820', '−2\u202f398λ', 13, 'Pentad II, 2nd Helion', 'Node', '2η 24ι']);
   assert.ok(wave.sun.progress > 0.62 && wave.sun.progress < 0.64);
   assert.deepEqual(wave.sun.pentads, [
     { index: 0, first: 0, count: 5, numeral: 'I', on: false },
@@ -81,8 +85,11 @@ test('the WAVE reads vector A: the stamp term by term, the Helion wave, the Sun,
   assert.equal(wave.sun.quarters[3].time, cat.syncAt(A).end);
   assert.equal(wave.sun.quarters[1].time, cat.syncAt(A).next.time);
 
-  // the list of screen5.png, nearest first (the core floors a span: 43λ 21ν where the brief wrote 44λ)
-  assert.deepEqual(wave.upcoming.map((row) => `${row.sun ? 'Sun' : row.symbol} ${row.quarter} ${row.span}`), ['ι Node 11λ 9ν', 'θ Node 43λ 21ν', 'η End 6ι 43λ', 'ζ Peak 1η 33ι', 'Sun Node 2η 24ι', 'ε Node 4η 24ι', 'δ End 43η 6ι', 'γ Valley 4ε 23η']);
+  // the list of screen5.png, nearest first; the core floors a span (16λ 56ν, never 17λ). At A the 7th of the
+  // Delta's 13 Nuclides holds the Delta's middle, so the ε node and the δ node are one instant (SPEC 15.6:
+  // "Delta Difracton Node"), and the Gamma's node is one Delta and 4η on
+  assert.deepEqual(wave.upcoming.map((row) => `${row.sun ? 'Sun' : row.symbol} ${row.quarter} ${row.span}`), ['ι Node 4λ 24ν', 'θ Node 16λ 56ν', 'η End 6ι 16λ', 'ζ Peak 1η 33ι', 'Sun Node 2η 24ι', 'ε Node 4η 24ι', 'δ Node 4η 24ι', 'γ Node 1δ 4η']);
+  assert.equal(wave.upcoming[5].time, wave.upcoming[6].time);
   assert.deepEqual(wave.upcoming.map((row) => row.earth), ['', '', '', '', '', '', '', '']);
   // what is shown changes at the end of the running Blink at the latest
   assert.ok(wave.changes.includes(cat.cycleAt(A, 12).end));
@@ -113,9 +120,9 @@ test('EARTH mode adds the translations of DESIGN.md section 9 (zone: UTC here)',
   // clock times under the wave's quarters, dates under the Sun's, a column in the list
   assert.deepEqual(wave.wave.thresholds.map((item) => item.earth), ['09:08:50', '10:24:37', '11:40:25', '12:56:12']);
   assert.deepEqual(wave.sun.quarters.map((item) => item.earth), ['8 OCT 01:34', '9 OCT 01:34', '10 OCT 01:34', '11 OCT 01:33']);
-  assert.deepEqual(wave.upcoming.map((row) => row.earth), ['12:01:28', '12:05:40', '12:56:12', '21:46:43', '9 OCT 01:34', '9 OCT 11:40', '17 OCT 14:11', '17 DEC 09:05']);
+  assert.deepEqual(wave.upcoming.map((row) => row.earth), ['12:01:28', '12:05:40', '12:56:12', '21:46:43', '9 OCT 01:34', '9 OCT 11:40', '9 OCT 11:40', '8 MAY 05:12']);
   // the pure readings stand as they were: Earth is an annotation
-  assert.equal(wave.stamp, 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν');
+  assert.equal(wave.stamp, 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν');
   assert.deepEqual(wave.terms.map((term) => `${term.previous}|${term.next}`).join(''), '|||||||||', 'an Earth field is selected: no term shows neighbours');
   // a short cycle: its thresholds are seconds away, said as signed distances in the core's duration wording,
   // which rounds once, a half up (frc_format_duration): the valley 12.526 s ahead is "+13 s". The web's own Earth
@@ -125,9 +132,9 @@ test('EARTH mode adds the translations of DESIGN.md section 9 (zone: UTC here)',
 
 test('away from the present the WAVE says how far, as a signed span; outside the catalogue it says so', () => {
   const later = read(A + 9200n * 1000000n, 6, 'pure', { present: A, away: true });
-  assert.deepEqual([later.offset, later.atNow, later.stamp], ['+18ι 13λ', false, 'α#6 β#4 γ#9 δ#3 ε#5 35η 11ι 34λ 17ν']);
+  assert.deepEqual([later.offset, later.atNow, later.stamp], ['+18ι 5λ', false, 'α#6 β#4 γ#4 δ#2 ε#7 35η 11ι 13λ 22ν']);
   const earlier = read(A - 9200n * 1000000n, 6, 'pure', { present: A, away: true });
-  assert.match(earlier.offset, /^−18ι 1[23]λ$/);
+  assert.match(earlier.offset, /^−18ι [45]λ$/);
   assert.equal(read(A, 6, 'pure', { present: A, away: true }).offset, '', 'a cursor exactly on the present has no distance');
 
   // the year 3000: after the last eclipse of Saros 141 (only a frozen link gets here: the cursor is clamped)
@@ -153,20 +160,22 @@ test('away from the present the WAVE says how far, as a signed span; outside the
 test('a tumbler steps its term by whole units and keeps the finer terms; the core carries', () => {
   const steps = TERMS.map((_, index) => [stamp(stepTerm(frc, cat, A, index, 1)), stamp(stepTerm(frc, cat, A, index, -1))]);
   assert.deepEqual(steps, [
-    ['α#7 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν', 'α#5 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν'],
-    ['α#6 β#5 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν', 'α#6 β#3 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν'],
-    ['α#6 β#4 γ#10 δ#3 ε#5 34η 29ι 21λ 3ν', 'α#6 β#4 γ#8 δ#3 ε#5 34η 29ι 21λ 3ν'],
-    ['α#6 β#4 γ#9 δ#4 ε#5 34η 29ι 21λ 3ν', 'α#6 β#4 γ#9 δ#2 ε#5 34η 29ι 21λ 3ν'],
-    // the fifth Nuclide is the last of its Delta: one more is the first of the next Delta
-    ['α#6 β#4 γ#9 δ#4 ε#1 34η 29ι 21λ 3ν', 'α#6 β#4 γ#9 δ#3 ε#4 34η 29ι 21λ 3ν'],
-    ['α#6 β#4 γ#9 δ#3 ε#5 35η 29ι 21λ 3ν', 'α#6 β#4 γ#9 δ#3 ε#5 33η 29ι 21λ 3ν'],
-    ['α#6 β#4 γ#9 δ#3 ε#5 34η 30ι 21λ 3ν', 'α#6 β#4 γ#9 δ#3 ε#5 34η 28ι 21λ 3ν'],
-    ['α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 22λ 3ν', 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 20λ 3ν'],
-    ['α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 4ν', 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 2ν'],
+    ['α#7 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν', 'α#5 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν'],
+    ['α#6 β#5 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν', 'α#6 β#3 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν'],
+    ['α#6 β#4 γ#5 δ#2 ε#7 34η 29ι 8λ 8ν', 'α#6 β#4 γ#3 δ#2 ε#7 34η 29ι 8λ 8ν'],
+    ['α#6 β#4 γ#4 δ#3 ε#7 34η 29ι 8λ 8ν', 'α#6 β#4 γ#4 δ#1 ε#7 34η 29ι 8λ 8ν'],
+    // the seventh Nuclide stands in the middle of its Delta of 13 (SPEC 3.0.0)
+    ['α#6 β#4 γ#4 δ#2 ε#8 34η 29ι 8λ 8ν', 'α#6 β#4 γ#4 δ#2 ε#6 34η 29ι 8λ 8ν'],
+    ['α#6 β#4 γ#4 δ#2 ε#7 35η 29ι 8λ 8ν', 'α#6 β#4 γ#4 δ#2 ε#7 33η 29ι 8λ 8ν'],
+    ['α#6 β#4 γ#4 δ#2 ε#7 34η 30ι 8λ 8ν', 'α#6 β#4 γ#4 δ#2 ε#7 34η 28ι 8λ 8ν'],
+    ['α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 9λ 8ν', 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 7λ 8ν'],
+    ['α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 9ν', 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 7ν'],
   ]);
-  // carries across more than one term: 77 Helions to a Nuclide, 25 Blinks to a Flavon
-  assert.equal(stamp(stepTerm(frc, cat, A, 5, 44)), 'α#6 β#4 γ#9 δ#4 ε#1 1η 29ι 21λ 3ν');
-  assert.equal(stamp(stepTerm(frc, cat, A, 8, 22)), 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 22λ 0ν');
+  // carries across more than one term: 77 Helions to a Nuclide, 13 Nuclides to a Delta, 65 Blinks to a Flavon
+  assert.equal(stamp(stepTerm(frc, cat, A, 5, 44)), 'α#6 β#4 γ#4 δ#2 ε#8 1η 29ι 8λ 8ν');
+  assert.equal(stamp(stepTerm(frc, cat, A, 4, 6)), 'α#6 β#4 γ#4 δ#2 ε#13 34η 29ι 8λ 8ν', 'the last Nuclide of the Delta');
+  assert.equal(stamp(stepTerm(frc, cat, A, 4, 7)), 'α#6 β#4 γ#4 δ#3 ε#1 34η 29ι 8λ 8ν', 'one more is the first of the next Delta');
+  assert.equal(stamp(stepTerm(frc, cat, A, 8, 57)), 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 9λ 0ν');
   // a step is a span the core measures as exactly that unit
   assert.equal(frc.formatSpan(cat.spanBetween(stepTerm(frc, cat, A, 6, -1), stepTerm(frc, cat, A, 6, 1))), '2ι');
   assert.equal(frc.formatSpan(cat.spanBetween(stepTerm(frc, cat, A, 5, -3), stepTerm(frc, cat, A, 5, 0))), '3η');
@@ -204,12 +213,12 @@ test('an Earth tumbler steps a civil field (UTC here): months and days by the ca
 test('the keys of the wave: to the next and the previous threshold, exactly', () => {
   const points = cat.cyclePoints(6, cat.cycleAt(A, 6).cycle); // start, peak, node, valley, end
   assert.equal(stepThreshold(frc, cat, A, 6, 1), points[4]);
-  assert.equal(stamp(stepThreshold(frc, cat, A, 6, 1)), 'α#6 β#4 γ#9 δ#3 ε#5 35η 0ι 0λ 0ν');
+  assert.equal(stamp(stepThreshold(frc, cat, A, 6, 1)), 'α#6 β#4 γ#4 δ#2 ε#7 35η 0ι 0λ 0ν');
   assert.equal(stepThreshold(frc, cat, A, 6, -1), points[3]);
-  assert.equal(stamp(points[3]), 'α#6 β#4 γ#9 δ#3 ε#5 34η 27ι 0λ 0ν');
+  assert.equal(stamp(points[3]), 'α#6 β#4 γ#4 δ#2 ε#7 34η 27ι 0λ 0ν');
   // from a threshold: the one before it, also across the start of the cycle
   assert.equal(stepThreshold(frc, cat, points[3], 6, -1), points[2]);
-  assert.equal(stamp(stepThreshold(frc, cat, points[0], 6, -1)), 'α#6 β#4 γ#9 δ#3 ε#5 33η 27ι 0λ 0ν');
+  assert.equal(stamp(stepThreshold(frc, cat, points[0], 6, -1)), 'α#6 β#4 γ#4 δ#2 ε#7 33η 27ι 0λ 0ν');
   assert.equal(stepThreshold(frc, cat, cat.first, 6, -1), null);
   assert.equal(stepThreshold(frc, cat, cat.last, 6, 1), null);
   for (const t of instants(100)) {
@@ -228,23 +237,26 @@ test('"go to" reads everything frc_parse_date reads; an Earth date only in EARTH
     const result = parseMoment(frc, cat, text, A, earth);
     return 'instant' in result ? stamp(result.instant) : result.error;
   };
-  assert.equal(go('α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν'), 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν');
-  assert.equal(go('  a#6 b#4 g#9 d#3 e#5 34h 29i  '), 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 0λ 0ν', 'plain letters; missing fine parts are the start');
-  assert.equal(go('Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Nonafracton Valley, Delta Trifracton End, ε#5 34η 29ι'), 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 0λ 0ν');
+  assert.equal(go('α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν'), 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν');
+  assert.equal(go('  a#6 b#4 g#4 d#2 e#7 34h 29i  '), 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 0λ 0ν', 'plain letters; missing fine parts are the start');
+  assert.equal(go('Alpha Hexafracton Valley, Beta Tetrafracton Valley, Gamma Tetrafracton Node, Delta Difracton Node, ε#7 34η 29ι'), 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 0λ 0ν');
+  // a SPEC 2.x stamp of A (γ#9: a Beta held 13 Gammas then) is no moment now
+  assert.equal(go('α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν'), 'parse');
   // a short form is completed from the moment shown
-  assert.equal(go('35η'), 'α#6 β#4 γ#9 δ#3 ε#5 35η 0ι 0λ 0ν');
-  assert.equal(go('Delta Tetrafracton Peak ε#2'), 'α#6 β#4 γ#9 δ#4 ε#2 1η 0ι 0λ 0ν');
+  assert.equal(go('35η'), 'α#6 β#4 γ#4 δ#2 ε#7 35η 0ι 0λ 0ν');
+  assert.equal(go('Delta Tetrafracton Peak ε#2'), 'α#6 β#4 γ#4 δ#4 ε#2 1η 0ι 0λ 0ν');
+  assert.equal(go('Delta Tetrafracton Peak ε#13'), 'α#6 β#4 γ#4 δ#4 ε#13 1η 0ι 0λ 0ν', 'a Delta has 13 Nuclides');
   assert.equal(go('a#7 b#2'), 'α#7 β#2 γ#1 δ#1 ε#1 1η 0ι 0λ 0ν');
   assert.deepEqual([go(''), go('   '), go('nonsense'), go('a6'), go('a#99'), go('a#18 b#5')], ['empty', 'empty', 'parse', 'parse', 'range', 'range']);
   // Earth dates: not a moment in PURE mode, read in EARTH mode (zone UTC here)
   assert.deepEqual([go('2030-01-01'), go('8 Oct 2026 12:00:30'), go('12:00')], ['parse', 'parse', 'parse']);
-  assert.equal(go('2026-10-08 12:00', true), 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 21λ 3ν');
-  assert.equal(go('2026-10-08T12:00:30', true), 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 24λ 24ν');
-  assert.equal(go('8 Oct 2026 12:00:30', true), 'α#6 β#4 γ#9 δ#3 ε#5 34η 29ι 24λ 24ν');
+  assert.equal(go('2026-10-08 12:00', true), 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν');
+  assert.equal(go('2026-10-08T12:00:30', true), 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 9λ 39ν');
+  assert.equal(go('8 Oct 2026 12:00:30', true), 'α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 9λ 39ν');
   assert.equal(go('8 OCTOBER 2026', true), stamp(frc.fromUnixSeconds(1791417600n)));
   assert.deepEqual([go('1200-01-01', true), go('2026-13-01', true), go('31.12.2026', true)], ['range', 'parse', 'parse']);
   // a Fractonica date still reads in EARTH mode
-  assert.equal(go('35η', true), 'α#6 β#4 γ#9 δ#3 ε#5 35η 0ι 0λ 0ν');
+  assert.equal(go('35η', true), 'α#6 β#4 γ#4 δ#2 ε#7 35η 0ι 0λ 0ν');
 });
 
 test('go to: what is not a moment is said so, never "out of catalogue", and nothing throws', () => {
@@ -252,9 +264,9 @@ test('go to: what is not a moment is said so, never "out of catalogue", and noth
     const result = parseMoment(frc, cat, text, A, earth);
     return 'instant' in result ? isoOf(result.instant) : result.error;
   };
-  // FRC_ERR_ARG: a field out of its range in text that is a date (a Delta has five Nuclides; there is no α#0),
-  // and a NUL the binding refuses: none is a moment outside the catalogue
-  assert.deepEqual([go('α#6 β#4 γ#9 δ#3 ε#6'), go('α#0'), go('x\u0000y'), go('a#6 b#4 g#9 d#3 e#5 78h')], ['parse', 'parse', 'parse', 'parse']);
+  // FRC_ERR_ARG: a field out of its range in text that is a date (a Delta has 13 Nuclides and a Beta 5 Gammas
+  // since SPEC 3.0.0; there is no α#0), and a NUL the binding refuses: none is a moment outside the catalogue
+  assert.deepEqual([go('α#6 β#4 γ#4 δ#2 ε#14'), go('α#6 β#4 γ#6'), go('α#0'), go('x\u0000y'), go('a#6 b#4 g#4 d#2 e#7 78h')], ['parse', 'parse', 'parse', 'parse', 'parse']);
   // FRC_ERR_BUFFER from text longer than the module's scratch: refused before the core, and never thrown
   assert.equal(go('a'.repeat(6000)), 'parse');
   assert.equal(go('😀'.repeat(6000), true), 'parse');
@@ -398,4 +410,99 @@ test('the Sun lane: 38 half-Helions across the width, its marks clear of the arc
 
 test('the Quarter enum orders a cycle\'s thresholds as the wave draws them', () => {
   assert.deepEqual(read(A).wave.thresholds.map((item) => item.quarter), [Quarter.PEAK, Quarter.NODE, Quarter.VALLEY, Quarter.END]);
+});
+
+/* ------------------------------------------------------------------ anchors */
+
+/** The index of a quarter in `cat.cyclePoints` (start, peak, node, valley, end). */
+const POINT_OF = { [Quarter.PEAK]: 1, [Quarter.NODE]: 2, [Quarter.VALLEY]: 3, [Quarter.END]: 4 };
+
+test('anchor places: every threshold of the level under the focus, at the ends and middles of the thick line\'s arcs', () => {
+  const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-6, `${why}: ${a} vs ${b}`);
+  for (const focus of FOCUSES) {
+    const m = frc.factor(focus);
+    const places = waveThresholdPlaces(frc, focus);
+    assert.equal(places.length, 4 * m, `focus ${focus}: four thresholds of each of its ${m} child cycles`);
+    places.forEach((place, i) => {
+      // in time order: the i-th child quarter of the cycle, drawn at that phase of the two carriers
+      assert.equal(4 * place.child + place.point, i + 1);
+      near((place.half * m + place.arc + place.at) / (2 * m), (i + 1) / (4 * m), `focus ${focus} place ${i}`);
+      assert.ok(place.arc >= 0 && place.arc < m);
+    });
+    // the focused cycle's own four (peak, node, valley, end) are among them, a quarter of the cycle apart
+    assert.deepEqual(places.filter((place) => place.own).map((place) => [places.indexOf(place) + 1, place.own]), [[m, 1], [2 * m, 2], [3 * m, 3], [4 * m, 4]]);
+    // on the drawn line: the ends of the first layer's arcs and their middles; the node and the end on the axis
+    const cell = buildWaveCell(frc, focus, 52, 2);
+    const points = anchorPoints(frc, cell, places);
+    places.forEach((place, i) => {
+      const arc = cell.halves[place.half].layers[0].arcs[place.arc];
+      near(points[i].x, frc.arcPoint(arc, place.at).x, 'x');
+      near(points[i].y, frc.arcPoint(arc, place.at).y, 'y');
+    });
+    const node = points[2 * m - 1];
+    const end = points[4 * m - 1];
+    assert.ok(Math.abs(node.x - 104) < 0.01 && Math.abs(node.y) < 0.01, `focus ${focus}: the node is where the wave crosses its axis`);
+    assert.ok(Math.abs(end.x - 208) < 0.01 && Math.abs(end.y) < 0.01, `focus ${focus}: the end is the next cycle's start`);
+    // the peak and the valley of the focused cycle: the top of the upper half and the bottom of the lower
+    assert.ok(points[m - 1].y < 0 && points[3 * m - 1].y > 0);
+  }
+});
+
+test('anchor instants are the core\'s thresholds: of the level under the focus, and of the focus itself where they meet', () => {
+  const random = makeRandom();
+  for (const focus of FOCUSES) {
+    const places = waveThresholdPlaces(frc, focus);
+    for (const t of [A, B, C, random.between(cat.first, cat.last)]) {
+      const cycle = cat.cycleAt(t, focus).cycle;
+      const anchors = readAnchors(frc, cat, focus, cycle, places);
+      const own = cat.cyclePoints(focus, cycle);
+      const { first } = childCycles(frc, focus, cycle);
+      assert.equal(anchors.length, places.length);
+      anchors.forEach((anchor, i) => {
+        const place = places[i];
+        // asked independently: the child cycle by its index, its point; the focused cycle's own point
+        const child = cat.cyclePoints(focus + 1, first + BigInt(place.child));
+        assert.equal(anchor.instant, child[place.point], `focus ${focus} place ${i}: the child's threshold`);
+        assert.equal(POINT_OF[anchor.quarter], place.own || place.point);
+        assert.equal(anchor.level, place.own ? focus : focus + 1);
+        if (place.own) assert.equal(anchor.instant, own[place.own], `focus ${focus}: the focused cycle's own threshold, the same microsecond`);
+        // the threshold the core names at that instant: the next one after the microsecond before it
+        const next = cat.nextThreshold(anchor.instant - 1n, anchor.level);
+        assert.deepEqual([next.name, next.time], [anchor.quarter, anchor.instant]);
+        if (i > 0) assert.ok(anchor.instant > anchors[i - 1].instant, 'in time order');
+      });
+      assert.equal(anchors.at(-1).instant, own[4], 'the last is the cycle\'s end');
+    }
+  }
+  // the catalogue's clipped last Alpha: the child cycles past its closing instant have no anchor (and nothing throws)
+  const lastAlpha = cat.cycleCount(0) - 1n;
+  const clipped = readAnchors(frc, cat, 0, lastAlpha, waveThresholdPlaces(frc, 0));
+  assert.ok(clipped.some((anchor) => anchor.instant === null));
+  assert.ok(clipped.filter((anchor) => anchor.instant !== null).every((anchor) => cat.contains(anchor.instant)));
+});
+
+test('an anchor\'s label: the threshold and the stamp of its instant; the Earth date only in EARTH mode', () => {
+  const places = waveThresholdPlaces(frc, 6);
+  const anchors = readAnchors(frc, cat, 6, cat.cycleAt(A, 6).cycle, places);
+  const peak = anchors[places.findIndex((place) => place.own === 1)];
+  assert.deepEqual(readAnchor(frc, cat, peak, 'pure', false), {
+    word: 'η Peak',
+    stamp: 'α#6 β#4 γ#4 δ#2 ε#7 34η 9ι 0λ 0ν',
+    earth: '',
+    label: 'Go to η peak: α#6 β#4 γ#4 δ#2 ε#7 34η 9ι 0λ 0ν',
+  });
+  assert.equal(readAnchor(frc, cat, peak, 'pure', true).label, 'η peak: α#6 β#4 γ#4 δ#2 ε#7 34η 9ι 0λ 0ν', 'nothing to travel to');
+  // the same instant as the threshold rule's PEAK (SPEC 12 A: the Helion's peak 09:08:50)
+  assert.equal(peak.instant, read(A).wave.thresholds[0].time);
+  const earth = readAnchor(frc, cat, peak, 'earth', false);
+  assert.equal(earth.earth, dateLine(frc, peak.instant));
+  assert.equal(earth.earth, 'THU 8 OCT 2026 · 09:08:50 UTC');
+  assert.equal(earth.label, 'Go to η peak: α#6 β#4 γ#4 δ#2 ε#7 34η 9ι 0λ 0ν ⊕ THU 8 OCT 2026 · 09:08:50 UTC');
+  // a threshold of the level under the focus is named by its own level
+  assert.equal(readAnchor(frc, cat, anchors[0], 'pure', false).word, 'θ Peak');
+  // pure mode: no Earth text in any anchor's words, at every focus
+  for (const focus of FOCUSES) {
+    const all = readAnchors(frc, cat, focus, cat.cycleAt(B, focus).cycle, waveThresholdPlaces(frc, focus));
+    for (const anchor of all) for (const text of Object.values(readAnchor(frc, cat, anchor, 'pure', false))) assert.doesNotMatch(text, EARTH_TEXT, `focus ${focus}: ${text}`);
+  }
 });

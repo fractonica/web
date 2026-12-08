@@ -105,6 +105,7 @@ const SNAPSHOT = {
   frc_catalogue_t: [12, 4, 'instants_ms:0P count:4H series:6H anchor:8H'],
   frc_position_t: [24, 8, 'ordinal:0H num:8Q den:16Q'],
   frc_cycle_t: [40, 8, 'level:0B quarter:1B clipped:2B local:4H siblings:6H cycle:8Q phase:16I start:24q end:32q'],
+  frc_count_t: [24, 8, 'index:0Q total:8Q number:16Q'],
   frc_threshold_t: [16, 8, 'name:0B time:8q'],
   frc_glyph_t: [12, 2, 'index:0H value:2h derivative:4b dotted:5B strokes:6B trit:7b5'],
   frc_odometer_t: [24, 8, 'count:0B strokes:1B states:2H digit:4H4 next_change:16q'],

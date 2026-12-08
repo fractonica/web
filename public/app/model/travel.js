@@ -118,8 +118,8 @@ export function stepThreshold(frc, cat, t, level, direction) {
 
 /**
  * Read what was typed into the "go to" field.
- * Everything `frc_parse_date` accepts: any form the core writes ("α#6 β#4 γ#9 δ#3 ε#5 34η 29ι",
- * "Delta Trifracton End ε#5 34η"), its plain-letter shorthand, and a short form completed from the
+ * Everything `frc_parse_date` accepts: any form the core writes ("α#6 β#4 γ#4 δ#2 ε#7 34η 29ι",
+ * "Delta Difracton Node ε#7 34η"), its plain-letter shorthand, and a short form completed from the
  * moment shown ("35η" = that Helion of the running Nuclide). In EARTH mode only, an Earth date too.
  * @param {import('../../lib/fractonica.js').Fractonica} frc
  * @param {import('../../lib/fractonica.js').Catalogue} cat

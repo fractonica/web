@@ -7,7 +7,7 @@
  *
  *   state.mode     'pure' | 'earth'                 remembered (localStorage), in the URL
  *   state.focus    0..13, the instrument's level    remembered, in the URL
- *   state.screen   'now' | 'ladder' | 'lens' | 'wave'   in the URL
+ *   state.screen   'now' | 'ladder' | 'lens' | 'wave' | 'sequence'   in the URL
  *   state.level    0..62, the rung looked at: the level the lens shows and the rung the ladder is
  *                  turned to; in the URL on those two screens. The lens sets it with store.setLevel
  *                  (the focus follows it up to level 13), the ladder with store.set({ level })

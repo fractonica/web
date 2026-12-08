@@ -11,6 +11,7 @@ frc_catalogue_last
 frc_civil_from_time
 frc_civil_validate
 frc_cos
+frc_count_at
 frc_cycle_at
 frc_cycle_by_index
 frc_cycle_count
@@ -31,6 +32,7 @@ frc_format_date
 frc_format_date_term
 frc_format_duration
 frc_format_frequency
+frc_format_helion_name
 frc_format_length
 frc_format_level_children
 frc_format_level_in_parent

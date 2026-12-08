@@ -76,7 +76,7 @@ test('LADDER on a phone, turned to zeta-1: the rows of the design, the one red r
     assert.ok(Math.abs(focusY - 451) <= 1.5, `the index at ${focusY}`);
     assert.ok(Math.abs(focusY - above - 92) < 0.5 && Math.abs(below - focusY - 92) < 0.5, 'the neighbours 92 px along the rim');
     assert.ok(Math.abs(focusY - far - 277.2) < 1, `five rows up: 280 px along the rim (${focusY - far} px up)`);
-    assert.deepEqual(await page.evaluate(`[${text('#rung-28 .r-facts')}, ${text('#rung-28 .r-pure')}, ${text('#rung-28 .r-made')}, ${text('#rung-30 .r-pure')}]`), ['INFRARED5 IN δ1', '20 290 520 250 000 pB', '7 ζ1', '1.562 × 10¹⁵ pB']);
+    assert.deepEqual(await page.evaluate(`[${text('#rung-28 .r-facts')}, ${text('#rung-28 .r-pure')}, ${text('#rung-28 .r-made')}, ${text('#rung-30 .r-pure')}]`), ['INFRARED13 IN δ1', '20 290 520 250 000 pB', '7 ζ1', '1.562 × 10¹⁵ pB']);
     // the h-alpha colour is on the canvas (the large seal, the band rail), and lumen is on the spine
     assert.ok((await page.evaluate('(() => { const c = document.querySelector(".ladder-canvas"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 120 && d[i + 2] < 110 && d[i + 3] > 200) n++; return n; })()')) > 300, 'the red rung is drawn');
     // the spine is a slider over all 63 rungs
@@ -174,13 +174,15 @@ test('LADDER: turn the wheel (keys, wheel, drag, a row, the spine), open the LEN
     await page.evaluate(`document.querySelector('.ladder-wheel').dispatchEvent(new PointerEvent('pointerup', { pointerId: 9, pointerType: 'touch', button: 0, clientX: 200, clientY: 451, bubbles: true, cancelable: true }))`);
     await pause(350);
     assert.deepEqual(await page.evaluate(state), ['ladder', 'pure', 'phone', 11, 11], 'long press');
-    // Tab reaches the wheel, the focus mark and the spine
+    // Tab reaches the wheel, the focus mark and the spine (within two rounds of the page's stops: the mode and the
+    // seven sigils are in the round too, so a fixed count would break with the next screen)
     const reached = new Set();
-    for (let i = 0; i < 10; i++) {
+    const wanted = ['ladder-wheel', 'ladder-focus', 'spine'];
+    for (let i = 0; i < 24 && !wanted.every((name) => reached.has(name)); i++) {
       await page.key('Tab');
       reached.add(await page.evaluate('document.activeElement?.className?.split?.(" ").pop() ?? ""'));
     }
-    for (const name of ['ladder-wheel', 'ladder-focus', 'spine']) assert.ok(reached.has(name), `Tab reaches .${name} (reached: ${[...reached].join(', ')})`);
+    for (const name of wanted) assert.ok(reached.has(name), `Tab reaches .${name} (reached: ${[...reached].join(', ')})`);
     assert.deepEqual(page.problems(), []);
   } finally {
     await page.close();
@@ -222,26 +224,26 @@ test('LADDER in EARTH mode: Earth replaces pure on a phone, stands beside it on 
 test('LENS on a phone reads the Helion at vector A, at the design\'s positions', { skip, timeout: 60000 }, async () => {
   const page = await chrome.open(`${server.url}?${VECTOR_A}&mode=pure&screen=lens&focus=6&level=6`, PHONE);
   try {
-    assert.deepEqual(await page.evaluate(`[${text('.lens-head .sub')}, ${text('.lens-letter')}, ${text('.lens-word')}, ${text('.lens-kind')}, ${text('.lens-note')}, ${text('.lens-cycle')}]`), ['RUNG 7 OF 63', 'η', 'HELION', 'DEPTH 7 · LEVEL 6 · UNIT', 'THE UNIT OF THE SOLAR SYNC', 'ε#5 34η']);
+    assert.deepEqual(await page.evaluate(`[${text('.lens-head .sub')}, ${text('.lens-letter')}, ${text('.lens-word')}, ${text('.lens-kind')}, ${text('.lens-note')}, ${text('.lens-cycle')}]`), ['RUNG 7 OF 63', 'η', 'HELION', 'DEPTH 7 · LEVEL 6 · UNIT', 'THE UNIT OF THE SOLAR SYNC', 'ε#7 34η']);
     // the four thresholds of the running cycle as signed spans; the next one is marked
     assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.th')].map((th) => [${flat}(th.querySelector('.th-word').textContent), ${flat}(th.querySelector('.th-span').textContent), th.classList.contains('next')])`), [
-      ['PEAK', '−20ι 21λ', false],
-      ['NODE', '−11ι 21λ', false],
-      ['VALLEY', '−2ι 21λ', false],
-      ['END', '+6ι 43λ', true],
+      ['PEAK', '−20ι 8λ', false],
+      ['NODE', '−11ι 8λ', false],
+      ['VALLEY', '−2ι 8λ', false],
+      ['END', '+6ι 16λ', true],
     ]);
     assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('.lens-row:not([hidden])')].map((row) => [${flat}(row.querySelector('.label').textContent), ${flat}(row.querySelector('.value').textContent)])`), [
-      ['EXACT P(6)', '125 125 = 5 · 13 · 5 · 5 · 7 · 11'],
+      ['EXACT P(6)', '125 125 = 5 · 5 · 5 · 13 · 7 · 11'],
       ['MADE OF', '36ι · 9 θ × 4 ι'],
       ['SIBLINGS', '11 in ζ'],
-      ['PERIOD', '36ι · 2 340λ · 58 500ν'],
+      ['PERIOD', '36ι · 900λ · 58 500ν'],
       ['RATE', '1 per 58 500 Blinks'],
       ['BAND', 'no band'],
     ]);
     assert.deepEqual(await page.evaluate('[document.querySelectorAll(".lens-siblings .bead").length, document.querySelectorAll(".lens-siblings .bead.lit").length]'), [11, 1], 'the sibling counter: the first of eleven');
-    assert.deepEqual(await page.evaluate(`[${text('.m-title')}, ${texts('.m-light')}]`), ['ONE HELION OF TRAVEL', ['1η', '24ι 1λ', '3.5ν', '2.05ξ', '5.15ο', '1.80ο', '6.15χ']]);
-    assert.equal(await page.evaluate('document.querySelector(".lens-lineage-canvas").getAttribute("aria-label")'), 'Lineage: α × 5, β × 13, γ × 5, δ × 5, ε × 7, ζ × 11, η');
-    assert.equal(await page.evaluate('document.querySelector(".lens-ring-canvas").getAttribute("aria-label")'), 'Ring of Helion: ε#5 34η');
+    assert.deepEqual(await page.evaluate(`[${text('.m-title')}, ${texts('.m-light')}]`), ['ONE HELION OF TRAVEL', ['1η', '24ι 26ν', '3.5ν', '2.05ξ', '5.15ο', '1.80ο', '6.15χ']]);
+    assert.equal(await page.evaluate('document.querySelector(".lens-lineage-canvas").getAttribute("aria-label")'), 'Lineage: α × 5, β × 5, γ × 5, δ × 13, ε × 7, ζ × 11, η');
+    assert.equal(await page.evaluate('document.querySelector(".lens-ring-canvas").getAttribute("aria-label")'), 'Ring of Helion: ε#7 34η');
     // the ring is lit, and its centre is where DESIGN.md section 7 puts it: (268, 188)
     assert.ok((await page.evaluate('(() => { const c = document.querySelector(".lens-ring-canvas"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let lit = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i + 1] > 200 && d[i + 2] > 180 && d[i] < 180) lit++; return lit; })()')) > 1000, 'lumen on the ring');
     const ring = await page.evaluate('(() => { const b = document.querySelector(".lens-ring").getBoundingClientRect(); return [(b.left + b.right) / 2, (b.top + b.bottom) / 2, b.width]; })()');
@@ -268,7 +270,7 @@ test('LENS: the limb runs over all 63 rungs, the focus follows to level 13, the 
     await page.key('ArrowRight');
     assert.deepEqual(await page.evaluate(state), ['lens', 'pure', 'phone', 7, 7], 'Right: the next rung, and the instrument follows');
     assert.deepEqual(await page.evaluate(`[${text('.lens-letter')}, ${text('.lens-word')}, ${text('.lens-kind')}, document.querySelector('.lens-note').hidden]`), ['θ', 'THETA', 'DEPTH 8 · LEVEL 7 · BETWEEN', true]);
-    assert.equal(await page.evaluate(`${flat}(document.querySelector('.th.next').textContent)`), 'NODE+43λ 21ν', 'theta at A: the node comes next, 43λ 21ν away');
+    assert.equal(await page.evaluate(`${flat}(document.querySelector('.th.next').textContent)`), 'NODE+16λ 56ν', 'theta at A: the node comes next, 16λ 56ν away');
     // a tap on the limb, two letters to the right of the index (pitch 34 px, baseline y 742)
     await pause(300);
     await page.click(196.5 + 68, 742);
@@ -330,7 +332,7 @@ test('LENS in EARTH mode: the translations stand beside the spans, led by the Ea
     assert.deepEqual(await page.evaluate(earthOf('.th-earth')), ['⊕ 09:08:50', '⊕ 10:24:37', '⊕ 11:40:25', '⊕ 12:56:12']);
     assert.deepEqual(await page.evaluate(`[${earthOf('.m-head-metres')}, ${earthOf('.m-metres')}]`), [['⊕ LENGTH'], ['5.453 Tm', '3.638 Tm', '327.4 Mm', '27.28 Mm', '6.239 Mm', '2.183 Mm', '18.19 m']]);
     // the spans are still there: Earth is an annotation, never a replacement (DESIGN.md principle 5)
-    assert.deepEqual(await page.evaluate(`[${text('.lens-period .value')}, ${texts('.m-light')}.length, ${text('.th.next .th-span')}]`), ['36ι · 2 340λ · 58 500ν', 7, '+6ι 43λ']);
+    assert.deepEqual(await page.evaluate(`[${text('.lens-period .value')}, ${texts('.m-light')}.length, ${text('.th.next .th-span')}]`), ['36ι · 900λ · 58 500ν', 7, '+6ι 16λ']);
     // xi: a rung below the Blink, with the devices of SPEC 16.4; more than a phone holds, so the body says it scrolls
     assert.equal(await xi.evaluate('document.querySelector(".lens").dataset.arrangement'), 'column');
     assert.deepEqual(await xi.evaluate(`[...document.querySelectorAll('.lens-device:not([hidden])')].map((row) => ${flat}(row.innerText.replace(/Earth:\\s*/, '')))`), ['TIMER 1 MHz ⊕ 44 417 ticks', '32 BIT PHASE 48 kHz ⊕ 2 014 490 per sample']);
