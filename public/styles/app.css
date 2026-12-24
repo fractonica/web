@@ -157,7 +157,8 @@ p {
 .gl-form::before,
 .gl-choice::before,
 .ma-step::before,
-.ma-replay::before {
+.ma-replay::before,
+.cal-step::before {
   content: '';
   position: absolute;
   top: var(--hit-top, min(0px, calc((100% - 44px) / 2)));
@@ -431,11 +432,20 @@ svg {
 }
 
 #app[data-layout='phone'] .sigil-button {
-  /* seven sigils, 62 px apart where there is room (the iOS app's six are), else a seventh of the width each: 56 px on
-     a 393 px phone, 45 on a 320 (the design's 70 held five) */
-  width: min(62px, calc(100vw / 7));
+  /* nine sigils, 62 px apart where there is room (the iOS app's six are), else a ninth of the width each: 44 px on
+     a 393 px phone, 36 on a 320 (the design's 70 held five) */
+  width: min(62px, calc(100vw / 9));
   gap: 4px;
   padding-bottom: 6px;
+}
+
+/* nine words under nine marks: on a narrow phone the words close up their tracking, so that SEQUENCE and
+   CALENDAR (39 px then) keep clear of their neighbours and of the window's edge in slots of 36 px (a 320 phone) */
+@media (max-width: 440px) {
+  #app[data-layout='phone'] .sigil-button .caps {
+    letter-spacing: 0.06em;
+    margin-right: -0.06em;
+  }
 }
 
 #app[data-layout='phone'] .mode-toggle {
@@ -488,9 +498,9 @@ svg {
 
 #app[data-layout='desktop'] .sigils {
   flex-direction: column;
-  /* 26 px apart from 800 px of height; a short window (a phone on its side, 200 % zoom) closes them up to 2 px,
-     so that the seven stay clear of the mode at the top */
-  gap: clamp(2px, (100dvh - 384px) / 16, 26px);
+  /* 22 px apart at 800 px of height, 26 from 837; a shorter window closes them up (2 px at 620), so that the nine
+     stay clear of the mode at the top (the first mark 20 px under it from 621 px of height up) */
+  gap: clamp(2px, 11dvh - 66px, 26px);
   /* the design centres the four marks, not the marks with their words */
   transform: translateY(6px);
 }
@@ -501,9 +511,9 @@ svg {
   padding: 6px 0 4px;
 }
 
-/* a short window (a phone on its side): seven sigils of 48 px do not fit under the mode, so each word closes up on
-   its mark (40 px a sigil) and the column is centred in the height below the mode instead of in the whole rail */
-@media (max-height: 560px) {
+/* a short window (a phone on its side): nine sigils of 48 px do not fit under the mode, so each word closes up on
+   its mark (36 px a sigil) and the column is centred in the height below the mode instead of in the whole rail */
+@media (max-height: 620px) {
   #app[data-layout='desktop'] .rail {
     padding-top: calc(clamp(8px, 5.9dvh, 47px) + 40px);
   }
@@ -513,8 +523,21 @@ svg {
   }
 
   #app[data-layout='desktop'] .sigil-button {
-    gap: 3px;
-    padding: 3px 0 2px;
+    gap: 2px;
+    padding: 1px 0;
+  }
+}
+
+/* shorter still (a phone on its side, 393 px): nine sigils of 36 px are taller than the room under the mode, so the
+   marks are drawn at 20 px (30 px a sigil) */
+@media (max-height: 440px) {
+  #app[data-layout='desktop'] .sigil-button .sigil {
+    width: 20px;
+    height: 20px;
+  }
+
+  #app[data-layout='desktop'] .sigil-button {
+    padding: 0;
   }
 }
 

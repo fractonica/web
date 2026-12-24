@@ -1,0 +1,454 @@
+/*
+ * calendar.css - where the parts of the CALENDAR screen stand (screens/calendar/): its head, a body that scrolls,
+ * the Nuclide with its strip and its Tetrads (rows, as a month shows its weeks: four Pentads side by side, two by
+ * two where the column is narrow), and the Nuclides of its Delta (beside them on a wide desktop, else below).
+ * RULE (as in app.css): no colour and no font family here, only the custom properties generated from
+ * app/design/tokens.js. Yellow (sol) is the Sun's: the Tetrads' glyphs only.
+ *
+ * --top is where the content begins: the phone keeps the corner marks above it.
+ */
+
+.calendar-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  --top: 52px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#app[data-layout='phone'] .calendar-screen {
+  --top: var(--inset-top);
+}
+
+.cal-head {
+  flex: 0 0 auto;
+  padding: calc(var(--top) - 14px) 20px 0;
+  pointer-events: none;
+}
+
+.cal-head .title {
+  font-size: 8.5px;
+  line-height: 10px;
+  color: var(--c-ash);
+}
+
+.cal-head .sub {
+  margin-top: 6px;
+  font-size: 6.5px;
+  line-height: 8px;
+  color: var(--c-etch3);
+}
+
+#app[data-layout='desktop'] .cal-head {
+  padding-left: 62px;
+}
+
+.cal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 18px 20px 30px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 30px;
+  align-content: start;
+}
+
+.cal-body::-webkit-scrollbar {
+  display: none;
+}
+
+#app[data-layout='desktop'] .cal-body {
+  padding: 22px 40px 32px 62px;
+}
+
+/* a wide desktop: the Delta's Nuclides beside the calendar */
+@media (min-width: 1180px) {
+  #app[data-layout='desktop'] .cal-body {
+    grid-template-columns: minmax(0, 1fr) 236px;
+    column-gap: 48px;
+  }
+}
+
+.cal-main {
+  container: cal / inline-size;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------ the Nuclide */
+
+.cal-nuclide {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.cal-n-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.cal-n-term {
+  font-size: 13px;
+  line-height: 1;
+  font-weight: var(--w-value);
+  color: var(--c-bone);
+  white-space: pre;
+}
+
+.cal-n-name {
+  margin: 8px 0 0;
+  font-family: var(--font-reading);
+  font-weight: var(--w-reading);
+  font-size: 26px;
+  line-height: 1.05;
+  color: var(--c-bone);
+  /* a long pair ("Mattathias II – Zerubbabel") breaks at the dash on a narrow phone, never off the edge */
+  overflow-wrap: anywhere;
+}
+
+#app[data-layout='desktop'] .cal-n-name {
+  font-size: 32px;
+}
+
+.cal-nuclide.running .cal-n-name {
+  color: var(--c-lumen);
+}
+
+.cal-n-note {
+  margin-top: 8px;
+  font-size: 6.5px;
+  line-height: 8px;
+  color: var(--c-ash);
+}
+
+.cal-n-earth {
+  margin-top: 6px;
+  font-size: 9.5px;
+  line-height: 11px;
+}
+
+/* the steps: the MATH screen's (.ma-step), with a finger's target (app.css, touch targets) */
+.cal-step {
+  position: relative;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--c-etch2);
+  border-radius: 2px;
+  background: none;
+  color: var(--c-ash);
+  cursor: pointer;
+}
+
+.cal-step svg {
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cal-step:hover,
+.cal-step:focus-visible {
+  border-color: var(--c-lumen-dim);
+  color: var(--c-lumen);
+}
+
+/* --------------------------------------------------------------- the strip */
+
+.cal-strip-box {
+  margin-top: 22px;
+  min-height: 41px;
+}
+
+.cal-s-cell.inside {
+  fill: var(--c-lumen-dim);
+}
+
+.cal-s-cell.outside {
+  fill: var(--c-etch2);
+}
+
+.cal-s-cell.closing {
+  fill: var(--c-h-alpha);
+}
+
+.cal-s-cell.running {
+  fill: var(--c-now);
+}
+
+.cal-s-nuclide,
+.cal-s-zeta {
+  fill: none;
+  stroke: var(--c-ash);
+  stroke-width: 1;
+}
+
+.cal-s-zeta {
+  stroke: var(--c-etch3);
+}
+
+/* --------------------------------------------------------------- the Tetrads */
+
+.cal-tetrads {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+}
+
+.cal-tetrad {
+  padding: 14px 0 16px;
+  border-top: 1px solid var(--c-etch1);
+}
+
+.cal-t-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cal-t-glyph {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  width: 22px;
+  min-height: 27px;
+}
+
+.cal-t-words {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cal-t-number {
+  font-size: 6.5px;
+  line-height: 8px;
+  color: var(--c-ash);
+}
+
+.cal-t-name {
+  margin-top: 5px;
+  font-size: 10px;
+  line-height: 12px;
+  letter-spacing: 0.2em;
+  color: var(--c-bone);
+  white-space: normal;
+}
+
+.cal-tetrad.carried .cal-t-name {
+  color: var(--c-ash);
+}
+
+.cal-t-earth {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  font-size: 9.5px;
+  line-height: 11px;
+}
+
+/* the four Pentads: side by side where the column holds them, two by two where it does not */
+.cal-t-days {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+@container cal (max-width: 620px) {
+  .cal-t-days {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+
+  .cal-t-earth {
+    display: none;
+  }
+}
+
+.cal-pentad {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cal-p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* EARTH's day goes under the Pentad's name where the column is too narrow for both (a 320 px phone) */
+  gap: 3px 7px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--c-etch1);
+  margin-bottom: 2px;
+}
+
+/* NOW's Pentad mark (app.css .pentad-mark), drawn smaller */
+.cal-p-mark .pentad-mark {
+  width: 17px;
+  height: 17px;
+}
+
+.cal-p-name {
+  font-size: 6.5px;
+  line-height: 8px;
+  color: var(--c-sol-label);
+}
+
+.cal-p-earth {
+  font-size: 7.5px;
+  line-height: 9px;
+}
+
+/* a Helion: its term, its name, EARTH: when it starts */
+.cal-h {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 6px;
+  width: 100%;
+  min-height: 19px;
+  padding: 3px 0 2px;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--c-bone);
+  cursor: pointer;
+}
+
+#app[data-layout='phone'] .cal-h {
+  min-height: 24px;
+}
+
+.cal-h .h-term {
+  font-size: 10.5px;
+  line-height: 12px;
+  font-weight: var(--w-value);
+  white-space: nowrap;
+}
+
+.cal-h .h-name {
+  font-size: 7.5px;
+  line-height: 10px;
+  letter-spacing: 0.14em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cal-h .h-earth {
+  font-size: 7.5px;
+  line-height: 9px;
+}
+
+.cal-h.outside {
+  color: var(--c-etch3);
+}
+
+.cal-h.outside .u {
+  color: var(--c-etch3);
+}
+
+.cal-h.closing .h-name {
+  color: var(--c-h-alpha);
+}
+
+.cal-h.running {
+  color: var(--c-now);
+  box-shadow: inset 2px 0 0 var(--c-now);
+  padding-left: 0;
+}
+
+.cal-h.running .u {
+  color: var(--c-now);
+}
+
+.cal-h:hover .h-name,
+.cal-h:focus-visible .h-name {
+  color: var(--c-lumen);
+}
+
+/* ------------------------------------------------------------- the Delta */
+
+.cal-delta {
+  min-width: 0;
+}
+
+.cal-d-head {
+  font-size: 6.5px;
+  line-height: 8px;
+  color: var(--c-ash);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--c-etch1);
+}
+
+.cal-d-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cal-nuc {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 8px;
+  width: 100%;
+  padding: 7px 0 6px;
+  border: 0;
+  border-bottom: 1px solid var(--c-etch1);
+  background: none;
+  text-align: left;
+  color: var(--c-ash);
+  cursor: pointer;
+}
+
+#app[data-layout='phone'] .cal-nuc {
+  min-height: 36px;
+}
+
+.cal-nuc .n-term {
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: var(--w-value);
+}
+
+.cal-nuc .n-name {
+  font-size: 7.5px;
+  line-height: 10px;
+  letter-spacing: 0.14em;
+  white-space: normal;
+}
+
+.cal-nuc .n-earth {
+  grid-column: 2;
+  margin-top: 3px;
+  font-size: 7.5px;
+  line-height: 9px;
+}
+
+.cal-nuc.current {
+  color: var(--c-bone);
+  box-shadow: inset 2px 0 0 var(--c-lumen);
+  padding-left: 8px;
+}
+
+.cal-nuc.running .n-term {
+  color: var(--c-now);
+}
+
+.cal-nuc:hover .n-name,
+.cal-nuc:focus-visible .n-name {
+  color: var(--c-lumen);
+}

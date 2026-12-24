@@ -46,6 +46,7 @@ frc_format_light_word
 frc_format_medium_id
 frc_format_medium_name
 frc_format_medium_phase
+frc_format_octal
 frc_format_ordinal
 frc_format_pentad
 frc_format_per_blink
@@ -84,7 +85,17 @@ frc_length_metres
 frc_level_kind
 frc_level_per_blink
 frc_medium_speed
+frc_moon_anchor
+frc_moon_cell
+frc_moon_libration
+frc_moon_path
+frc_moon_project
+frc_moon_unproject
+frc_moon_view
 frc_next_threshold
+frc_octant_at
+frc_octant_by_index
+frc_octant_digit
 frc_odometer_at
 frc_odometer_of_phase
 frc_parse_civil
@@ -97,6 +108,9 @@ frc_period_seconds
 frc_position_at
 frc_position_to_double
 frc_prefix
+frc_raster_earth
+frc_raster_frame
+frc_raster_mirror
 frc_rate_preset
 frc_sci_to_double
 frc_siblings

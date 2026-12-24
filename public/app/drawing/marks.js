@@ -20,14 +20,22 @@ const SEQUENCE_ARCS = 7;
 const GLYPHS_SIGIL = Object.freeze({ state: 17, u: 2.2, dot: 1.25 });
 /** The MATH sigil: a ring and the arms of its cross (a circled times; the circled plus is the Earth mark). */
 const MATH_SIGIL = Object.freeze({ r: 7, arm: 4.4 });
+/**
+ * The CALENDAR sigil: three weeks of four days, as a mark (the screen itself reads the Tetrads and their Pentads
+ * from the core): rows of four strokes, the fourth shorter (the Hypopentad), the rows `pitch` apart.
+ */
+const CALENDAR_SIGIL = Object.freeze({ rows: 3, pitch: 5, days: [3.4, 3.4, 3.4, 2.2], gap: 1.6 });
+/** The DIARY sigil: an open book, its spine and two leaves, lines written on the left one. */
+const DIARY_SIGIL = 'M0 -5.6V8M0 -5.6L-9 -7.4V6.2L0 8L9 6.2V-7.4L0 -5.6M-6.6 -3L-2.6 -2.2M-6.6 0.2L-2.6 1M-6.6 3.4L-4 3.9';
 
 /**
  * The sigils: ring-with-planet (NOW), rungs (LADDER), reticle (LENS),
  * two half-arcs (WAVE), a ring of seven arcs (SEQUENCE: the seven ζ of a
  * Nuclide, eleven names each; as the iOS app draws it), a quinary glyph
- * (GLYPHS), a circled times (MATH: one of the calculator's operations).
- * 24 x 24, drawn around the centre.
- * @param {'now' | 'ladder' | 'lens' | 'wave' | 'sequence' | 'glyphs' | 'math'} screen
+ * (GLYPHS), a circled times (MATH: one of the calculator's operations),
+ * rows of four strokes, the last short (CALENDAR: Tetrads of three Pentads
+ * and a Hypopentad), an open book (DIARY). 24 x 24, drawn around the centre.
+ * @param {'now' | 'ladder' | 'lens' | 'wave' | 'sequence' | 'glyphs' | 'math' | 'calendar' | 'diary'} screen
  */
 export function sigil(frc, screen) {
   const root = svg('svg', { class: 'sigil', viewBox: '-12 -12 24 24', width: 24, height: 24, 'aria-hidden': 'true' });
@@ -57,6 +65,21 @@ export function sigil(frc, screen) {
     const { r, arm } = MATH_SIGIL;
     const d = fixed(arm * Math.SQRT1_2);
     root.append(svg('circle', { r, class: 'ink' }), svg('path', { d: `M${-d} ${-d}L${d} ${d}M${d} ${-d}L${-d} ${d}`, class: 'ink' }));
+  } else if (screen === 'calendar') {
+    const { rows, pitch, days, gap } = CALENDAR_SIGIL;
+    const width = days.reduce((sum, day) => sum + day, 0) + gap * (days.length - 1);
+    const strokes = [];
+    for (let row = 0; row < rows; row++) {
+      let x = -width / 2;
+      const y = fixed((row - (rows - 1) / 2) * pitch);
+      for (const day of days) {
+        strokes.push(`M${fixed(x)} ${y}h${day}`);
+        x += day + gap;
+      }
+    }
+    root.append(svg('path', { d: strokes.join(''), class: 'ink' }));
+  } else if (screen === 'diary') {
+    root.append(svg('path', { d: DIARY_SIGIL, class: 'ink' }));
   } else {
     root.append(svg('path', { d: 'M-9 0A4.5 4.5 0 0 1 0 0A4.5 4.5 0 0 0 9 0', class: 'ink' }));
   }

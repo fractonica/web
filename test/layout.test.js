@@ -46,7 +46,7 @@ function headerEnums(text) {
   for (const [, body, name] of text.matchAll(/typedef\s+enum\s+\w+\s*\{([^}]*)\}\s*(frc_\w+_t)\s*;/g)) {
     enums[name] = Object.fromEntries(
       body.split(',').map((member) => member.trim()).filter(Boolean).map((member) => {
-        const [, key, value] = member.match(/^(\w+)\s*=\s*(-?\d+)$/);
+        const [, key, value] = member.match(/^(\w+)\s*=\s*(-?(?:0x[0-9a-fA-F]+|\d+))$/);
         return [key, Number(value)];
       }),
     );
@@ -80,6 +80,8 @@ test('every enumerator of fractonica.h is in the binding\'s enum objects', { ski
     frc_path_op_t: [binding.PathOp, 'FRC_PATH_'],
     frc_civil_form_t: [binding.CivilForm, 'FRC_CIVIL_'],
     frc_bounce_t: [binding.Bounce, 'FRC_BOUNCE_'],
+    frc_shadow_kind_t: [binding.ShadowKind, 'FRC_SHADOW_'],
+    frc_ink_t: [binding.Ink, 'FRC_INK_'],
   };
   const enums = headerEnums(headerText());
   assert.deepEqual(Object.keys(enums).sort(), Object.keys(map).sort(), 'an enum was added to or removed from the header');
@@ -126,6 +128,10 @@ const SNAPSHOT = {
   frc_wave_interference_t: [36, 4, 'out:0W low:8W sum:16i velocity:20i2 net:28i sigma:32b carry:33b bounce:34B'],
   frc_wave_scale_t: [32, 8, 'out:0W product:8q phase:16I factor:20I times:24i'],
   frc_wave_pair_t: [48, 4, 'beat:0W carrier:8W first:16W2 second:32W2'],
+  frc_octant_t: [40, 8, 'value:0Q slip:8q start:16q end:24q index:32I'],
+  frc_moon_view_t: [176, 8, 't:0q sun_lon:8f sun_km:12f moon_lon:16f moon_lat:20f moon_km:24f obliquity:28f gmst:32f l:36f b:40f col:44B row:45B cell:46B shadow:47B waxing:48B sky_l:52f sky_b:56f alt:60f az:64f radius:68f lit:72f sub_lat:76f sub_lon:80f sun_lat:84f sun_lon_e:88f right:92f3 up:104f3 toward:116f3 sun:128f3 shadow_x:140f shadow_y:144f penumbra:148f umbra:152f ground_x:156f ground_y:160f greatest_lat:164f greatest_lon:168f gamma:172f'],
+  frc_raster_t: [16, 4, 'pixels:0P width:4H height:6H y0:8H rows:10H stride:12H'],
+  frc_earth_style_t: [16, 4, 'anchor_lat:0f anchor_lon:4f radius:8f draw:12H mirror:14B line:15B'],
 };
 
 test('the wasm32 layout of every struct is the one typed in here', () => {

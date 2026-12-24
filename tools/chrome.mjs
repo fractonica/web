@@ -24,6 +24,13 @@
  * once its first frame is drawn. `open` waits for that (and then for two
  * animation frames) before it returns.
  *
+ * Nothing here waits forever: every command has COMMAND_TIMEOUT to be
+ * answered, and a Chrome that exits or drops the connection fails every
+ * command still waiting at once (and every later one), so `close` ends too.
+ * A test's `before` and `after` hooks have no timeout of their own, so a lost
+ * Chrome used to hang a whole `make test` there (the Firefox driver had the
+ * same gap, see firefox.mjs).
+ *
  * Environment: CHROME = the browser binary (default: Google Chrome on macOS).
  */
 import { spawn } from 'node:child_process';
@@ -41,6 +48,8 @@ export const haveChrome = () => existsSync(CHROME);
 const START_TIMEOUT = 20000;
 const LOAD_TIMEOUT = 20000;
 const READY_TIMEOUT = 8000;
+/** How long one protocol command may go unanswered (a 222-page printToPDF takes a few seconds alone). */
+const COMMAND_TIMEOUT = 60000;
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -87,8 +96,12 @@ export async function launchChrome() {
 
   const socket = new WebSocket(endpoint);
   await new Promise((opened, fail) => {
-    socket.addEventListener('open', opened, { once: true });
-    socket.addEventListener('error', () => fail(new Error('could not connect to Chrome')), { once: true });
+    const timer = setTimeout(() => fail(new Error(`could not connect to Chrome within ${COMMAND_TIMEOUT} ms`)), COMMAND_TIMEOUT);
+    socket.addEventListener('open', () => (clearTimeout(timer), opened()), { once: true });
+    socket.addEventListener('error', () => (clearTimeout(timer), fail(new Error('could not connect to Chrome'))), { once: true });
+  }).catch((error) => {
+    child.kill('SIGKILL');
+    throw error;
   });
 
   /** Requests waiting for their answer, and listeners for protocol events, by session. */
@@ -107,11 +120,28 @@ export async function launchChrome() {
     }
   });
 
-  /** One protocol command; `sessionId` addresses a page. */
+  /** Why Chrome can no longer answer (it exited, or the connection dropped); null while it can. */
+  let lost = null;
+  const lose = (reason) => {
+    lost ??= reason;
+    for (const request of pending.values()) request.fail(new Error(`${request.method}: ${lost}`));
+    pending.clear();
+  };
+  socket.addEventListener('close', () => lose('the connection to Chrome closed'));
+  child.once('exit', (code, signal) => lose(`Chrome exited (${signal ?? code})`));
+
+  /** One protocol command, answered within COMMAND_TIMEOUT or failed; `sessionId` addresses a page. */
   const send = (method, params = {}, sessionId) =>
     new Promise((done, fail) => {
+      // a closed WebSocket drops what it is sent without a word: fail now instead
+      if (lost) return fail(new Error(`${method}: ${lost}`));
       const id = nextId++;
-      pending.set(id, { done, fail, method });
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        fail(new Error(`${method}: no answer from Chrome within ${COMMAND_TIMEOUT} ms`));
+      }, COMMAND_TIMEOUT);
+      const settle = (then) => (value) => (clearTimeout(timer), then(value));
+      pending.set(id, { done: settle(done), fail: settle(fail), method });
       socket.send(JSON.stringify({ id, method, params, sessionId }));
     });
 
@@ -229,13 +259,14 @@ export async function launchChrome() {
   }
 
   async function close() {
-    const exited = new Promise((done) => child.once('exit', done));
+    const exited = child.exitCode !== null || child.signalCode !== null ? Promise.resolve() : new Promise((done) => child.once('exit', done));
     try {
       await send('Browser.close');
     } catch {
       child.kill();
     }
-    await Promise.race([exited, sleep(3000).then(() => child.kill())]);
+    // still there 3 s on: no more asking
+    await Promise.race([exited, sleep(3000).then(() => child.kill('SIGKILL'))]);
     socket.close();
     await rm(profile, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
   }

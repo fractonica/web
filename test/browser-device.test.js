@@ -71,10 +71,10 @@ const HIT = (selector, owner = selector) => `(() => {
 test('touch targets: every small control answers a finger over 44 px, without taking its neighbour\'s box', { skip, timeout: 90000 }, async () => {
   const away = `${A}&at=1791470000&mode=pure&focus=6`;
   const views = [
-    [`${away}&screen=now`, ['.now-mark', '.mode-toggle', '.sigil-button']],
+    [`${away}&screen=now`, ['.now-mark', '.mode-toggle']],
     [`${A}&mode=pure&screen=ladder&level=6&focus=6`, ['.ladder-focus', '.mode-toggle']],
     [`${A}&mode=pure&screen=lens&level=6&focus=6`, ['.mode-toggle']],
-    [`${A}&mode=pure&screen=sequence&focus=6`, ['.seq-scrub', '.mode-toggle', '.sigil-button[data-screen="sequence"]']],
+    [`${A}&mode=pure&screen=sequence&focus=6`, ['.seq-scrub', '.mode-toggle']],
   ];
   for (const [query, controls] of views) {
     await withPage(query, PHONE, async (page) => {
@@ -82,6 +82,20 @@ test('touch targets: every small control answers a finger over 44 px, without ta
         const hit = await page.evaluate(HIT(selector));
         assert.equal(hit.centre, true, `${selector}: its own centre is its own`);
         assert.ok(hit.height >= 44 && hit.width >= 44, `${selector} ${hit.box}: hit area ${hit.width} x ${hit.height}`);
+      }
+    });
+  }
+  // the phone's sigils: nine in a row share its width (a ninth of 393 px is 43.7: 44 x 9 is wider than the phone),
+  // so each answers over the whole of its slot, side to side, and over 44 px of height
+  // (on NOW, and on the SEQUENCE, whose scrub stands just above them)
+  for (const [query, screens] of [[`${away}&screen=now`, ['now', 'ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math', 'calendar', 'diary']], [`${A}&mode=pure&screen=sequence&focus=6`, ['sequence']]]) {
+    await withPage(query, PHONE, async (page) => {
+      const slot = Math.floor(PHONE.width / (await page.evaluate('document.querySelectorAll(".sigil-button").length')));
+      for (const screen of screens) {
+        const selector = `.sigil-button[data-screen="${screen}"]`;
+        const hit = await page.evaluate(HIT(selector));
+        assert.equal(hit.centre, true, `${selector}: its own centre is its own`);
+        assert.ok(hit.width >= slot - 1 && hit.height >= 44, `${selector} ${hit.box}: hit area ${hit.width} x ${hit.height} (slot ${slot})`);
       }
     });
   }
@@ -144,6 +158,24 @@ test('touch targets: every small control answers a finger over 44 px, without ta
       await page.evaluate(`document.querySelector(${JSON.stringify(view)}).scrollIntoView({ block: "center" })`);
       await page.settle();
       const hit = await page.evaluate(HIT(selector, owner ?? selector));
+      assert.equal(hit.centre, true, `${selector}: its own centre is its own`);
+      assert.ok(hit.width >= 44 && hit.height >= 44, `${selector} ${hit.box}: hit area ${hit.width} x ${hit.height}`);
+    }
+  });
+  // the CALENDAR: a Nuclide back and on
+  await withPage(`${A}&mode=pure&screen=calendar&focus=6`, PHONE, async (page) => {
+    for (const selector of ['.cal-step[data-step="-1"]', '.cal-step[data-step="1"]']) {
+      const hit = await page.evaluate(HIT(selector));
+      assert.equal(hit.centre, true, `${selector}: its own centre is its own`);
+      assert.ok(hit.width >= 44 && hit.height >= 44, `${selector} ${hit.box}: hit area ${hit.width} x ${hit.height}`);
+    }
+  });
+  // the DIARY: a Delta back and on, a page size, an order, the printer, the second batch, the two exports, a jump
+  await withPage(`${A}&mode=pure&screen=diary&focus=6`, PHONE, async (page) => {
+    for (const selector of ['.cal-step[data-step="-1"]', '.cal-step[data-step="1"]', '.gl-choice[data-size="b6"]', '.gl-choice[data-order="stack"]', '.gl-choice[data-printer="two"]', '.gl-choice[data-backs="same"]', '.di-export[data-batch="fronts"]', '.di-export[data-batch="backs"]', '.di-jump[data-page="3"]']) {
+      await page.evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "center" })`);
+      await page.settle();
+      const hit = await page.evaluate(HIT(selector));
       assert.equal(hit.centre, true, `${selector}: its own centre is its own`);
       assert.ok(hit.width >= 44 && hit.height >= 44, `${selector} ${hit.box}: hit area ${hit.width} x ${hit.height}`);
     }

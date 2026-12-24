@@ -119,7 +119,7 @@ test('the binding itself, called in the page: BigInt in, a frozen struct out', {
 
 test('PURE mode leaves no Earth text anywhere a user can reach; EARTH mode adds it, led by the Earth sign', { skip, timeout: 120000 }, async () => {
   for (const viewport of [PHONE, DESKTOP]) {
-    for (const screen of ['now', 'ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math']) {
+    for (const screen of ['now', 'ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math', 'calendar', 'diary']) {
       for (const focus of screen === 'now' ? [0, 6, 13] : [6]) {
         const page = await chrome.open(`${server.url}?${VECTOR_A}&mode=pure&screen=${screen}&focus=${focus}`, viewport);
         try {
@@ -201,14 +201,14 @@ test('navigation: keys, the limb, the wheel, the centre, the sigils, Escape', { 
     assert.match(await page.evaluate('location.search'), /screen=lens&focus=6&level=6/);
     await page.key('Escape');
     assert.deepEqual(await page.evaluate(state), ['now', 'pure', 'phone', 6]);
-    // the seven sigils, by their words
-    for (const screen of ['ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math', 'now']) {
+    // the nine sigils, by their words
+    for (const screen of ['ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math', 'calendar', 'diary', 'now']) {
       await page.evaluate(`document.querySelector('.sigil-button[data-screen="${screen}"]').click()`);
       await page.settle();
       assert.equal((await page.evaluate(state))[0], screen);
       assert.equal(await page.evaluate('document.querySelector(".sigil-button[aria-current]").textContent'), screen.toUpperCase());
     }
-    assert.deepEqual(await page.evaluate('[...document.querySelectorAll(".sigil-button")].map((b) => b.textContent)'), ['NOW', 'LADDER', 'LENS', 'WAVE', 'SEQUENCE', 'GLYPHS', 'MATH']);
+    assert.deepEqual(await page.evaluate('[...document.querySelectorAll(".sigil-button")].map((b) => b.textContent)'), ['NOW', 'LADDER', 'LENS', 'WAVE', 'SEQUENCE', 'GLYPHS', 'MATH', 'CALENDAR', 'DIARY']);
     // everything interactive can be reached with Tab and shows a focus ring
     const reached = new Set();
     for (let i = 0; i < 12; i++) {
@@ -252,7 +252,7 @@ test('a change of focus repaints the instrument, also while time is frozen (the 
 });
 
 test('the cursor: away from the present every screen shows the way back', { skip, timeout: 60000 }, async () => {
-  for (const screen of ['now', 'ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math']) {
+  for (const screen of ['now', 'ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math', 'calendar', 'diary']) {
     const page = await chrome.open(`${server.url}?${VECTOR_A}&at=1791470000&mode=pure&screen=${screen}&focus=6`, screen === 'now' ? PHONE : DESKTOP);
     try {
       assert.equal(await page.evaluate('document.documentElement.dataset.stamp'), 'α#6 β#4 γ#4 δ#2 ε#7 35η 11ι 13λ 22ν', 'the scrubbed instant is shown');

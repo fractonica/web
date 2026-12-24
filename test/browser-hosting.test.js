@@ -92,7 +92,7 @@ test('under a sub-path every request is relative and answered; offline, every sc
     // the network goes away
     await page.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
     const before = await page.evaluate('performance.getEntriesByType("resource").length');
-    for (const screen of ['ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math', 'now']) {
+    for (const screen of ['ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math', 'calendar', 'diary', 'now']) {
       await page.evaluate(`document.querySelector('.sigil-button[data-screen="${screen}"]').click()`);
       await page.settle();
       assert.equal(await page.evaluate('document.querySelector("#app").dataset.screen'), screen);

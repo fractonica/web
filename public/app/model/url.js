@@ -11,7 +11,7 @@
  * An instant outside what a JavaScript Date can hold (±8.64e15 ms) is dropped like any malformed
  * value: the platform's zone and timers could not follow it.
  *   &mode=pure|earth
- *   &screen=now|ladder|lens|wave|sequence|glyphs|math
+ *   &screen=now|ladder|lens|wave|sequence|glyphs|math|calendar|diary
  *   &focus=<level 0..13>           the instrument's focused level (zero-based: 6 = Helion)
  *   &level=<level 0..62>           the level the lens inspects, and the rung the ladder is turned to
  *   &theme=astrolabe|basalt
@@ -20,7 +20,7 @@
  * (the store then falls back to what is remembered, then to the default).
  */
 
-export const SCREENS = Object.freeze(['now', 'ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math']);
+export const SCREENS = Object.freeze(['now', 'ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math', 'calendar', 'diary']);
 export const MODES = Object.freeze(['pure', 'earth']);
 /** Focusable levels: depths 1 - 14 (design ruling 9). */
 export const FOCUS_MIN = 0;

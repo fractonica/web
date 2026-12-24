@@ -1,0 +1,766 @@
+/*
+ * diary.css - the DIARY screen (screens/diary/): its head, a body that scrolls, the settings (a column beside
+ * the preview on a desktop, above it on a phone), the preview's leaves (paper boxes, a spread or a side of a
+ * sheet each); the ink of the pages (one SVG each, its units millimetres: diary-pages.js); and the print, which
+ * shows only #diary-print (diary.js builds it, one box per side of paper, and adds the @page rule of its size).
+ * RULE (as in app.css): no colour and no font family here, only the custom properties generated from
+ * app/design/tokens.js. The pages use the paper's (--p-*), the same in every theme; the screen around them the
+ * theme's.
+ *
+ * --top is where the content begins: the phone keeps the corner marks above it.
+ */
+
+.diary-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  --top: 52px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#app[data-layout='phone'] .diary-screen {
+  --top: var(--inset-top);
+}
+
+.di-head {
+  flex: 0 0 auto;
+  padding: calc(var(--top) - 14px) 20px 0;
+  pointer-events: none;
+}
+
+.di-head .title {
+  font-size: 8.5px;
+  line-height: 10px;
+  color: var(--c-ash);
+}
+
+.di-head .sub {
+  margin-top: 6px;
+  font-size: 6.5px;
+  line-height: 8px;
+  color: var(--c-etch3);
+  white-space: normal;
+}
+
+#app[data-layout='desktop'] .di-head {
+  padding-left: 62px;
+}
+
+/* the body scrolls (the preview's observer watches it): the settings, then the preview */
+.di-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 18px 20px 30px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 30px;
+  align-content: start;
+}
+
+.di-body::-webkit-scrollbar {
+  display: none;
+}
+
+#app[data-layout='desktop'] .di-body {
+  padding: 22px 40px 32px 62px;
+  grid-template-columns: 236px minmax(0, 1fr);
+  column-gap: 44px;
+}
+
+/* ---------------------------------------------------------- the settings */
+
+.di-side {
+  min-width: 0;
+}
+
+/* on a desktop the settings stay in view while the pages scroll by (and scroll themselves where too tall) */
+#app[data-layout='desktop'] .di-side {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: calc(100dvh - var(--top) - 64px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding-bottom: 12px;
+}
+
+#app[data-layout='desktop'] .di-side::-webkit-scrollbar {
+  display: none;
+}
+
+.di-delta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--c-etch1);
+}
+
+.di-d-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.di-d-term {
+  font-size: 13px;
+  line-height: 1;
+  font-weight: var(--w-value);
+  color: var(--c-bone);
+  white-space: pre;
+}
+
+.di-d-name {
+  margin: 8px 0 0;
+  font-family: var(--font-reading);
+  font-weight: var(--w-reading);
+  font-size: 24px;
+  line-height: 1.05;
+  color: var(--c-bone);
+  overflow-wrap: anywhere;
+}
+
+.di-d-date {
+  margin-top: 7px;
+  font-size: 9.5px;
+  line-height: 11px;
+  letter-spacing: var(--track-date);
+  color: var(--c-ash);
+  white-space: nowrap;
+}
+
+.di-d-earth {
+  margin-top: 6px;
+  font-size: 9.5px;
+  line-height: 11px;
+}
+
+.di-group {
+  margin-top: 16px;
+}
+
+.di-label {
+  margin-bottom: 8px;
+  font-size: 6.5px;
+  line-height: 8px;
+  color: var(--c-ash);
+}
+
+.di-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* narrower than the GLYPHS screen's choices, never under a finger's 44 px */
+.di-choices .gl-choice {
+  min-width: 44px;
+  padding: 7px 9px;
+}
+
+.di-summary {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--c-etch1);
+  font-size: 6.5px;
+  line-height: 11px;
+  color: var(--c-ash);
+  white-space: normal;
+}
+
+.gl-choice.di-export {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 11px 10px;
+  border-color: var(--c-lumen-dim);
+  color: var(--c-lumen);
+  font-size: 7.5px;
+  line-height: 9px;
+}
+
+.gl-choice.di-export:hover,
+.gl-choice.di-export:focus-visible {
+  border-color: var(--c-lumen);
+}
+
+/* the print box built, its Earths loading */
+.gl-choice.di-export[aria-busy='true'] {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+.di-how {
+  margin: 14px 0 0;
+  padding: 0 0 0 12px;
+  font-size: 6.5px;
+  line-height: 10px;
+  color: var(--c-etch3);
+}
+
+.di-how li {
+  margin-top: 5px;
+  white-space: normal;
+}
+
+.di-how li::marker {
+  font-family: var(--font-reading);
+  font-size: 7.5px;
+}
+
+/* ------------------------------------------------------------ the preview */
+
+.di-preview {
+  min-width: 0;
+}
+
+/* the jumps: on a desktop they stay at the top of the body as the pages go by */
+.di-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 4px 0 12px;
+}
+
+#app[data-layout='desktop'] .di-jumps {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--c-void);
+  border-bottom: 1px solid var(--c-etch1);
+}
+
+/* on a phone a row that wraps keeps a finger's 44 px between its lines (a choice is 22 to 24 px tall) */
+#app[data-layout='phone'] .di-choices,
+#app[data-layout='phone'] .di-jumps {
+  row-gap: 22px;
+}
+
+.gl-choice.di-jump {
+  min-width: 44px;
+  padding: 6px 7px;
+}
+
+.di-leaves {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+  padding-top: 14px;
+}
+
+.di-leaf {
+  width: 100%;
+  max-width: 880px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.di-pair {
+  width: 100%;
+  display: flex;
+  box-shadow: 0 0 0 1px var(--p-desk);
+}
+
+/* a side printed with its back turned: drawn turned, as it comes out of the printer */
+.di-leaf.turned .di-pair {
+  transform: rotate(180deg);
+}
+
+.di-page {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  background: var(--p-paper);
+  overflow: hidden;
+}
+
+/* as the book opens: the binding between the two pages of a spread; nothing before the cover */
+.di-leaves[data-order='pages'] .di-pair {
+  box-shadow: none;
+}
+
+.di-leaves[data-order='pages'] .di-page.empty {
+  visibility: hidden;
+}
+
+.di-leaves[data-order='pages'] .di-page:not(.empty) + .di-page {
+  box-shadow: inset 1px 0 0 var(--p-hair);
+}
+
+/* two pages on a sheet: where it is cut or folded */
+.di-leaves:not([data-order='pages']) .di-page + .di-page::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-left: 1px dashed var(--p-faint);
+  pointer-events: none;
+}
+
+.di-leaf-label {
+  margin-top: 8px;
+  font-size: 6.5px;
+  line-height: 8px;
+  color: var(--c-etch3);
+}
+
+/* a link on a page (the index's rows, the edge tabs): the PDF's link, a button in the preview */
+.di-link {
+  position: absolute;
+  display: block;
+  border-radius: 1px;
+}
+
+.di-link:hover,
+.di-link:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--p-lit);
+}
+
+/* --------------------------------------------------------- the pages' ink */
+
+.dp {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.dp text {
+  fill: var(--p-ink);
+  stroke: none;
+  font-family: var(--font-reading);
+  font-weight: var(--w-value);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-kerning: normal;
+}
+
+.dp .t-caps {
+  font-family: var(--font-caps);
+  font-weight: var(--w-caps);
+  letter-spacing: var(--track-caps);
+}
+
+.dp .t-caps.p-wide {
+  letter-spacing: calc(var(--track-caps) * 2.2);
+}
+
+.dp .t-read.p-thin {
+  font-weight: var(--w-reading);
+}
+
+.dp text.p-ink {
+  fill: var(--p-ink);
+}
+
+.dp text.p-soft,
+.dp .u {
+  fill: var(--p-soft);
+}
+
+.dp text.p-faint,
+.dp text.p-faint .u {
+  fill: var(--p-faint);
+}
+
+.dp text.p-lit,
+.dp text.p-lit .u {
+  fill: var(--p-lit);
+}
+
+.dp text.p-closing {
+  fill: var(--p-closing);
+}
+
+.dp .t-earth {
+  fill: var(--p-soft);
+  font-family: var(--font-reading);
+  font-weight: var(--w-earth);
+  font-style: var(--earth-style);
+}
+
+.dp .t-earth .sign {
+  font-style: normal;
+}
+
+/* lines: writing lines, rules, the grid, the waves' arcs */
+.dp .l {
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dp .l.p-hair {
+  stroke: var(--p-hair);
+}
+
+.dp .l.p-faint {
+  stroke: var(--p-faint);
+}
+
+.dp .l.p-soft {
+  stroke: var(--p-soft);
+}
+
+.dp .l.p-lit {
+  stroke: var(--p-lit);
+}
+
+/* the grid's closing 77th cell */
+.dp .l.p-closing {
+  stroke: var(--p-closing);
+}
+
+.dp .now-dot {
+  fill: var(--p-lit);
+  stroke: var(--p-paper);
+  stroke-width: 0.25;
+}
+
+/* the quinary glyph: its strokes, and its dot */
+.dp .g {
+  color: var(--p-ink);
+}
+
+.dp .g.p-sol {
+  color: var(--p-sol);
+}
+
+.dp .g.p-faint {
+  color: var(--p-faint);
+}
+
+.dp .g.p-lit {
+  color: var(--p-lit);
+}
+
+.dp .g path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dp .g path.dot {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* the Earth's frame (diary-earth.js): the cell its path starts in */
+.dp .sky-cell {
+  fill: var(--p-hair);
+}
+
+/* a threshold of the glossary's lens */
+.dp .th-dot {
+  fill: var(--p-ink);
+  stroke: var(--p-paper);
+  stroke-width: 0.25;
+}
+
+/* the Pentad's mark (NOW's, app.css), on paper */
+.dp .pentad-mark {
+  color: var(--p-sol);
+}
+
+.dp .pentad-mark.faint {
+  color: var(--p-faint);
+}
+
+.dp .pentad-mark .vertex {
+  fill: var(--p-paper);
+}
+
+.dp .pentad-mark .vertex.lit {
+  fill: currentColor;
+}
+
+.dp .pentad-mark .numeral {
+  fill: currentColor;
+}
+
+/* the edge tabs: a block of ink at the outer edge, its Nuclide's number cut out of it */
+.dp .tab-block {
+  fill: var(--p-ink);
+}
+
+.dp text.tab-label {
+  fill: var(--p-paper);
+  font-weight: var(--w-earth);
+}
+
+/* ------------------------------------------------------ the glossary's prose
+   HTML in a page's foreignObject (diary-ink.js `prose`): laid out ten times larger and drawn scaled down, so a px
+   here is a tenth of a millimetre of paper (2px a hair of 0.2 mm). Type sizes are set by the page, in px. */
+
+.dp-prose {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: var(--p-ink);
+  font-family: var(--font-reading);
+  font-weight: var(--w-earth); /* the plain weight (400): prose is read on paper, at its size */
+  line-height: 1.42;
+  font-kerning: normal;
+  font-variant-numeric: lining-nums;
+}
+
+.dp-prose p {
+  margin: 0 0 0.6em;
+}
+
+.dp-gl .caps {
+  color: var(--p-ink);
+}
+
+.dp-gl .gl-caption {
+  color: var(--p-soft);
+  line-height: 1.2; /* glyphs.css's .gl-caption (8 px) would clip it at the page's top */
+  margin-bottom: 1.2em;
+}
+
+.dp-gl .gl-title {
+  margin: 0.9em 0 0.6em;
+  line-height: 1.2;
+}
+
+.dp-gl .gl-caption + .gl-title {
+  margin-top: 0;
+}
+
+.dp-gl .gl-subtitle {
+  margin: 0.8em 0 0.3em;
+  line-height: 1.2;
+}
+
+.dp-gl .gl-note {
+  color: var(--p-soft);
+  font-size: 0.74em;
+  line-height: 1.3; /* not glyphs.css's .gl-note (8 px) */
+  white-space: normal;
+  margin: 0 0 0.9em;
+}
+
+.dp-gl .gl-figure {
+  margin: 0.2em 0 0.8em;
+}
+
+.dp-gl .p-soft {
+  color: var(--p-soft);
+}
+
+.dp-gl .earth {
+  color: var(--p-soft);
+  font-weight: var(--w-earth);
+  font-style: var(--earth-style);
+}
+
+/* a figure set in the prose: sized by the page (CSSOM), its ink the pages' */
+.dp.dp-figure {
+  overflow: visible;
+}
+
+/* the ladder */
+.gl-ladder {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums lining-nums;
+  margin: 0 0 0.9em;
+}
+
+.gl-ladder th {
+  text-align: left;
+  color: var(--p-soft);
+  font-size: 0.66em;
+  font-weight: var(--w-caps);
+  padding: 0 0.6em 0.5em 0;
+}
+
+.gl-ladder td {
+  padding: 0.22em 0.6em 0.22em 0;
+  border-top: 2px solid var(--p-hair);
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+.gl-ladder .gl-letter {
+  width: 1.6em;
+  font-size: 1.45em;
+  font-weight: var(--w-value);
+  line-height: 1.1;
+}
+
+.gl-ladder .gl-word {
+  font-size: 0.74em;
+}
+
+.gl-ladder th:last-child,
+.gl-ladder td:last-child,
+.gl-ladder .gl-length {
+  text-align: right;
+}
+
+.gl-ladder td:last-child,
+.gl-ladder th:last-child {
+  padding-right: 0;
+}
+
+.gl-ladder .k-between td,
+.dp-gl .gl-ladder .k-between .caps {
+  color: var(--p-soft);
+}
+
+.gl-ladder .k-between .gl-letter {
+  color: var(--p-faint);
+}
+
+/* the names: a column per ζ, its eleven names filling the page */
+.gl-names {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  column-gap: 0.8em;
+}
+
+.gl-zeta {
+  display: grid;
+  grid-template-rows: repeat(11, 1fr);
+}
+
+.gl-name {
+  border-top: 2px solid var(--p-hair);
+  padding: 0.4em 0 0.3em;
+  overflow: hidden;
+}
+
+.gl-n {
+  font-size: 1.04em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.gl-term {
+  color: var(--p-soft);
+  font-size: 0.74em;
+  font-weight: var(--w-value);
+}
+
+.dp-gl .gl-meaning {
+  color: var(--p-soft);
+  white-space: normal;
+  font-size: 0.6em;
+  line-height: 1.3;
+  margin-top: 0.3em;
+}
+
+.gl-name.closing .gl-nm {
+  color: var(--p-closing);
+}
+
+/* ---------------------------------------------------------------- print */
+
+#diary-print {
+  display: none;
+}
+
+@media print {
+  :root:has(> body.diary-printing),
+  body.diary-printing {
+    height: auto !important;
+    overflow: visible !important;
+    background: none !important;
+  }
+
+  body.diary-printing > :not(#diary-print) {
+    display: none !important;
+  }
+
+  body.diary-printing #diary-print {
+    display: block;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /*
+   * A side of paper is a page: at the paper's size (--side-w, --side-h, set by diary.js), or, where the page it
+   * gets is smaller (a printer's margins, a margin chosen in the dialog), scaled down to fit it, whole. At the
+   * paper's size on a smaller page the last millimetres of every side ran onto a page of their own (the owner,
+   * 2026-12-15: "dividing line adds some extra blank pages"; the cut line was all that showed on them). In print
+   * 100vw x 100vh is the page's area; half a pixel spare, so that rounding never makes the side a hair too tall.
+   * A browser without lengths divided into numbers prints at the paper's size.
+   */
+  #diary-print {
+    --fit: 1;
+  }
+
+  @supports (scale: calc(1px / 1px)) {
+    #diary-print {
+      --fit: min(1, calc((100vw - 0.5px) / var(--side-w)), calc((100vh - 0.5px) / var(--side-h)));
+    }
+  }
+
+  .dp-side {
+    position: relative;
+    overflow: hidden;
+    width: calc(var(--side-w) * var(--fit));
+    height: calc(var(--side-h) * var(--fit));
+    margin: 0 auto;
+    break-after: page;
+    break-inside: avoid;
+  }
+
+  .dp-side:last-child {
+    break-after: auto;
+  }
+
+  .dp-fit {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--side-w);
+    height: var(--side-h);
+    transform-origin: 0 0;
+    scale: var(--fit);
+  }
+
+  .dp-inner {
+    position: absolute;
+    inset: 0;
+  }
+
+  .dp-inner.turned {
+    transform: rotate(180deg);
+  }
+
+  .dp-page {
+    position: absolute;
+    top: 0;
+  }
+
+  .dp-link {
+    position: absolute;
+    display: block;
+  }
+
+  /* two pages on a sheet: where it is cut or folded (the preview's dashed line, at the sheet's middle) */
+  .dp-cut {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    margin-left: -0.1mm;
+    border-left: 0.2mm dashed var(--p-faint);
+    pointer-events: none;
+  }
+}

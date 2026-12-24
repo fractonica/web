@@ -149,6 +149,30 @@ export const CivilForm = Object.freeze({
 /** How a raw amplitude came back onto the wave (frc_bounce_t, SPEC 17.2). */
 export const Bounce = Object.freeze({ NONE: 0, CREST: 1, TROUGH: 2, TOUCH: 3 });
 
+/** The Moon's shadow on the Earth (frc_shadow_kind_t, SPEC 19). */
+export const ShadowKind = Object.freeze({ NONE: 0, PARTIAL: 1, ANNULAR: 2, TOTAL: 3 });
+
+/**
+ * What a pixel of a raster shows (frc_ink_t, SPEC 19). Below 0x20 the Earth's
+ * surface as flags (EARTH | LAND | NIGHT | PENUMBRA | UMBRA, 0 is space); from
+ * 0x20 one mark each. Every value is below 0x40.
+ */
+export const Ink = Object.freeze({
+  SPACE: 0x00, EARTH: 0x01, LAND: 0x02, NIGHT: 0x04, PENUMBRA: 0x08, UMBRA: 0x10,
+  LIMB: 0x20, TERMINATOR: 0x21, EQUATOR: 0x22, TROPIC: 0x23, POLAR: 0x24, AXIS: 0x25, POLE: 0x26,
+  SUBSOLAR: 0x27, ANCHOR: 0x28, ANCHOR_FAR: 0x29, MIRROR: 0x2a,
+  FRAME: 0x30, GRID: 0x31, CELL: 0x32, PATH: 0x33, TICK: 0x34, LONG_TICK: 0x35, ARROW: 0x36, START: 0x37,
+});
+
+/** What a raster of the Earth draws (FRC_DRAW_*, flags of `style.draw`). */
+export const Draw = Object.freeze({
+  LAND: 0x1, NIGHT: 0x2, GRID: 0x4, TERMINATOR: 0x8, SHADOW: 0x10, SUBSOLAR: 0x20, ANCHOR: 0x40, AXIS: 0x80, LIMB: 0x100,
+  ALL: 0x1ff,
+});
+
+/** How the mirror pair folds the Earth (FRC_MIRROR_*, `style.mirror`). */
+export const Mirror = Object.freeze({ VIEW: 0, AXIS: 1 });
+
 /** Each enum above with the prefix its members carry in fractonica.h. */
 const ENUMS = [
   [Status, ''],
@@ -163,6 +187,10 @@ const ENUMS = [
   [PathOp, 'FRC_PATH_'],
   [CivilForm, 'FRC_CIVIL_'],
   [Bounce, 'FRC_BOUNCE_'],
+  [ShadowKind, 'FRC_SHADOW_'],
+  [Ink, 'FRC_INK_'],
+  [Draw, 'FRC_DRAW_'],
+  [Mirror, 'FRC_MIRROR_'],
 ];
 
 /** "FRC_UNIT_ALPHA", "FRC_PEAK", ...: the header names of every member above. */
@@ -330,6 +358,10 @@ class Machine {
       waveInterference: need(layout, 'frc_wave_interference_t', 'out', 'low', 'sum', 'velocity', 'net', 'sigma', 'carry', 'bounce'),
       waveScale: need(layout, 'frc_wave_scale_t', 'out', 'product', 'phase', 'factor', 'times'),
       wavePair: need(layout, 'frc_wave_pair_t', 'beat', 'carrier', 'first', 'second'),
+      octant: need(layout, 'frc_octant_t', 'value', 'slip', 'start', 'end', 'index'),
+      moonView: need(layout, 'frc_moon_view_t', ...MOON_VIEW_FIELDS),
+      raster: need(layout, 'frc_raster_t', 'pixels', 'width', 'height', 'y0', 'rows', 'stride'),
+      earthStyle: need(layout, 'frc_earth_style_t', 'anchor_lat', 'anchor_lon', 'radius', 'draw', 'mirror', 'line'),
     };
     /** The whole table as the module gave it, for the layout test. */
     this.layout = layout;
@@ -450,7 +482,7 @@ class Machine {
       case 'b': view.setInt8(at, i8(value, what)); break;
       case 'H': view.setUint16(at, u16(value, what), true); break;
       case 'h': view.setInt16(at, i16(value, what), true); break;
-      case 'I': view.setUint32(at, u32(value, what), true); break;
+      case 'I': case 'P': view.setUint32(at, u32(value, what), true); break;
       case 'i': view.setInt32(at, i32(value, what), true); break;
       case 'Q': view.setBigUint64(at, u64(value, what), true); break;
       case 'q': view.setBigInt64(at, i64(value, what), true); break;
@@ -856,6 +888,94 @@ function writeCivil(m, civil) {
   return p;
 }
 
+function readOctant(m, p) {
+  const s = m.S.octant;
+  return freeze({
+    value: m.get(p, s.value),
+    slip: m.get(p, s.slip),
+    start: m.time(m.get(p, s.start)),
+    end: m.time(m.get(p, s.end)),
+    index: m.get(p, s.index),
+  });
+}
+
+/** Every field of frc_moon_view_t, in the header's order (read and written whole). */
+const MOON_VIEW_FIELDS = [
+  't', 'sun_lon', 'sun_km', 'moon_lon', 'moon_lat', 'moon_km', 'obliquity', 'gmst', 'l', 'b',
+  'col', 'row', 'cell', 'shadow', 'waxing', 'sky_l', 'sky_b', 'alt', 'az', 'radius', 'lit',
+  'sub_lat', 'sub_lon', 'sun_lat', 'sun_lon_e', 'right', 'up', 'toward', 'sun',
+  'shadow_x', 'shadow_y', 'penumbra', 'umbra', 'ground_x', 'ground_y', 'greatest_lat', 'greatest_lon', 'gamma',
+];
+const camel = (name) => name.replace(/_(\w)/g, (_, c) => c.toUpperCase());
+
+/** frc_moon_view_t -> { t, sunLon, ..., right: [x, y, z], ..., waxing: boolean }. */
+function readMoonView(m, p) {
+  const s = m.S.moonView;
+  const view = {};
+  for (const name of MOON_VIEW_FIELDS) {
+    const f = s[name];
+    if (f.count > 1) {
+      const list = [];
+      for (let i = 0; i < f.count; i++) list.push(m.get(p, f, i));
+      view[camel(name)] = freeze(list);
+    } else if (name === 't') {
+      view.t = m.time(m.get(p, f));
+    } else {
+      view[camel(name)] = m.get(p, f);
+    }
+  }
+  view.waxing = view.waxing !== 0;
+  return freeze(view);
+}
+
+/** A view as moonView returned it, back into the module (for project / unproject / the rasters). */
+function writeMoonView(m, view, what = 'view') {
+  const s = m.S.moonView;
+  const p = m.alloc(s.size);
+  object(view, what);
+  for (const name of MOON_VIEW_FIELDS) {
+    const key = camel(name);
+    const f = s[name];
+    if (f.count > 1) {
+      const list = view[key];
+      if (!Array.isArray(list) || list.length !== f.count) throw argError(`${what}.${key}`, list, `an array of ${f.count} numbers`);
+      for (let i = 0; i < f.count; i++) m.set(p, f, list[i], `${what}.${key}[${i}]`, i);
+    } else if (name === 't') {
+      m.set(p, f, m.timeIn(view.t, `${what}.t`), `${what}.t`);
+    } else if (name === 'waxing') {
+      m.set(p, f, flag(view.waxing), `${what}.waxing`);
+    } else {
+      m.set(p, f, view[key], `${what}.${key}`);
+    }
+  }
+  return p;
+}
+
+/**
+ * frc_earth_style_t from { anchorLat, anchorLon, radius, draw, mirror, line }; every field may be left out:
+ * anchor 0, 0; radius 0 (fit the image); draw Draw.ALL; mirror Mirror.VIEW; line 0 (one pixel).
+ */
+function writeEarthStyle(m, style = {}) {
+  const s = m.S.earthStyle;
+  const p = m.alloc(s.size);
+  object(style, 'style');
+  m.set(p, s.anchor_lat, style.anchorLat ?? 0, 'style.anchorLat');
+  m.set(p, s.anchor_lon, style.anchorLon ?? 0, 'style.anchorLon');
+  m.set(p, s.radius, style.radius ?? 0, 'style.radius');
+  m.set(p, s.draw, style.draw ?? Draw.ALL, 'style.draw');
+  m.set(p, s.mirror, style.mirror ?? Mirror.VIEW, 'style.mirror');
+  m.set(p, s.line, style.line ?? 0, 'style.line');
+  return p;
+}
+
+/** Float pairs (frc_moon_path's lb) from a Float32Array or an array of numbers, into scratch. */
+function writeFloats(m, values, what) {
+  if (!(values instanceof Float32Array) && !Array.isArray(values)) throw argError(what, values, 'a Float32Array or an array of numbers');
+  const p = m.alloc(values.length * 4);
+  for (let i = 0; i < values.length; i++) m.view.setFloat32(p + 4 * i, float(values[i], `${what}[${i}]`), true);
+  return p;
+}
+
 /* ========================================================================== */
 /* 5. Catalogue: everything that is read at an instant                        */
 /* ========================================================================== */
@@ -1121,6 +1241,45 @@ export class Catalogue {
     return m.time(m.x.frc_span_next_change_since(this.#p, instant(origin, 'origin'), instant(t, 't'), u8(maxParts, 'maxParts')));
   }
 
+  /* ---- Octant (SPEC 18) ---------------------------------------------------- */
+
+  /**
+   * The Octant running at `t`: { value, slip, start, end, index }. `value` (BigInt) is the 15 octal digits
+   * of the year of 2^45 υ, the first an eighth of it, the last the υ (octantDigit, formatOctal); `slip`
+   * (BigInt, signed) is the same ticks counted against the mean tropical year since E[0], less `value` and
+   * the whole Octants before. `end` is null when the catalogue ends first.
+   */
+  octantAt(t) {
+    const m = this.#m;
+    m.begin();
+    const out = m.alloc(m.S.octant.size);
+    m.ok(m.x.frc_octant_at(this.#p, instant(t, 't'), out), 'frc_octant_at');
+    return readOctant(m, out);
+  }
+
+  /** Octant `index` (0 begins at the first eclipse): its start and end, value 0 and the slip at its start. */
+  octantByIndex(index) {
+    const m = this.#m;
+    m.begin();
+    const out = m.alloc(m.S.octant.size);
+    m.ok(m.x.frc_octant_by_index(this.#p, u32(index, 'index'), out), 'frc_octant_by_index');
+    return readOctant(m, out);
+  }
+
+  /* ---- the Earth from the Moon (SPEC 19) ------------------------------------ */
+
+  /**
+   * The anchor: the point of greatest eclipse of the next eclipse at or after `t`, { lat, lon, eclipse }
+   * (degrees; `eclipse` its instant). FRC_ERR_RANGE after the last one.
+   */
+  moonAnchor(t) {
+    const m = this.#m;
+    m.begin();
+    const out = m.alloc(16);
+    m.ok(m.x.frc_moon_anchor(this.#p, instant(t, 't'), out, out + 4, out + 8), 'frc_moon_anchor');
+    return freeze({ lat: m.view.getFloat32(out, true), lon: m.view.getFloat32(out + 4, true), eclipse: m.time(m.view.getBigInt64(out + 8, true)) });
+  }
+
   /* ---- the ladder's scale (SPEC 16.1) ------------------------------------ */
 
   /** The Saros interval that holds `t`, { num, den } milliseconds: what the clock is doing then. */
@@ -1172,7 +1331,8 @@ export class Fractonica {
      * UNIT_COUNT, RATE_COUNT, MEDIUM_COUNT, SCI_DIGITS, PREFIX_FACTORS_SIZE (429), GLYPH_UNIT, GLYPH_INK,
      * GLYPH_DOT_RADIUS, GLYPH_DOT_Y, FRAC_HALF, FRAC_QUARTER, US_PER_SECOND,
      * VERSION_MAJOR / MINOR / PATCH, PI (the core's float); as BigInt:
-     * US_PER_DAY, INTERVAL_REFERENCE_MS, GREGORIAN_REFORM_MS.
+     * US_PER_DAY, INTERVAL_REFERENCE_MS, GREGORIAN_REFORM_MS, OCTANT_YEAR_US. Also OCTANT_LEVEL,
+     * OCTANT_BITS, OCTANT_DIGITS (SPEC 18) and FRAME_CELLS (SPEC 19.1).
      * (Enumerators are the exported enum objects; FRC_TIME_NONE is null.)
      */
     this.constants = freeze({
@@ -1189,6 +1349,8 @@ export class Fractonica {
     this.saros141 = new Catalogue(m, m.x.frcw_saros_141());
     /** The 2010-2028 interval of Saros 141, the one SPEC's tables use: { num, den } ms. */
     this.referenceInterval = freeze({ num: m.constants.FRC_INTERVAL_REFERENCE_MS, den: 1n });
+    /** The Moon's frame of the Earth (SPEC 19.1), the core's: { cells: 8, half: 8.25, cell: 2.0625 } degrees. */
+    this.frame = freeze({ cells: m.constants.FRC_FRAME_CELLS, half: m.x.frcw_frame_half(), cell: m.x.frcw_frame_cell() });
     freeze(this);
   }
 
@@ -2157,6 +2319,154 @@ export class Fractonica {
 
   cos(radians) {
     return this.#m.x.frc_cos(float(radians, 'radians'));
+  }
+
+  /* ---- Octant digits (SPEC 18.2) -------------------------------------------- */
+
+  /** Digit `k` (1..15) of an Octant's value: 1 is the eighth of the year, 15 the υ; 0 for k outside. */
+  octantDigit(value, k) {
+    return this.#m.x.frc_octant_digit(u64(value, 'value'), u8(k, 'k'));
+  }
+
+  /**
+   * An integer in octal, zero-padded to `digits` (1..22), "−" for a negative one, grouped by threes with
+   * U+202F when `grouped`: formatOctal(o.value, 15, true) is "302 421 515 004 700".
+   */
+  formatOctal(value, digits = 15, grouped = true) {
+    const m = this.#m;
+    m.begin();
+    return m.text('frc_format_octal', (buf, size) => m.x.frc_format_octal(i64(value, 'value'), u8(digits, 'digits'), flag(grouped), buf, size));
+  }
+
+  /* ---- the Earth from the Moon (SPEC 19) ------------------------------------ */
+
+  /**
+   * The Earth seen from an observatory on the Moon at `t`, from the site (siteLat, siteLon), selenographic
+   * degrees, east positive; 0, 0 is Sinus Medii. Every field of frc_moon_view_t in camelCase: the Sun and the
+   * Moon (sunLon, sunKm, moonLon, moonLat, moonKm, obliquity, gmst), the libration l, b and its cell
+   * (col, row, cell = 8 row + col), the site's sky (skyL, skyB, alt, az, radius), the Earth's face (lit,
+   * waxing, subLat, subLon, sunLat, sunLonE, right, up, toward, sun) and the shadow (shadow: ShadowKind,
+   * shadowX, shadowY, penumbra, umbra, groundX, groundY, greatestLat, greatestLon, gamma). Valid
+   * 1000-01-01 .. 3000-01-01 (FRC_ERR_RANGE outside).
+   */
+  moonView(t, siteLat = 0, siteLon = 0) {
+    const m = this.#m;
+    m.begin();
+    const out = m.alloc(m.S.moonView.size);
+    m.ok(m.x.frc_moon_view(instant(t, 't'), float(siteLat, 'siteLat'), float(siteLon, 'siteLon'), out), 'frc_moon_view');
+    return readMoonView(m, out);
+  }
+
+  /** Where the Earth is in the frame at `t`: { l, b } (degrees), a third of moonView's work. */
+  moonLibration(t) {
+    const m = this.#m;
+    m.begin();
+    const out = m.alloc(8);
+    m.ok(m.x.frc_moon_libration(instant(t, 't'), out, out + 4), 'frc_moon_libration');
+    return freeze({ l: m.view.getFloat32(out, true), b: m.view.getFloat32(out + 4, true) });
+  }
+
+  /** The frame's cell of a libration: { cell, col, row }, cell = 8 row + col (two octal digits). */
+  moonCell(l, b) {
+    const m = this.#m;
+    m.begin();
+    const out = m.alloc(2);
+    const cell = m.x.frc_moon_cell(float(l, 'l'), float(b, 'b'), out, out + 1);
+    return freeze({ cell, col: m.bytes[out], row: m.bytes[out + 1] });
+  }
+
+  /**
+   * The libration at n + 1 instants from `from` to `to`, both ends included, as a Float32Array
+   * [l0, b0, l1, b1, ...]. n up to 2047 (the module's scratch). For a cycle: its start and end.
+   */
+  moonPath(from, to, n) {
+    const m = this.#m;
+    m.begin();
+    const count = u16(n, 'n');
+    const out = m.alloc((2 * count + 2) * 4);
+    m.ok(m.x.frc_moon_path(instant(from, 'from'), instant(to, 'to'), count, out), 'frc_moon_path');
+    return new Float32Array(m.memory.buffer.slice(out, out + (2 * count + 2) * 4));
+  }
+
+  /** A point of the Earth (degrees) on the view's disc: { x, y, z } (radius 1, y up; z > 0 on the near side). */
+  moonProject(view, lat, lon) {
+    const m = this.#m;
+    m.begin();
+    const p = writeMoonView(m, view);
+    const out = m.alloc(8);
+    const z = m.x.frc_moon_project(p, float(lat, 'lat'), float(lon, 'lon'), out, out + 4);
+    return freeze({ x: m.view.getFloat32(out, true), y: m.view.getFloat32(out + 4, true), z });
+  }
+
+  /** The point of the Earth under (x, y) of the view's disc: { lat, lon }, or null off the disc. */
+  moonUnproject(view, x, y) {
+    const m = this.#m;
+    m.begin();
+    const p = writeMoonView(m, view);
+    const out = m.alloc(8);
+    if (m.x.frc_moon_unproject(p, float(x, 'x'), float(y, 'y'), out, out + 4) === 0) return null;
+    return freeze({ lat: m.view.getFloat32(out, true), lon: m.view.getFloat32(out + 4, true) });
+  }
+
+  /**
+   * The Earth as the observatory sees it: a Uint8Array of width x height inks (Ink), row by row, y down.
+   * `view` from moonView; `style` { anchorLat, anchorLon, radius, draw, mirror, line } (writeEarthStyle has
+   * the defaults). Drawn in bands of rows through the module's scratch, with the same pixels as one piece.
+   */
+  rasterEarth(view, style, width, height) {
+    return this.#raster('frc_raster_earth', view, style, width, height, (m, v, st, r) => () => m.x.frc_raster_earth(v, st, r));
+  }
+
+  /** The mirror pair (style.mirror: Mirror.VIEW or Mirror.AXIS), as rasterEarth. */
+  rasterMirror(view, style, width, height) {
+    return this.#raster('frc_raster_mirror', view, style, width, height, (m, v, st, r) => () => m.x.frc_raster_mirror(v, st, r));
+  }
+
+  /**
+   * The frame: 8 x 8 cells, the Earth's cell, the path `lb` (moonPath's Float32Array; null for none) with a
+   * tick every `tick` points and a long one every `longTick` (0: none), its arrows and start, and the Earth.
+   * For a Nuclide: moonPath(start, end, 308), tick 4, longTick 44.
+   */
+  rasterFrame(view, lb, tick, longTick, style, width, height) {
+    const points = lb === null || lb === undefined ? 0 : lb.length / 2;
+    if (!Number.isInteger(points)) throw argError('lb', lb, 'pairs of l, b');
+    return this.#raster('frc_raster_frame', view, style, width, height, (m, v, st, r) => {
+      const path = points > 0 ? writeFloats(m, lb, 'lb') : 0;
+      return () => m.x.frc_raster_frame(v, path, u16(points, 'points'), u16(tick, 'tick'), u16(longTick, 'longTick'), st, r);
+    });
+  }
+
+  /**
+   * Allocate the arguments once (`bind` allocates its own and returns the call), then call the core band by
+   * band into one Uint8Array: as many rows a band as the scratch left over holds.
+   */
+  #raster(call, view, style, width, height, bind) {
+    const m = this.#m;
+    const w = u16(width, 'width');
+    const h = u16(height, 'height');
+    if (w === 0 || h === 0) throw argError('width, height', `${width} x ${height}`, 'at least 1 x 1');
+    m.begin();
+    const v = writeMoonView(m, view);
+    const st = writeEarthStyle(m, style ?? {});
+    const r = m.alloc(m.S.raster.size);
+    const invoke = bind(m, v, st, r);
+    const room = m.constants.FRCW_SCRATCH_BYTES - m.x.frcw_scratch_used() - 8;
+    const rows = Math.max(1, Math.min(h, Math.floor(room / w)));
+    const pixels = m.alloc(rows * w);
+    const s = m.S.raster;
+    m.set(r, s.pixels, pixels, 'pixels');
+    m.set(r, s.width, w, 'width');
+    m.set(r, s.height, h, 'height');
+    m.set(r, s.stride, w, 'stride');
+    const image = new Uint8Array(w * h);
+    for (let y0 = 0; y0 < h; y0 += rows) {
+      const n = Math.min(rows, h - y0);
+      m.set(r, s.y0, y0, 'y0');
+      m.set(r, s.rows, n, 'rows');
+      m.ok(invoke(), call);
+      image.set(m.bytes.subarray(pixels, pixels + n * w), y0 * w);
+    }
+    return image;
   }
 
   /**

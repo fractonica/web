@@ -82,7 +82,7 @@
 
 /**
  * @typedef {object} ScreenModule
- * @property {'now' | 'ladder' | 'lens' | 'wave' | 'sequence' | 'glyphs' | 'math'} id
+ * @property {'now' | 'ladder' | 'lens' | 'wave' | 'sequence' | 'glyphs' | 'math' | 'calendar'} id
  * @property {(host: HTMLElement, app: App) => ScreenInstance} mount
  */
 

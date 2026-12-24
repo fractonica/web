@@ -13,7 +13,7 @@ It counts time in nested cycles, from the Alpha (about 72 years) down through th
 and draws them as nested alternating arcs with phase glyphs.
 This repository is the web client, live at [fractonica.com](https://fractonica.com).
 The app never computes the clock itself: it asks the core, compiled to one WebAssembly module, and draws what it is told.
-It has seven screens, NOW, LADDER, LENS, WAVE, SEQUENCE, GLYPHS and MATH, and two modes: PURE shows only Fractonica units, and EARTH adds the Gregorian and SI translation beside them, marked ⊕.
+It has nine screens, NOW, LADDER, LENS, WAVE, SEQUENCE, GLYPHS, MATH, CALENDAR and DIARY, and two modes: PURE shows only Fractonica units, and EARTH adds the Gregorian and SI translation beside them, marked ⊕.
 
 ## The Fractonica repositories
 

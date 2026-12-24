@@ -5,7 +5,7 @@
  *     .rail            (desktop: the left rail; phone: its children are laid out by the grid)
  *       .mode-toggle   the PURE / EARTH toggle: an empty ring, or the ring with its cross
  *       .now-mark      the way back to the present, shown while the cursor is away, on every screen
- *       nav.sigils     the sigils: NOW, LADDER, LENS, WAVE, SEQUENCE, GLYPHS, MATH (inline SVG, no icon font)
+ *       nav.sigils     the sigils: NOW, LADDER, LENS, WAVE, SEQUENCE, GLYPHS, MATH, CALENDAR, DIARY (inline SVG, no icon font)
  *     main#screen      the mounted screen
  *
  * The shell registers ONE view with the scheduler: on each pass it reads a
@@ -27,15 +27,17 @@ import { screen as ladder } from '../screens/ladder/ladder.js';
 import { screen as lens } from '../screens/lens/lens.js';
 import { screen as glyphs } from '../screens/glyphs/glyphs.js';
 import { screen as math } from '../screens/math/math.js';
+import { screen as calendar } from '../screens/calendar/calendar.js';
+import { screen as diary } from '../screens/diary/diary.js';
 import { screen as now } from '../screens/now/now.js';
 import { screen as sequence } from '../screens/sequence/sequence.js';
 import { screen as wave } from '../screens/wave/wave.js';
 import { h, setHidden, setReading, setText } from './dom.js';
 
 /** Every screen module, by id. To add a screen: write the module, list it here and in model/url.js SCREENS. */
-const SCREEN_MODULES = Object.freeze({ now, ladder, lens, wave, sequence, glyphs, math });
+const SCREEN_MODULES = Object.freeze({ now, ladder, lens, wave, sequence, glyphs, math, calendar, diary });
 /** The engraved word of each screen (design ruling 4; SEQUENCE as the iOS app names it). */
-const SCREEN_WORDS = Object.freeze({ now: 'NOW', ladder: 'LADDER', lens: 'LENS', wave: 'WAVE', sequence: 'SEQUENCE', glyphs: 'GLYPHS', math: 'MATH' });
+const SCREEN_WORDS = Object.freeze({ now: 'NOW', ladder: 'LADDER', lens: 'LENS', wave: 'WAVE', sequence: 'SEQUENCE', glyphs: 'GLYPHS', math: 'MATH', calendar: 'CALENDAR', diary: 'DIARY' });
 const MODE_WORDS = Object.freeze({ pure: 'PURE', earth: 'EARTH' });
 /** The name in the document title (the same as index.html's and the manifest's). */
 const APP_NAME = 'Fractonica';

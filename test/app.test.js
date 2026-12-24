@@ -342,7 +342,7 @@ test('tokens: two themes of one shape; colours are hex; CSS variables are genera
   for (const url of [manifest.start_url, manifest.scope, ...manifest.icons.map((icon) => icon.src)]) assert.ok(!url.startsWith('/'), `the manifest names ${url}`);
   // every variable the stylesheet uses is one the table generates
   // (lengths a stylesheet or a screen defines for itself are listed here)
-  const local = new Set(['--v', '--safe-top', '--safe-bottom', '--inset-top', '--column-scale', '--inset', '--rx', '--edge', '--c1', '--c2', '--c3', '--c4', '--c5', '--top', '--ring-scale', '--hit-top', '--hit-bottom', '--hit-left', '--hit-right', '--goto-scale']);
+  const local = new Set(['--v', '--safe-top', '--safe-bottom', '--inset-top', '--column-scale', '--inset', '--rx', '--edge', '--c1', '--c2', '--c3', '--c4', '--c5', '--top', '--ring-scale', '--hit-top', '--hit-bottom', '--hit-left', '--hit-right', '--goto-scale', '--side-w', '--side-h', '--fit']);
   for (const sheet of readdirSync(join(PUBLIC, 'styles'))) {
     const css = readFileSync(join(PUBLIC, 'styles', sheet), 'utf8');
     for (const [, name] of css.matchAll(/var\((--[a-z0-9-]+)/g)) assert.ok(name in set || local.has(name), `${sheet} uses ${name}, which tokens.js does not generate`);
@@ -395,6 +395,10 @@ test('no trigonometry and no clock arithmetic in the app: circles and periods ar
       join('app', 'model', 'shim-helion-meaning.js'),
       // the two-stroke quinary glyph that replaced the ternary pair: its count and outline (frc_glyph5_*: requested)
       join('app', 'model', 'shim-quinary-glyph.js'),
+      // the CALENDAR's solar phase: where in the local civil day a Tetrad starts, of 48 (frc_civil_day_phase: requested)
+      join('app', 'model', 'shim-day-phase.js'),
+      // the DIARY's Octant map: when an Octant's reading reaches a value, its 64 periods (frc_octant_time: requested)
+      join('app', 'model', 'shim-octant-period.js'),
     ].sort(),
   );
 });

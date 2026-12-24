@@ -4,7 +4,7 @@
  *
  * The Chrome suites hold the details; this one proves that nothing in the
  * site is Chrome-only: the core loads (BigInt across the wasm boundary, bulk
- * memory, private class fields), all seven screens draw in both layouts and
+ * memory, private class fields), all nine screens draw in both layouts and
  * both modes without a console error and without text cut by the window's
  * edge, the stamp is SPEC vector A's, and the keyboard and the mode toggle
  * work. Firefox's time zone cannot be set from here, so Earth mode is read in
@@ -40,7 +40,7 @@ after(async () => {
 
 test('every screen, layout and mode draws in Firefox: ready, vector A, a clean console, nothing cut', { skip, timeout: 180000 }, async () => {
   for (const [layout, width, height] of [['phone', 393, 852], ['desktop', 1280, 800]]) {
-    for (const screen of ['now', 'ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math']) {
+    for (const screen of ['now', 'ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math', 'calendar', 'diary']) {
       for (const mode of ['pure', 'earth']) {
         const view = `${screen} ${layout} ${mode}`;
         const page = await firefox.open(`${server.url}?t=1791460800&mode=${mode}&screen=${screen}&focus=6&level=6`, { width, height });

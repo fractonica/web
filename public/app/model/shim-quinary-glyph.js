@@ -13,6 +13,9 @@
  * │       // state, value, dot, digits, next_change                          │
  * │   frc_status_t frc_sync_glyph5_odometer(const frc_catalogue_t *,        │
  * │       frc_time_t t, uint8_t strokes, uint8_t digits, frc_odometer_t *); │
+ * │   frc_status_t frc_glyph5_odometer_at(const frc_catalogue_t *,          │
+ * │       frc_time_t t, uint8_t level, uint8_t strokes, uint8_t digits,     │
+ * │       frc_odometer_t *out);          // a cycle's phase as k glyphs      │
  * │   frc_status_t frc_glyph5_path(uint16_t index, uint8_t strokes,         │
  * │       const frc_glyph_style_t *, frc_path_t *out);                      │
  * │ When they exist, delete this file and call them.                        │
@@ -113,6 +116,29 @@ export function quinarySyncOdometer(cat, sync, digits = SUN_QUINARY_DIGITS) {
   if (state + 1n >= states) return { digits: shown, nextChange: sync.end };
   const phase = ((state + 1n) * PHASE_ONE + states - 1n) / states;
   return { digits: shown, nextChange: cat.timeAtSyncPhase(sync.sync, Number(phase)) ?? sync.end };
+}
+
+/**
+ * A cycle's phase as an odometer of `digits` two-stroke quinary glyphs (SPEC 5 with base 48 in place of the
+ * ternary glyphs' 16; requested: `frc_glyph5_odometer_at`): the state is floor(48^digits x phase), worked in
+ * integers from the core's phase; the digits are its base-48 digits, coarsest first, so the first is the
+ * single glyph of `quinaryAt`. The DIARY's Pentad pages show the Delta's phase this way (the owner, 2026-12-14:
+ * "Delta phase glyph using 2 double stroke digits").
+ * @param {import('../../lib/fractonica.js').Catalogue} cat
+ * @param {number} level
+ * @param {{ cycle: bigint, phase: number, end: bigint | null }} cycle the core's cycle at the instant (`cat.cycleAt`)
+ * @param {number} [digits]
+ * @returns {{ digits: number[], nextChange: bigint | null }}
+ */
+export function quinaryOdometer(cat, level, cycle, digits = 2) {
+  const base = BigInt(QUINARY_STATES);
+  const states = base ** BigInt(digits);
+  const state = (BigInt(cycle.phase) * states) / PHASE_ONE;
+  const shown = [];
+  for (let k = 0, rest = state; k < digits; k += 1, rest /= base) shown.unshift(Number(rest % base));
+  if (state + 1n >= states) return { digits: shown, nextChange: cycle.end };
+  const phase = ((state + 1n) * PHASE_ONE + states - 1n) / states;
+  return { digits: shown, nextChange: cat.timeAtPhase(level, cycle.cycle, Number(phase)) ?? cycle.end };
 }
 
 /**

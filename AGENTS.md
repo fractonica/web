@@ -8,8 +8,8 @@ must not break, and how to do the common changes. Read section 1, then the part 
 - **Sources of truth, in order:** `../SPEC.md` (the clock) → `../core/include/fractonica.h` (the API) →
   `../design/README.md` (rulings) and `../design/astrolabe/DESIGN.md` (the look) → the tests here.
 - **Status:** all six stages are done: the module, the binding, tests, tools; the app shell, the token table,
-  the store and scheduler, the drawing primitives, the instrument; all seven screens, NOW, LADDER, LENS, WAVE,
-  SEQUENCE, GLYPHS and MATH (both layouts, both modes), and time travel (a cursor shared by every screen); integration: an end-to-end journey
+  the store and scheduler, the drawing primitives, the instrument; all nine screens, NOW, LADDER, LENS, WAVE,
+  SEQUENCE, GLYPHS, MATH, CALENDAR and DIARY (both layouts, both modes), and time travel (a cursor shared by every screen); integration: an end-to-end journey
   test, sizes from 320 px to 1920 px, Firefox, sub-path hosting, offline (service worker), icons and manifest;
   review fixes (stage 6): links to the microsecond, Back between screens, touch targets, zones off UTC, a
   Content-Security-Policy, GO TO messages, a calm title (`test/browser-device.test.js`, `test/zones.test.js`).
@@ -28,6 +28,18 @@ must not break, and how to do the common changes. Read section 1, then the part 
   converter from base 10 (section 4.12); the shim draws one stroke too. Then a seventh screen, MATH: a calculator
   of wave digits (glyphs with their dot) after the owner's guide, played on the circle of phases and the double arc
   wave (section 4.13). The α countdown on NOW has no beads (its 18 ran into the β column, the owner, same day).
+  2026-12-09 (owner): an eighth screen, CALENDAR: a Nuclide (77 Helions, the month) cut into Tetrads (19 Helions,
+  four solar days: the core's solar sync, its four Pentads of 5 5 5 4 its days), the Tetrads and the Nuclides named
+  by the Helions they start and end with, each Tetrad's start marked by a yellow glyph of its solar phase (where in
+  the local civil day it starts, of 48: shim `shim-day-phase.js`) (section 4.14).
+  2026-12-14 (owner): a ninth screen, DIARY: a Delta (13 Nuclides) as a paper diary, previewed and exported as a
+  PDF ready to print: a sheet per Nuclide (its phases as waves; its Tetrads), a sheet per Pentad (its Helions; a
+  canvas and the 7 x 11 grid), a cover and an index, A5 by default, and print orders for cutting or folding sheets
+  of twice the size (section 4.15). The same day (owner): header sizes to choose (smaller by default), the Delta's
+  phase as two glyphs in a Pentad page's corner in place of the Pentad's mark, and a glossary after the index; then
+  the diary runs exactly over the Delta, ε#1 1η to ε#13 77η, the Tetrads a secondary cut. The rail and the phone's row hold nine sigils (a phone's sigil is a ninth of its width, 43.7 px at 393, and
+  answers over its whole slot; the desktop rail closes its words up under 620 px of height and draws the marks at
+  20 px under 440).
   Core 0.2.0 (2026-11-13): the module is rebuilt; `spanNextChangeSince` is wrapped, typed, cross-checked and used
   (every span to a threshold is rewritten at the core's next change, `frame.spanChange`); `PREFIX_FACTORS_SIZE`
   sizes the prefix-factors buffer; the Sun's DRIFT (NOW and WAVE) is `formatSpanInUnit(drift, Unit.FLAVON)`,
@@ -45,7 +57,7 @@ must not break, and how to do the common changes. Read section 1, then the part 
    and formatted quantity comes from the wasm core through `public/lib/fractonica.js`. Arc geometry comes from
    `arcChild` / `arcPoint` / `arcWaveRoot`; glyph outlines from `glyphPath`. If the core lacks something, do not
    improvise it: ask for it (exact C signature and the reason). Only if you cannot go on without it, put a clearly
-   marked temporary shim in ONE file named `shim-*.js`. There are three. `app/model/shim-earth-text.js`: two Earth
+   marked temporary shim in ONE file named `shim-*.js`. There are four. `app/model/shim-earth-text.js`: two Earth
    texts the core does not write yet: `driftSeconds` (the sync's drift in seconds with hundredths, "−48 469.99 s";
    `frc_format_duration` words it "−13 h 28 min"; requested: `int frc_format_seconds(int64_t microseconds,
    uint8_t decimals, char *buf, size_t size)`) and `signedDuration` (the plus in front of an Earth duration
@@ -58,8 +70,15 @@ must not break, and how to do the common changes. Read section 1, then the part 
    `app/model/shim-quinary-glyph.js`: the two-stroke balanced quinary glyph that replaced the ternary pair, its
    count (state = floor(48 × the core's phase), in integers; the next state at `cat.timeAtPhase`), the Sun's
    odometer of two of them (`quinarySyncOdometer`: floor(48² × the sync phase) in base 48; the next state at
-   `cat.timeAtSyncPhase`) and its outline (the owner's settled geometry from `lab/quinary-glyphs`; requested:
-   `frc_glyph5_at`, `frc_sync_glyph5_odometer`, `frc_glyph5_path`).
+   `cat.timeAtSyncPhase`), any cycle's odometer the same way (`quinaryOdometer`, the DIARY's Delta in a Pentad
+   page's corner; the next state at `cat.timeAtPhase`) and its outline (the owner's settled geometry from
+   `lab/quinary-glyphs`; requested: `frc_glyph5_at`, `frc_sync_glyph5_odometer`, `frc_glyph5_odometer_at`,
+   `frc_glyph5_path`). `app/model/shim-day-phase.js`: where in the
+   local civil day an instant falls, as a state of the 48-state glyph (the clock face's half hours: 00:00 is 0,
+   23:59 is 47), the CALENDAR's yellow glyph of a Tetrad's start (requested: `frc_civil_day_phase`).
+   `app/model/shim-octant-period.js`: when an Octant's reading reaches a value (the start of υ cycle
+   index · 2^45 + value, the core's `cat.cycleByIndex`), the 64 periods of its first two digits for the DIARY's
+   Octant map (requested: `frc_octant_time`).
    Deleted when the core covered them: `shim-band-edges.js` (`frc_band_edges`),
    `shim-scrub.js` (`frc_time_at_phase`, `frc_time_at_sync_phase`), `shim-signs.js` (`frc_format_count_signed`,
    `frc_format_span_signed`). `test/app.test.js` lists the shims by name (another needs a line there) and fails
@@ -94,7 +113,7 @@ must not break, and how to do the common changes. Read section 1, then the part 
 | `make serve` | serves `public/` at `http://127.0.0.1:8141/` (`PORT=`), correct MIME types, no cache |
 | `make test` | `node --test 'test/*.test.js'`: every suite (about 40 s; the browser suites are most of it) |
 | `node --test test/binding.test.js` | one suite |
-| `make shoot` | PNGs of every view into `build/shots/` (76 views); `make shoot SHOTS="now pure phone"` picks views; exits 1 on any console error |
+| `make shoot` | PNGs of every view into `build/shots/` (104 views); `make shoot SHOTS="now pure phone"` picks views; exits 1 on any console error |
 | `make audit` | every screen x mode at 320 / 375 / 393 phones, a phone on its side, 768 / 1024 / 1280 / 1920 windows, 200 % zoom, reduced motion into `build/sizes/`; exits 1 on text cut by the window's edge or by a box that hides its overflow, type under 6.2 px, a box that scrolls without the `.more-below` fade, sideways scroll or a console error |
 | `make idle` | main-thread time of live pages over 10 s each (Chrome's Performance domain; `DEFAULT_VIEWS` in tools/idle.mjs: the Helion on a phone and a desktop, budget 20 %; foci 9 and 13 on a desktop, NOW, WAVE and LENS, budget 35 % because headless Chrome rasterises without a GPU); exits 1 over a budget |
 | `make icons` | rewrites `public/icons/` (favicon SVG, touch icon, manifest PNGs) from `app/drawing/icon.js` |
@@ -128,8 +147,10 @@ web/
     icons/                        icon.svg (favicon), apple-touch-icon.png, icon-192/512(-maskable).png: written by
                                   tools/icons.mjs from app/drawing/icon.js, kept in the repository
     styles/app.css                layout and type of the shell and NOW; colours and fonts ONLY as var(--c-*) / var(--font-*)
-    styles/ladder.css  lens.css  wave.css  sequence.css  glyphs.css  math.css   where the parts of the LADDER, the
-                                  LENS, the WAVE, the SEQUENCE, the GLYPHS and the MATH stand (same rule)
+    styles/ladder.css  lens.css  wave.css  sequence.css  glyphs.css  math.css  calendar.css  diary.css   where the
+                                  parts of the LADDER, the LENS, the WAVE, the SEQUENCE, the GLYPHS, the MATH, the
+                                  CALENDAR and the DIARY stand (same rule; diary.css also inks the printed pages and
+                                  holds the print rules)
     fractonica.wasm               the built module, kept in the repository
     lib/fractonica.js             THE BINDING (one file, usable alone in browsers and Node)
     lib/fractonica.d.ts           its types, hand-written
@@ -147,6 +168,9 @@ web/
                                   duration, civilTerms, zoneName, titleDate, parseEarthDate), the Sun's hour ticks
       shim-earth-text.js          SHIM: driftSeconds ("−48 469.99 s"), signedDuration ("+5.41 s"): not in the core yet
       shim-helion-meaning.js      SHIM: helionMeaning, shownName / shownMeaning (YHWH for the 77th): not in the core yet
+      shim-day-phase.js           SHIM: dayPhaseState, where in the local civil day an instant is, of 48: not in the core yet
+      shim-octant-period.js       SHIM: octantValue, octantTime (when an Octant reads a value), octantPeriods (the 64
+                                  periods of its first two digits): not in the core yet
       shim-quinary-glyph.js       SHIM: the 48-state quinary glyph: quinaryAt (state, nextChange), quinaryAtQuarter,
                                   quinaryOutline (SVG path), QUINARY_BOUNDS; one stroke (8 states, the GLYPHS
                                   screen): quinaryExtreme, quinaryStateCount, quinaryScalarState: not in the core yet
@@ -214,6 +238,31 @@ web/
                                   scale, pair, parseWave, waveText and walkOf (the walk the animation plays), no DOM
         math-calculator.js        buildCalculator: the operands, the operation, the figure (the circle of phases, the
                                   double arc wave, the amplitude rule) and its player, the computation line by line
+      calendar/calendar.js        the CALENDAR screen: the Nuclide, the strip, the Tetrad rows, the Delta; going there
+        calendar-reading.js       readCalendar(frame, mode, outside): the Nuclide cut into Tetrads (the core's syncs and
+                                  Pentads), named, with each Tetrad's solar phase, and its Delta's Nuclides by name, as
+                                  data; describeTetrad, describeHelion
+      diary/diary.js              the DIARY screen: the Delta, the paper settings, the preview (lazy), EXPORT PDF (the
+                                  print box and its @page rule)
+        diary-reading.js          readDiary(frc, cat, t, mode): the Delta's Nuclides, the Tetrads across them, Pentads and
+                                  Helions, the majors' phases at each Nuclide's start and the Delta's two glyphs at
+                                  each Pentad's, as data; diaryPages, notesPages
+        diary-glossary.js         readGlossary(frc, cat, diary, mode, settings): the glossary's words and tables
+                                  (the calendar, the sequence and ladder, the names, the alphabet, the lens, the
+                                  Octant and its map, the pages) from the core, as data; no DOM
+        diary-ink.js              the pages' primitives: pageFrame (s, hd), HEADER_SCALES, tabSlot, text / caps /
+                                  reading, glyph, odometer, the waves (fitCell, waveInk), prose (HTML in a
+                                  foreignObject, laid out 10x and drawn scaled), figure
+        diary-pages.js            drawPage: one page as an SVG in millimetres (cover, index, glossary, nuclide,
+                                  tetrads, pentad, canvas, notes), with its links
+        diary-glossary-pages.js   glossaryPage: the eight glossary pages (prose, the ladder table, the names grid,
+                                  figures of the sequence, the alphabet, the lens's ring and wave, the Octant's
+                                  digits and its 8 x 8 map)
+        diary-earth.js            the Earth seen from the Moon (SPEC 19): earthFrame (a Nuclide's path through the 8 x 8
+                                  frame, vector), mirrorPair (the core's mirror raster cut into two discs side by
+                                  side, an image), cellCaption
+        diary-imposition.js       PAPER_SIZES, ORDERS, paperOf, impose (pages / cut & stack / signatures), assemble
+                                  (the book read back, for the tests); no DOM, no core
   tools/
     serve.mjs           static server (exports startServer; `--port 0` for any free port)
     chrome.mjs          headless Chrome over the DevTools protocol: exact viewport, zone, evaluate, click / drag /
@@ -254,7 +303,7 @@ store (state + which instant) ──► clock (when to draw) ──► shell ─
 seconds with an optional fraction of up to six digits (`at=1791460800.3125`: a Blink is 0.31 s, so a link keeps the
 microseconds); `parseUrlState` returns them as instants (BigInt µs), `formatSeconds(t)` writes one back, and an
 instant beyond what a JavaScript Date holds (±8.64e15 ms) is dropped like any malformed value ·
-`&mode=pure|earth` · `&screen=now|ladder|lens|wave|sequence|glyphs` · `&focus=0..13` · `&level=0..62` (the rung the LENS inspects and
+`&mode=pure|earth` · `&screen=now|ladder|lens|wave|sequence|glyphs|math|calendar|diary` · `&focus=0..13` · `&level=0..62` (the rung the LENS inspects and
 the LADDER is turned to; kept in the link on those two screens) ·
 `&theme=astrolabe|basalt`. Precedence at start: URL > localStorage (`fractonica.mode`, `fractonica.focus`) > default
 (pure, 6, now). A change of SCREEN is written with `history.pushState` (Back and the Android back gesture go back a
@@ -336,6 +385,10 @@ majorName), `font` (reading, caps, weights, tracking, earthStyle), `line`, `glow
   `--font-reading`, `--font-caps`, `--w-reading|value|earth|caps|title`, `--track-caps|date`, `--earth-style`,
   `--glow-sigma-phone|desktop`, `--c-glow-lumen|sol`. `styles/app.css` uses only these.
 - Earth translations use `color.earth` (ash in Astrolabe, verdigris in Basalt); the present uses `color.now`.
+- `PAPER.color` (paper ink soft faint hair lit sol closing desk) is the DIARY's printed page, the same in every
+  theme (dark ink on white paper: an engraving printed); `applyTheme` writes it as `--p-<colour>`.
+- `PAPER.earth` (sea land nightSea nightLand penumbra umbra) colours the core's Earth rasters on the DIARY's pages
+  (`diary-earth.js`, canvas only; no CSS variable).
 - A new colour: add it to BOTH themes (a test compares the shapes), then use `theme().color.x` / `var(--c-x)`.
 - `color.seal` is a seal at rest in a list; `color.hAlpha` is used for ONE rung only, the one `rungEarth().visible`
   names (its seal, its band, its mark on the band rule, its tick on the spine, the halo behind its large row).
@@ -445,7 +498,7 @@ export const screen = {
 - The page is an instrument, not a document: `#app` has `user-select: none` and the default cursor; only the NOW
   `.reading` and inputs can be selected, in the token colours (`::selection`, app.css).
 - Touch targets (app.css): `.mode-toggle .now-mark .sigil-button .wave-now .tumbler .ladder-focus .wave-goto
-  .gl-form .gl-choice .ma-step .ma-replay` get an invisible `::before` of at least 44 × 44 px; where controls stand closer, `--hit-top/-bottom/-left/-right`
+  .gl-form .gl-choice .ma-step .ma-replay .cal-step` get an invisible `::before` of at least 44 × 44 px; where controls stand closer, `--hit-top/-bottom/-left/-right`
   set its sides (the phone's WAVE, wave.css). The WAVE's anchors are hit-tested in `wave-field.js` (±22 px
   around each ring) and their `.anchor-label` has its own `::before` in wave.css. A new small control: add it to that list and to
   `test/browser-device.test.js`.
@@ -459,7 +512,7 @@ export const screen = {
   `civilText`, `EARTH_SIGN`: every text is `frc.formatCivilText` / `frc.formatDuration`) and the shim
   `model/shim-earth-text.js` (`driftSeconds`, `signedDuration`), only behind
   `store.state.mode === 'earth'`. An Earth element in pure mode is `hidden` AND empty (`test/browser.test.js` reads
-  every text, aria-label and title of all seven screens in pure mode).
+  every text, aria-label and title of all eight screens in pure mode).
 - **Another view in the pictures:** `tools/shoot.mjs` takes its screens from `model/url.js` `SCREENS`; more views
   (another focus, a cursor, a theme) are one line in its `views()`, or `--query "at=1791470000&theme=basalt"`.
 - **A screen's own stylesheet** is `styles/<screen>.css`, linked in `index.html`; a CSS custom property it defines
@@ -745,6 +798,225 @@ glyphs are the shim's, as on GLYPHS. Sigil: a ring with the arms of a cross, a c
   shell's arrows move the focus, the fields' Up / Down are the fields'.
 - **Not drawn:** no Earth text in either mode (EARTH shows the same screen).
 
+### 4.14 The CALENDAR screen (`screens/calendar/`, `styles/calendar.css`)
+
+A Nuclide (77 Helions: the month) cut by the solar lock of 19 Helions (the TETRAD: four solar days, the week), to see
+how each Nuclide is quantized, what names come of it, and at what solar phase each Tetrad starts (the owner,
+2026-12-09). Sigil: three rows of four strokes, the fourth short (Tetrads of three Pentads and a Hypopentad).
+
+- **The Tetrad is the core's solar sync** (SPEC 7.1: L 6, N 19, anchor A = 20): Tetrad n is sync n
+  (`cat.pentadByNumber(n, 0..3)`), and its four Pentads (SPEC 7.5: 5 5 5 4 Helions, each about a day, each a
+  quarter Helion later in its day) are its days. The Tetrads run on regardless of the Nuclides; a Nuclide holds four
+  of them and one Helion, so each Nuclide's Tetrads begin one Helion earlier than the last one's (ε#7 at Lamech 9η,
+  ε#8 at Methuselah 8η, ...), and 19 Nuclides hold 77 Tetrads (four begin in each, five in one of the 19).
+- **Names** (`calendar-reading.js`): a Tetrad is named by the Helion it starts with and the one it ends with: by the
+  owner's example "Terah – Melea" (20η to 39η) the end is where it ENDS, the first Helion of the next Tetrad
+  (`END_NAME = 'next'`; `'last'` names its own last Helion instead, "Terah – Menna"). So the names chain: each
+  Tetrad's end is the next one's start. A Nuclide is named by the Tetrads that BEGIN in it: the first one's start
+  and the last one's end ("Lamech – Methuselah" at vector A); every Tetrad begins in exactly one Nuclide, and the
+  Nuclides' names chain too (the Delta's list shows it: "Noah – Lamech", "Lamech – Methuselah", ...). The 77th
+  Helion is YHWH as everywhere (`shownName`). The owner's words for the naming were "based on the first and last
+  Tetrad names"; this reading of them is mine (2026-12-09), not yet confirmed.
+- **The yellow glyph** (`model/shim-day-phase.js`): where in the local civil day (the browser's zone) a Tetrad
+  starts, as a state of the 48-state quinary glyph, half an hour a state (00:00 is 0, 23:59 is 47; the owner's
+  definition), in the Sun's colour (`.glyphs.sol`). The solar lock holds it nearly still: a Tetrad starts about 10 s
+  earlier in the day than the one before (SPEC 7.2), a state in about two years. Shown in both modes (the state
+  depends on the zone; PURE writes no clock time beside it).
+- **Reading** (`readCalendar(frame, mode, outside)`, no DOM): the Nuclide of the moment shown (outside the catalogue
+  its first or, the last being cut short, its last whole one, nothing running), every Tetrad with a Helion in it
+  (`owned`: it begins in it; else it runs in from the Nuclide before, `from` "ε#6"), each with its Pentads (`mark`,
+  `name`, `numeral`, `count`, `lit`: the running Helion's place, for NOW's Pentad mark) and their Helions (cycle,
+  number, term, shown name, meaning, `inside` the Nuclide, `running`, `opensZeta`, `closing`), the Delta's Nuclides
+  by name (kept per Delta), `subtitle` ("tetrads of 19η · 5η 5η 5η 4η", from the core's counts), `note` ("4 tetrads
+  begin in it · 4 819 – 4 822", or the out-of-catalogue text). EARTH adds: the Nuclide's span, each Tetrad's start,
+  each Pentad's weekday and start, each Helion's start (`clockMinute`, no ⊕: its Pentad's head carries it). The
+  catalogue cuts its first and last Pentads: a Pentad lists only its Helions inside it (`pentad.end`), a Tetrad cut
+  at its start has no `start` and no `phase`. About 0.5 ms a read.
+- **DOM** (`calendar.js`): `section.calendar-screen` · `.cal-head` (`.title` "CALENDAR", `.sub`) · `.cal-body` (scrolls,
+  `.more-below`): `.cal-main` (a container `cal`) holding `.cal-nuclide` (`.cal-step[data-step]` ‹ ›, `.cal-n-term`
+  "ε#7 · δ#2", `h2.cal-n-name`, `.cal-n-note`, `.cal-n-earth`; `.running` when it is the present's), `.cal-strip-box`
+  with `svg.cal-strip` (a cell per Helion `.cal-s-cell` `.inside` / `.outside` / `.running` / `.closing`, gaps where
+  the Tetrads and the Pentads are cut, a line under the Nuclide's Helions with a tick at every ζ `.cal-s-zeta`, the
+  yellow glyph of each Tetrad `g.cal-s-glyph` over its first Helion; laid out in px for the box's width, again when it
+  changes), `.cal-tetrads` (role list): `article.cal-tetrad.owned|.carried[data-sync]` (`.cal-t-glyph[data-state]`,
+  `.cal-t-number` "TETRAD 4 819 · SOLAR PHASE 3 OF 48 · FROM ε#6", `.cal-t-name`, `.cal-t-earth`; `.cal-t-days` of four
+  `.cal-pentad` with `.cal-p-head` (NOW's `pentadMark`, the Pentad's name, `.cal-p-earth`) and a
+  `button.cal-h[data-cycle][data-number]` per Helion: `.h-term`, `.h-name`, `.h-earth`); `aside.cal-delta`
+  (`.cal-d-head`, a `button.cal-nuc` per Nuclide: `.n-term`, `.n-name`, `.n-earth`; `.current`, `.running`). The
+  Pentads stand side by side where `.cal-main` is wider than 620 px, else two by two (a container query); the Delta
+  stands beside the calendar from 1180 px of window, else below it.
+- **Input:** ‹ › and the shell's arrows (`step`, always taken: the focus is not moved here) go a Nuclide back or on;
+  a click on a Helion goes to it, on a Nuclide of the Delta to it. Going is TIME TRAVEL (`stepTerm` on ε or η: the
+  finer terms are kept), so every screen follows, the NOW mark comes back and the calendar is always the moment
+  shown; the screen keeps no state of its own.
+- **Time:** read again only when the moment shown enters another Helion or Nuclide, or the mode changes; `update`
+  returns the Blink's end (the shell's stamp).
+- **Not done:** the Helion cells are 19 px tall (24 on a phone) with no 44 px target (rows of a list, as the SEQUENCE's
+  rows; a tap still hits the row it lands on); the Tetrad and Nuclide names are this screen's, not the core's (a core
+  request when the owner settles them: `frc_tetrad_name`, `frc_nuclide_tetrad_name`).
+
+### 4.15 The DIARY screen (`screens/diary/`, `styles/diary.css`)
+
+One Delta (13 Nuclides) as a paper diary, previewed and exported as a PDF ready to print on both sides (the owner,
+2026-12-14: "a single sheet (2 pages) for a single Pentad, with the 4th sheet for the Hypopentad", "every Nuclide
+gets its own header sheet with wave diagrams", "an index page", "A5 the default", "ordering modes ... print it on
+both sides and then cut a single A4 sheet in half"). Sigil: an open book with three lines on its left page.
+
+- **The diary is the Delta, Helion by Helion** (the owner, 2026-12-14: "make Tetrads a secondary partition, not a
+  primary one ... 1-1001"): ε#1 1η to ε#13 77η, its 1 001 Helions in order, each with one place to write. The
+  sections are the Nuclides, 77 Helions each (1η to 77η). The Tetrads (the Sun's syncs) and their Pentads run across
+  them as the CALENDAR shows them (`readCalendar` of each Nuclide: every Tetrad with a Helion in it, five a
+  section: the one running in from the Nuclide before and the four that begin in it, the last running on into the
+  next), a sheet per Pentad with a Helion in the section, 17 a section. A Pentad that a Nuclide's or the Delta's
+  start cuts has a sheet in both sections: on each, the other section's Helions are carried small and faint,
+  without lines, past a rule "ε#8 BEGINS" / "δ#3 BEGINS" (`inside`, `opens`). The sheet's date and corner are at
+  its first Helion in the section. The owner wrote "4th sheet for Hypopentad (3 Helions)": the core's Hypopentad
+  has 4 Helions (SPEC 7.5), and 4 are printed (the owner, 2026-12-14: "Keep 4"). Vector A's δ#2: 13 Nuclides, 1 001
+  Helions, 53 Tetrads (4 794 from δ#1's ε#13 to 4 846 into δ#3), 211 Pentads, 221 Pentad sheets. Nuclides keep the
+  CALENDAR's names (by the Tetrads that begin in them, "Lamech – Methuselah").
+  Before (the first iteration) a section held the Tetrads that begin in its Nuclide, whole, so a diary opened
+  on 15η, 2η, 8η ... and the Delta's first Helions were in the diary before.
+- **Pages** (`diaryPages`; drawn by `diary-pages.js`, one SVG per page whose units are millimetres, so the preview and
+  the PDF are the same vector drawing), every sheet two pages, every front a right-hand (odd) page:
+  `cover` (FRACTONICA, DIARY, the Delta's term, name and date, its wave with the thirteen Nuclides named inside it,
+  the mirrored Earths at the Delta's start, `diary.start`, side by side as on a Pentad page, each disc 24 mm at
+  A5 (the owner, 2026-12-15: "remove the trajectory from cover and place 2 mirrored Earths there at the beginning
+  of the Delta"; the Delta's path with 13 numbered ticks before), the counts; EARTH: its span) · `index` (a row per Nuclide at the height of its edge tab: term, name, its Tetrads, its page; a link
+  in the PDF) · `glossary`, eight pages (`diary-glossary.js` words, `diary-glossary-pages.js` drawing): THE CALENDAR
+  (what Fractonica is, the Saros, the majors and the units, how a date is said, the Helion and the Sun, the names,
+  what this diary holds), THE SEQUENCE (the eight factors as arcs α .. ι) and THE LADDER (α .. ν: letter, name, what
+  it holds, its place in its parent, its length; EARTH: its period), THE HELION NAMES (7 columns of ζ, 11 each, with
+  meanings; YHWH closing), THE ALPHABET (the five one-stroke digits, two glyphs read as numbers, the 48 states by
+  quarter, the odometer with the first Pentad's corner), THE LENS (a cycle as a ring, the Delta at ε#7's start,
+  and as a wave with its thresholds and their glyphs), THE OCTANT (SPEC 18: the υ rung, 8^15 of its cycles from the
+  series' first eclipse, 15 octal digits as one-stroke glyphs, the first drawing it as a wave; a table of how long
+  one state of digits 1 .. 4 lasts, the core's spans, EARTH: their durations; the 64 periods of the first two;
+  the slip), THE OCTANT MAP (the owner, 2026-12-15: "Octant glossary that explains how it works and maps 64
+  periods (first 2 digits rollovers)": 8 x 8 cells, a row per first digit and a column per second with their
+  glyphs, each period the diary reaches with its Nuclide, Helion and page, EARTH: its day; the one running as the
+  diary begins shaded; at vector A 72 .. 77 of Octant 413 and 00 .. 37 of 414, rows 4 .. 6 empty: a Delta is
+  shorter than an Octant, so a diary reaches each period at most once; `shim-octant-period.js`), THE PAGES (what
+  each page shows, its colours; the words follow the glyph and tab settings) · per Nuclide: `nuclide` (its name and Tetrads, then PHASE: the δ wave large with the Nuclide's two
+  arcs in ink, what has elapsed lit, a point where it starts (α β γ are not drawn: they stay the same through a
+  diary and stand on the cover; the owner, 2026-12-15); then THE EARTH FROM THE MOON, SPEC 19: the Moon's fixed
+  frame of 8 x 8 cells (`frc.frame`), the cell the Earth starts in shaded and its row and column digits dark, the
+  Earth's path over the Nuclide (`frc.moonPath`, 4 points a Helion, `SKY_POINTS`) with a tick at each Helion, a
+  longer one at each ζ, an arrow in the middle of each ζ, and the Earth's face at its start at its size in the
+  frame; beside it CELL FROM / TO, two octal digits each) and `tetrads` (each Tetrad with a Helion in it: its solar glyph and phase, FROM / INTO where it
+  crosses the section's edge, its name, its four Pentads in their columns with their marks, ranges and pages, those
+  outside the section faint and without a page; INTENTIONS lines) · per Pentad: `pentad` (in the outer top corner the
+  Delta's phase at the sheet's first Helion in the section as two two-stroke glyphs, an odometer of 48 x 48 like the Sun's on
+  NOW: `quinaryOdometer` in the shim, requested `frc_glyph5_odometer_at`; the left glyph is the Delta's own; then
+  beside them, on the inner side, the mirrored Earths at the same instant, side by side, each disc 0.82 of the
+  glyphs' height (`frc.rasterMirror`, Mirror.VIEW, its two discs cut from the core's picture and set side by side,
+  the left half's on the left; the owner, 2026-12-15: "pair of mirrored Earths for each pentad start", then "place
+  2 mirrored earths horizontally"); its Earth time (EARTH) on the date's line, then its Tetrad, its date from δ to the Helion (`DateForm.SHORT_LETTERS`: α β γ never change in a
+  diary), then 36 lines (`PENTAD_LINES`) evenly spaced from the head's rule to the foot (the owner, 2026-12-15:
+  "lines on primary page (with 5 or 4 helions) evenly spaced with 36 lines, with names of Helions on the left side
+  placed vertically. Make glyph and number even smaller"; no meanings since "remove Helion descriptions"): the
+  section's Helions share them as evenly as they go, the extra ones to the last (5: 7 7 7 7 8; 4: 9 each; one
+  alone 36), a carried Helion one faint line of its own (number, glyph, name); in a band the Helion's number on its
+  first line and its glyph on the second, small (0.62 and 0.85 of the pitch at most), in a 6.5 mm left margin, its
+  name down the margin under them read top to bottom (rotated 90 degrees, fitted to the band, the closing name
+  red); the lines to write on from the margin to the right edge, a heavier line (soft; ink with ε#N BEGINS where
+  a Nuclide opens) between two bands; EARTH: its time at the right of its first line) and `canvas` (in its outer
+  top corner the Octant's phase at the sheet's date, its first four octal digits as one-stroke glyphs,
+  `pentad.octant` from `cat.octantAt` and `frc.octantDigit`, digit d drawn as state d of the one-stroke cycle,
+  SPEC 18.2, no word under them (the owner, 2026-12-15: "Octant phase on the left side using 4 single stroke
+  digits", then "remove ... octant label"); a field to draw in, corner marks, no word ("remove canvas label"), and
+  the 7 x 11 grid of the section's Nuclide: 7 rows of ζ, 11 Helions each, square cells across the page (at most
+  0.42 of its height), no numbers ("make grid perfectly square and remove numeric labels"), the Pentad's cells
+  outlined in `lit`, the 77th in the closing red) · `notes` (lines; the pages that fill a last sheet).
+  478 pages at vector A (cover, index, eight glossary pages, then the Nuclides' sections from page 11, at 11 + 36k;
+  two notes pages fill the last sheet in the 2-up orders, 480).
+  **Headers** (a setting: SMALL 0.6, MEDIUM 0.75 the default, LARGE 1, the first iteration's size): `pageFrame`'s
+  `hd` scales the titles, names, the Helions' numbers and glyphs and the corner glyphs, never the body type or the
+  lines; a smaller header leaves more lines to write on. The Helion glyph is the SOLAR PHASE (the CALENDAR's yellow glyph, `dayPhaseState`) or, as
+  a setting, the NUCLIDE PHASE (`quinaryAt` of ε at the Helion's start, in `lit`). Edge tabs (a setting): a block of
+  ink at the outer edge at one of 13 heights, the Nuclide's number cut out of it, on every page of its section, so a
+  closed diary opens at a Nuclide; the tabs bleed to the edge, and a printer that cannot print there leaves them
+  narrower.
+- **The Earth** (`diary-earth.js`): the frame's path is vector (lines in the page's mm); the Earth's face (land,
+  sea, night, the Moon's shadow) is the core's raster of inks (`frc.rasterEarth`, `frc.rasterMirror`, Draw LAND |
+  NIGHT | SHADOW | LIMB) drawn on a canvas at 16 px a mm in `PAPER.earth`'s colours and set in the page as a PNG
+  `image` (a data: URL: the CSP's img-src allows it), kept per instant and size. Drawn in PURE and EARTH alike: no
+  Earth unit or date in it. Where the core's astronomy has no answer (outside 1000 .. 3000) `sky` is null and the
+  pictures are left out.
+- **Sizes** (`diary-imposition.js`): A6, B6, A5 (default), half letter, B5, A4, letter, each with the sheet that holds
+  two (A5 on A4 ...). The drawing is written for A5 and scaled by the page's size; lines to write on keep about a
+  6 mm pitch. Millimetres are never shown (PURE: no Earth unit); the labels are paper names.
+- **Prose** (the glossary): HTML in the page's SVG (`prose`: a `foreignObject` laid out ten times larger and drawn at
+  a tenth, so no browser's least font size applies; `.dp-prose` in diary.css, sizes in px set by CSSOM), wrapping
+  as a book's text does and printed as vector text. Its figures are `svg.dp` set in the flow (`figure`).
+- **Orders** (`impose`): PAGES (a page a side, the book's order; the preview shows spreads, the cover alone on the
+  right), CUT & STACK (two pages a side of the sheet: each stack, all sheets or 50 / 25 / 10, is cut down the
+  middle and its left half laid on its right half; the stacks in print order) and SIGNATURES (2 to 8 sheets folded
+  together, nested, sewn or glued). The 2-up orders pad to whole sheets with notes pages. Backs are laid for a sheet
+  turned over its SHORT edge; "backs turn on the LONG edge" draws them turned upside down (in the preview too).
+  `assemble` reads the cut or folded book back; the tests hold it to 0, 1, 2, ... at every count and group.
+- **Export** (`diary.js`): PRINTER, a setting: ONE SIDE AT A TIME (the default; the owner, 2026-12-15: "make pdf in
+  2 batches - so I could print first one, then insert those pages and print on the other side second batch") gives
+  two buttons, EXPORT FRONTS · 1 / 2 and EXPORT BACKS · 2 / 2, each its own PDF (`sidesOf`: the fronts in sheet
+  order; the backs LAST SHEET FIRST, the default, as a stack printed face down goes back in as it came out, or
+  FIRST SHEET FIRST), the backs UPRIGHT or TURNED half a turn in every order (the same `turn` setting), and the
+  steps under them with a trial sheet first; TWO-SIDED gives one EXPORT PDF of every side (backs turned two pages
+  up only, by the long or short edge). Each export names its file by the title Save as PDF takes ("Fractonica
+  diary δ#2 · fronts 1 of 2", set just before `window.print()`, put back by `afterprint`; the shell writes the
+  title every frame). An export (or the browser's own print while the DIARY is shown, `beforeprint`: every side;
+  an export's batch already laid out is kept) builds
+  `div#diary-print` after `#app`: a `.dp-side[data-side]` per side of paper at its size in mm, its pages (`.dp-page#dp-page-N`)
+  in place, `a.dp-link` over the index rows and the tabs (links inside the PDF), on a side of two pages a `.dp-cut`
+  (the dashed line it is cut or folded on, at its middle, as the preview draws it; the owner, 2026-12-15: "exported
+  pdf does not have cut line"), and inserts `@page { size: W H; margin: 0 }` into diary.css's sheet by CSSOM (the
+  CSP allows no inline style); print CSS shows only that box. A side is a page at the paper's size (`--side-w`,
+  `--side-h` on the box), scaled whole (`.dp-fit`, `--fit`: 100vw x 100vh is the page's area in print, half a
+  pixel spare) where the page is smaller: with a printer's or the dialog's margins the last millimetres of every
+  side ran onto a page of their own, the cut line all that showed on it (the owner, 2026-12-15: "dividing line
+  adds some extra blank pages"; 4 mm margins: 240 pages a batch for 120 sides; reproduced with Chrome's custom
+  margins). An export then waits for every Earth in the box to
+  load (`earthsLoaded`: the `<image>`s' load or error, 20 s at most; the button `aria-busy` meanwhile) before
+  `window.print()`: asked in the same task, Chrome printed only the Earths the preview had drawn (2 of 235; the
+  owner, 2026-12-15: "Earths also missing after export"; reproduced with Chrome's --kiosk-printing to Save as PDF).
+  The browser's own print (its menu) cannot be waited for: `beforeprint` builds the box as it is.
+  `afterprint` takes all of it away. The PDF is the browser's Save as PDF: margins none, actual size; how to print
+  and cut or fold is listed under the button for the order chosen.
+- **DOM** (`diary.js`): `section.diary-screen` · `.di-head` (`.title` "DIARY", `.sub` the counts) · `.di-body` (scrolls,
+  `.more-below`): `.di-side` (sticky beside the preview on a desktop, above it on a phone): `.di-delta`
+  (`.cal-step[data-step]` ‹ ›, `.di-d-term`, `h2.di-d-name`, `.di-d-date`, `.di-d-earth`), a `.di-group` per setting
+  (`.di-label`, `.di-choices` of `.gl-choice[data-size|order|group|printer|turn|backs|feed|headers|glyph|tabs]`,
+  `aria-pressed`; the group and turn rows only for the orders and printer they apply to, the second batch and the
+  backs rows one side at a time), `.di-summary`, `.gl-choice.di-export[data-batch=all|fronts|backs]` (the two
+  batches or the one, `aria-busy` while its Earths load), `ol.di-how`;
+  `.di-preview`: `nav.di-jumps` (`.di-jump[data-page]`: cover, index, glossary, every Nuclide; sticky on a desktop) and
+  `.di-leaves[data-order]` of `.di-leaf(.turned)` > `.di-pair` > `.di-page[data-page]` (`aspect-ratio` by CSSOM;
+  `.empty`) with `.di-leaf-label`. A leaf's pages are drawn when it comes within 900 px of the view (an
+  IntersectionObserver on `.di-body`) and only then; `button.di-link` over a page's links. A jump scrolls at once
+  (a smooth scroll would draw every page it passes). The pages' own type is sized for paper (mm, shown scaled
+  down), so `make audit`'s 6.2 px rule skips text inside `svg.dp` (`tools/audit.mjs`); the screen's own words are
+  checked. On a phone a wrapped row of choices or jumps keeps 22 px between its lines (44 px a finger).
+- **Input and state:** ‹ › and the shell's arrows go a Delta back or on (TIME TRAVEL, `stepTerm` on δ); the paper
+  settings are the screen's own, kept in localStorage `fractonica.diary` (`{ size, order, group, turn, printer, backs, headers, glyph, tabs }`).
+  Read again (about 20 ms, kept per Delta) when the moment shown enters another Delta or the mode changes; `update`
+  returns the Delta's end.
+- **Readings of mine, not yet confirmed by the owner** (2026-12-14): a cut Pentad's sheet in both sections, the
+  other side's Helions carried faint; the Nuclides keeping the CALENDAR's Tetrad names; the solar glyph as the default Helion glyph; the grid as the Nuclide's 7 ζ x 11 η with the Pentad marked;
+  the δ wave as the "wave diagrams" of the Nuclide's sheet; the edge tabs; the header sizes (0.6 / 0.75 / 1)
+  and MEDIUM as the default; the corner glyphs on the Pentad pages only (the Delta's phase at the Pentad's first
+  Helion); the glossary's eight pages, its order and its words. 2026-12-15: "alpha, beta and gamma labels" read as
+  α β γ on every Pentad page (the date) and the Nuclide sheet's rows (kept on the cover and the Delta's own lines);
+  the Octant's corner on the canvas page's outer (left) top corner, labelled OCTANT; the cover's pair at the first
+  Nuclide's start; the Octant map's cells (where a period begins: Nuclide, Helion, page; the running one shaded,
+  the ones outside the diary empty) and the Octant page's words (the slip only named);
+  the mirrored pair at the sheet's first Helion in the section (the Pentad's own start on all but the 26 cut sheets),
+  in the view's fold (Mirror.VIEW, not AXIS), at the corner; the frame's cell numbered row then column; the night
+  and land greys of `PAPER.earth`. Printing one side at a time: LAST SHEET FIRST and UPRIGHT as the defaults (a
+  printer whose stack comes out face down; printers differ: the trial sheet tells); the 36 lines split 7 7 7 7 8
+  (the extra to the last), a carried Helion a line of its own, the names read top to bottom; the grid's cells
+  square across the page (not the grid's old height), the 77th outlined red when it is not the Pentad's.
+- **Not done:** no PDF is written by the page itself (the browser's print makes it; Chrome and Safari honour the
+  @page size, Firefox asks for the paper); the tab and index links are buttons in the preview, not 44 px targets on
+  a phone (the jumps are).
+
 ## 5. The binding: `public/lib/fractonica.js`
 
 ```js
@@ -1009,6 +1281,10 @@ platform's, appended by the app). In the app: `model/earth.js` chooses the forms
   `send(method, params)` (any DevTools command), `settle()`, `close()`. It exists because `chrome --headless
   --screenshot --window-size=393,852` lays the page out 500 px wide (the new headless mode has a minimum window
   width) and crops it: phone layouts must be shot through the DevTools protocol's device-metrics override.
+  Nothing in it waits forever (2026-12-14): every command has 60 s (`COMMAND_TIMEOUT`), a Chrome that exits or
+  drops the connection fails every waiting and later command at once, and `close()` SIGKILLs a Chrome still there
+  after 3 s. Before that, a Chrome lost under full-suite load hung `browser-diary.test.js`'s `after` hook (it sent
+  `Browser.close` to nobody) and with it `make test`, as Firefox's lost `session.new` did on 2026-12-08.
 - **Readiness contract:** the page sets `data-ready="1"` on `<html>` when its first frame is drawn. `chrome.mjs`
   waits for it (8 s at most), `shoot.mjs` reports it when it never comes. `app/main.js` sets it after the first pass.
 - **`tools/shoot.mjs`**: `<screen>-<layout>-<mode>.png` for every screen × layout (phone 393 × 852 at 3×, desktop
@@ -1033,11 +1309,11 @@ platform's, appended by the app). In the app: `model/earth.js` chooses the forms
 | `roundtrip.test.js` | date ↔ instant, stamp ↔ date, civil ↔ instant, cycles / points / thresholds agree, 400 instants each |
 | `crosscheck.test.js` | **the marshalling proof**: `native/dump.c` (host cc, `-ffp-contract=off`) and `crosscheck-lines.js` print every kind of answer for the static facts (every `frc_wave_*` among them) and ~330 instants; the outputs must be equal byte for byte (floats as IEEE bits) |
 | `layout.test.js` | layout and enum tables = the header's text; the wasm32 snapshot; fields aligned and inside |
-| `module.test.js` | no imports, fixed memory, stripped, under 64 KiB; exports = header; binding wraps all; d.ts = js |
+| `module.test.js` | no imports, fixed memory, stripped, under 96 KiB; exports = header; binding wraps all; d.ts = js |
 | `memory.test.js` | 10,000 mixed calls: memory, scratch and keep unchanged; memory cannot grow; clean failure when scratch is short |
 | `binding.test.js` | error shape, argument checks, `null` for no-instant, frozen results, time helpers, glyph / arc helpers, the Earth wording (civil text forms, a negative year with U+2212, the offset's ±1 day limit, durations, validation, `parseCivil` with what 0.2.0 refuses and takes), the wave digits of SPEC §17 (shapes, BigInt product, the written form read back, refusals) |
 | `serve.test.js` | MIME types, 404 / 405, no path escape, the binding loading over HTTP (streaming) |
-| `app.test.js` | the app without a browser: URL contract (instants to the microsecond, the Date range), store (precedence, clamping, cursor, the history: push per screen, popstate, Back), the Content-Security-Policy and its script hash, no sign composed outside a shim, the one shim by name, the closing instant's countdowns, token table (two themes, one shape; CSS variables), **no colour / font literal and no trigonometry outside their one place**, what the instrument and NOW READ at vector A (beads 8 of 9, ζ 1 of 11, the Sun's slot, the path to now), geometry (the design's radii; arcs of every focus stay between bezel and rings), Earth wording, every focus at the catalogue's edges, outside the catalogue |
+| `app.test.js` | the app without a browser: URL contract (instants to the microsecond, the Date range), store (precedence, clamping, cursor, the history: push per screen, popstate, Back), the Content-Security-Policy and its script hash, no sign composed outside a shim, the shims by name, the closing instant's countdowns, token table (two themes, one shape; CSS variables), **no colour / font literal and no trigonometry outside their one place**, what the instrument and NOW READ at vector A (beads 8 of 9, ζ 1 of 11, the Sun's slot, the path to now), geometry (the design's radii; arcs of every focus stay between bezel and rings), Earth wording, every focus at the catalogue's edges, outside the catalogue |
 | `catalogue.test.js` | the LADDER and the LENS without a browser: `rungFacts` / `rungEarth` against SPEC 16.1 and the pure wordings; **the band rule from `frc.bandEdges` against `frc.band` for every rung of four intervals**; `describeRung` and `readLens` pure-safe for all 63 rungs; the lens at vector A (thresholds `+6ι 16λ`, `−20ι 8λ` ..., quinary glyph states 0 12 24 36, the seven light spans of the header); SPEC 16.4 devices; outside the catalogue; the wheel's geometry |
 | `wave.test.js` | the WAVE and time travel without a browser: `readWave` at vector A (the nine terms and the selected one's neighbours, the Helion's thresholds, the Sun's lane: sync 4 820, half-Helion 13 of 38, the Pentads with the Hypopentad's four, the list of screen5.png) and pure-safe at every focus; EARTH wordings; away and outside the catalogue; **`stepTerm`: every term up and down as literals, carries, the catalogue's edges, and forth-and-back at 300 instants**; `stepCivil`, `stepThreshold`, `parseMoment` (Earth dates only in EARTH mode); **the scrub read back through the core** (`cycleAt(timeAtPhase(fracFromDouble(f))).fraction` is `f`, a microsecond late at most) at eight levels; `waveSteps` against `floor(progress × arcs)`; a wave cell joined end to end with the right parities and fitted to its band; **the anchors**: `waveThresholdPlaces` in time order on the thick line, `readAnchors` equal to the core's `cyclePoints` (and `nextThreshold`) at A, B, C and a random instant for every focus, the clipped last α without a throw, `readAnchor`'s words and stamp, pure-safe at every focus |
 | `sequence.test.js` | the SEQUENCE without a browser: `readSequence` at vector A (77 entries, Jesse running, the rows of the iOS pictures, YHWH closing, the title), every entry's number, term and name from the core and its meaning from the shim, seven ζ of eleven, **when each name runs next against the core's Helions**, EARTH wordings (zone UTC), pure-safe anywhere in the catalogue, the ends of the catalogue (the first Nuclide, the last one cut short, outside), the circle without ends (`entryIndex`, `nearestPlace`), the spine's and the dial's hit tests |
@@ -1045,6 +1321,10 @@ platform's, appended by the app). In the app: `model/earth.js` chooses the forms
 | `glyphs.test.js` | the GLYPHS without a browser: the shim's one- and two-stroke glyphs against the lab's design, scalar states (`mod(value, 4M)`, undotted), the 5 x 5 chart and the line of five, `describeState` and `oneStrokeUnder`, `parseDecimal` (signs, spaces, what it refuses, the int64 edge), `convert` round-trips for both kinds and both strokes up to ±LARGEST (14 scalar glyphs, 12 phase glyphs) |
 | `math-arithmetic.test.js` | the MATH calculator's arithmetic without a browser, which is the core's (`frc_wave_*` through the wasm): the phase map against the glyph's states, the boundary reflection, the guide's cases (and its three slips, as the phase map has them), **every pair of one stroke and of two computed on amplitudes and dots against the phase arithmetic** (add, subtract, negate, scale, the pair and what comes back from it), the three rules against the one formula, interference (velocities, one digit, the carry), parsing, and the walk the animation plays (it ends on the result, stays on the wave drawn, a state at a time) |
 | `browser-glyphs.test.js` | headless Chrome: the GLYPHS at vector A on a phone (both charts, all 48 + 8 glyphs of the cycle inked, η's state 39 lit and its one-stroke state 6, the centre's words); a click picks a glyph, the shell's arrows step it round and leave the focus, an outer glyph, the same glyph again lets go; the converter (scalar and phase, one stroke and two, and each reason it gives for showing nothing); on a desktop the cycle clear of the side column; the audit and no console problems |
+| `calendar.test.js` | the CALENDAR without a browser: the solar phase (every half hour of a day one state on, 00:00 is 0, 23:59 is 47); `readCalendar` at vector A (ε#7 Lamech – Methuselah, the five Tetrads 4 818 – 4 822 by name, phase 3 at 01:34 UTC, Jesse running in Pentad II of sync 4820, the Pentads' marks, the Delta's thirteen names); every Helion, Pentad and Tetrad held against the core (77 inside, the phase from the civil fields); **the names chain** (Tetrads, Nuclides) at 60 instants; **19 Nuclides are 77 Tetrads**, each starting one Helion earlier; pure-safe anywhere, EARTH wordings (zone UTC); the catalogue's ends (the cut first Tetrad, outside) |
+| `diary.test.js` | the DIARY without a browser: `readDiary` at vector A (δ#2 Delta Difracton, 13 Nuclides, the 1 001 Helions one after another, 1η – 77η in each, the 53 Tetrads 4 794 – 4 846 across them, five a Nuclide, each 5 5 5 4, the first running in from δ#1 and the last Hypopentad into δ#3), ε#7 (1η – 77η: Tetrad 4 818 from ε#6 to 4 822 into ε#8, 17 sheets, the cut Pentads' carried Helions, the majors' phases and glyphs at its start), every Nuclide's Tetrads and Helions the CALENDAR's, the next Delta going on from 1η, pure-safe and EARTH; the pages (478: the glossary at 3 – 10, fronts odd, Nuclide sheets at 11 + 36k, notes pages); a Pentad's corner (two glyphs, the left the frame's Delta glyph, ever onward through the Delta); the glossary (the sequence and ladder the core's, the 77 names, the alphabet and thresholds, the Octant's digit spans and its map's 38 periods at vector A, words following the settings, pure-safe, EARTH periods and days); the Octant shim (SPEC 18.4's start, the 64 periods' digits read back by the core, one after another); the paper sizes; impose then assemble gives the book in order for every order, group and count |
+| `browser-diary.test.js` | headless Chrome: the DIARY at vector A on a desktop (head, defaults, the settings beside the preview, 240 spreads of A5's shape, pages drawn only near the view, a jump and an index link to a Nuclide's sheet, the cover's mirrored pair, a Pentad's 36 lines and the names down its margin, its canvas page's square cells without numbers or words, the glossary's jump, its ladder and names grid, its caption's line, the Octant pages and the map's 38 periods), small headers (the largest text at 0.6 / 0.75 of medium's), the printer one side at a time by default (two export buttons, the steps, the backs turned), cut & stack (the sides of A4 sheets; two-sided: one export, backs turned on the long edge; settings remembered), the print (240 sides of A4 landscape, a dashed line on each, the @page rule, only the diary printed, a PDF of 240 pages with all 235 Earths, 240 again with 4 mm page margins (each side scaled to fit), all taken away after; the two batches exported one after the other: 120 fronts from the first sheet, 120 backs from the last sheet's, 235 Earths between them, each print asked once its Earths have loaded, each PDF named for its batch, the title put back), a phone (stacked, › to δ#3 is time travel, EARTH's span) |
+| `browser-calendar.test.js` | headless Chrome: the CALENDAR at vector A on a desktop (head, five rows with their yellow glyphs of state 3, the strip's 95 cells and 5 glyphs, Jesse lit, YHWH closing, the Pentads in one line, the Delta beside) and on a phone in EARTH mode (two by two, the Delta below, each Pentad a quarter Helion later in its day); going is time travel: ‹ ›, the shell's arrows (the focus untouched), a Helion, a Nuclide of the Delta, NOW back |
 | `browser-math.test.js` | headless Chrome: the MATH calculator at vector A: 10 (+) 5 played a state at a time over the peak to the falling 9 on both figures, the computation's lines, every operation, the guide's cases typed, a state on and back (the buttons and the field's arrows, the shell's focus untouched), one stroke, its messages, reduced motion, the desktop arrangement; the audit and no console problems |
 | `browser-wave.test.js` | headless Chrome: the WAVE at the design's positions on the phone; scrubbing with a pointer (20 px = 20 px of time, a release 3 px from the Helion's END takes the END exactly, a thrown wave coasts and rests, NOW ends the coasting, none under reduced motion), keys on the wave and the Sun's lane; tumblers by key, drag and wheel with the core's carries and the catalogue's edges; GO TO; the scrubbed moment on NOW, LADDER and LENS; the limb re-scaling the wave (same picture back at the Helion); **pure mode at focus 0 3 9 13, away and outside the catalogue, on both layouts**; EARTH tumblers; the desktop arrangement; repaints (frozen: none); **anchors**: their instants against the core, a tap selects (label with the stamp, no travel, inside the field), a second tap or the label travels, Escape / a press elsewhere / scrolling away deselects, a drag from a ring still scrubs, Enter and Left / Right by key, the Earth line only in EARTH mode, thinning on a crowded phone |
 | `browser-catalogue.test.js` | headless Chrome: the ladder's rows and positions at zeta-1, turning it by keys / wheel / drag / a row / the spine, Enter and Escape, the instrument-focus mark, F, double click, long press; EARTH replacing (phone) and beside (desktop) without columns colliding; the lens at the design's positions, its limb over 63 rungs, the lineage, swipe down; pure mode at every kind of rung on both screens and layouts; EARTH rows and devices; repaint rates (the ladder: none) |
@@ -1052,7 +1332,7 @@ platform's, appended by the app). In the app: `model/earth.js` chooses the forms
 | `browser-hosting.test.js` | the site behind a sub-path (`/a/deep/sub/path/`): every request under it and answered; then offline: every screen and EARTH mode with no request, and a reload answered by the service worker |
 | `browser-firefox.test.js` | headless Firefox: every screen x layout x mode ready, vector A, no console problem, nothing cut by the edge; keys, toggle, sigil. Skips without Firefox |
 | `zones.test.js` | EARTH mode off UTC, one child process per zone (`zone-probe.mjs`): vector A's date line in Kolkata, New York, St John's, Chatham, Lord Howe; the zone named in English under German, French, Russian; **the civil hour ticks of a sync held against the platform's own whole local hours** across a whole-hour and a half-hour change of offset |
-| `browser-device.test.js` | headless Chrome, the stage-6 review findings: touch targets by `elementFromPoint` (44 px, or shared where controls stand closer; the GLYPHS converter's field and choices and the MATH calculator's fields and buttons too), no selection but the reading, Back and Escape through the history, a link that brings the same Blink back, `?t=` beyond a Date, a wall clock set back 5 s (NOW and LENS text follow), EARTH in Kolkata / New York / Berlin (de-DE), GO TO messages and the 16 px field, the title, named Tab stops, the closing instant, a WAVE anchor answering a finger 20 px from its ring and its 44 px label; every page with a clean console (a CSP violation is a console error) |
+| `browser-device.test.js` | headless Chrome, the stage-6 review findings: touch targets by `elementFromPoint` (44 px, or shared where controls stand closer; the GLYPHS converter's field and choices, the MATH calculator's fields and buttons, the CALENDAR's steps and the DIARY's steps, choices, export and jumps too), no selection but the reading, Back and Escape through the history, a link that brings the same Blink back, `?t=` beyond a Date, a wall clock set back 5 s (NOW and LENS text follow), EARTH in Kolkata / New York / Berlin (de-DE), GO TO messages and the 16 px field, the title, named Tab stops, the closing instant, a WAVE anchor answering a finger 20 px from its ring and its 44 px label; every page with a clean console (a CSP violation is a console error) |
 | `browser.test.js` | headless Chrome: NOW at 393 × 852 reads vector A; **pure mode leaves no Earth text in any text, aria-label or title of any screen**; Earth mode's lines; keys, limb tap and drag, wheel, pinch, centre → lens, Escape, sigils, Tab order and focus ring; the cursor and the NOW mark on every screen; out of catalogue (nothing lit); a running clock (repaints per second); Basalt; a clean console |
 
 Tests may do arithmetic (they hold the core against SPEC's figures). Nothing under `public/` may.

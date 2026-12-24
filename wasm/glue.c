@@ -213,6 +213,28 @@ FRCW_EXPORT(frcw_spec_version) const char *frcw_spec_version(void)
     S(frc_arc_t) \
         F(frc_arc_t, cx) F(frc_arc_t, cy) F(frc_arc_t, radius) \
         F(frc_arc_t, start) F(frc_arc_t, sweep) \
+    S(frc_octant_t) \
+        F(frc_octant_t, value) F(frc_octant_t, slip) F(frc_octant_t, start) \
+        F(frc_octant_t, end) F(frc_octant_t, index) \
+    S(frc_moon_view_t) \
+        F(frc_moon_view_t, t) F(frc_moon_view_t, sun_lon) F(frc_moon_view_t, sun_km) \
+        F(frc_moon_view_t, moon_lon) F(frc_moon_view_t, moon_lat) F(frc_moon_view_t, moon_km) \
+        F(frc_moon_view_t, obliquity) F(frc_moon_view_t, gmst) F(frc_moon_view_t, l) F(frc_moon_view_t, b) \
+        F(frc_moon_view_t, col) F(frc_moon_view_t, row) F(frc_moon_view_t, cell) \
+        F(frc_moon_view_t, shadow) F(frc_moon_view_t, waxing) \
+        F(frc_moon_view_t, sky_l) F(frc_moon_view_t, sky_b) F(frc_moon_view_t, alt) F(frc_moon_view_t, az) \
+        F(frc_moon_view_t, radius) F(frc_moon_view_t, lit) \
+        F(frc_moon_view_t, sub_lat) F(frc_moon_view_t, sub_lon) F(frc_moon_view_t, sun_lat) F(frc_moon_view_t, sun_lon_e) \
+        A(frc_moon_view_t, right) A(frc_moon_view_t, up) A(frc_moon_view_t, toward) A(frc_moon_view_t, sun) \
+        F(frc_moon_view_t, shadow_x) F(frc_moon_view_t, shadow_y) F(frc_moon_view_t, penumbra) \
+        F(frc_moon_view_t, umbra) F(frc_moon_view_t, ground_x) F(frc_moon_view_t, ground_y) \
+        F(frc_moon_view_t, greatest_lat) F(frc_moon_view_t, greatest_lon) F(frc_moon_view_t, gamma) \
+    S(frc_raster_t) \
+        F(frc_raster_t, pixels) F(frc_raster_t, width) F(frc_raster_t, height) \
+        F(frc_raster_t, y0) F(frc_raster_t, rows) F(frc_raster_t, stride) \
+    S(frc_earth_style_t) \
+        F(frc_earth_style_t, anchor_lat) F(frc_earth_style_t, anchor_lon) F(frc_earth_style_t, radius) \
+        F(frc_earth_style_t, draw) F(frc_earth_style_t, mirror) F(frc_earth_style_t, line) \
     S(frc_civil_t) \
         F(frc_civil_t, year) F(frc_civil_t, month) F(frc_civil_t, day) \
         F(frc_civil_t, hour) F(frc_civil_t, minute) F(frc_civil_t, second) \
@@ -221,7 +243,7 @@ FRCW_EXPORT(frcw_spec_version) const char *frcw_spec_version(void)
 /*
  * The C type of a field as one letter (the letters of Python's `struct`):
  *   B u8   b i8   H u16   h i16   I u32   i i32   Q u64   q i64   f float
- *   P a pointer (frc_catalogue_t.instants_ms)   T a nested frc_threshold_t
+ *   P a pointer (frc_catalogue_t.instants_ms, frc_raster_t.pixels)   T a nested frc_threshold_t
  *   W a nested frc_wave_t (the results of the wave functions, S17)
  * A field of any other type does not compile: add its letter here and its
  * reader in fractonica.js.
@@ -229,7 +251,7 @@ FRCW_EXPORT(frcw_spec_version) const char *frcw_spec_version(void)
 #define FRCW_TYPE(expr) _Generic((expr), \
     uint8_t: 'B', int8_t: 'b', uint16_t: 'H', int16_t: 'h', \
     uint32_t: 'I', int32_t: 'i', uint64_t: 'Q', int64_t: 'q', \
-    float: 'f', const int64_t *: 'P', frc_threshold_t: 'T', frc_wave_t: 'W')
+    float: 'f', const int64_t *: 'P', uint8_t *: 'P', frc_threshold_t: 'T', frc_wave_t: 'W')
 
 #define FRCW_STRUCT_MARK 0xFFFFu
 
@@ -312,7 +334,18 @@ _Static_assert(sizeof(frc_bounce_t) == 4, "the binding reads frc_bounce_t as 32 
     N(FRC_CIVIL_DATE_TIME) N(FRC_CIVIL_DATE) N(FRC_CIVIL_TIME) N(FRC_CIVIL_MINUTE) \
     N(FRC_CIVIL_DAY_MONTH) N(FRC_CIVIL_DAY_MONTH_TIME) N(FRC_CIVIL_MONTH_YEAR) N(FRC_CIVIL_OFFSET) \
     N(FRC_CIVIL_DAY_MONTH_YEAR) N(FRC_CIVIL_DAY_MONTH_SECONDS) N(FRC_CIVIL_ISO_DATE) \
-    N(FRC_CIVIL_WEEKDAY) N(FRC_CIVIL_MONTH) N(FRC_CIVIL_YEAR) N(FRC_CIVIL_FORM_COUNT)
+    N(FRC_CIVIL_WEEKDAY) N(FRC_CIVIL_MONTH) N(FRC_CIVIL_YEAR) N(FRC_CIVIL_FORM_COUNT) \
+    N(FRC_OCTANT_LEVEL) N(FRC_OCTANT_BITS) N(FRC_OCTANT_DIGITS) B(FRC_OCTANT_YEAR_US) \
+    N(FRC_FRAME_CELLS) \
+    N(FRC_SHADOW_NONE) N(FRC_SHADOW_PARTIAL) N(FRC_SHADOW_ANNULAR) N(FRC_SHADOW_TOTAL) \
+    N(FRC_INK_SPACE) N(FRC_INK_EARTH) N(FRC_INK_LAND) N(FRC_INK_NIGHT) N(FRC_INK_PENUMBRA) N(FRC_INK_UMBRA) \
+    N(FRC_INK_LIMB) N(FRC_INK_TERMINATOR) N(FRC_INK_EQUATOR) N(FRC_INK_TROPIC) N(FRC_INK_POLAR) \
+    N(FRC_INK_AXIS) N(FRC_INK_POLE) N(FRC_INK_SUBSOLAR) N(FRC_INK_ANCHOR) N(FRC_INK_ANCHOR_FAR) \
+    N(FRC_INK_MIRROR) N(FRC_INK_FRAME) N(FRC_INK_GRID) N(FRC_INK_CELL) N(FRC_INK_PATH) \
+    N(FRC_INK_TICK) N(FRC_INK_LONG_TICK) N(FRC_INK_ARROW) N(FRC_INK_START) \
+    N(FRC_DRAW_LAND) N(FRC_DRAW_NIGHT) N(FRC_DRAW_GRID) N(FRC_DRAW_TERMINATOR) N(FRC_DRAW_SHADOW) \
+    N(FRC_DRAW_SUBSOLAR) N(FRC_DRAW_ANCHOR) N(FRC_DRAW_AXIS) N(FRC_DRAW_LIMB) N(FRC_DRAW_ALL) \
+    N(FRC_MIRROR_VIEW) N(FRC_MIRROR_AXIS)
 
 #define FRCW_K_VALUE(name) (int64_t)(name),
 static const int64_t CONSTANT_VALUES[] = { FRCW_CONSTANTS(FRCW_K_VALUE, FRCW_K_VALUE) };
@@ -342,6 +375,17 @@ FRCW_EXPORT(frcw_constant_count) uint32_t frcw_constant_count(void)
 FRCW_EXPORT(frcw_pi) float frcw_pi(void)
 {
     return FRC_PI;
+}
+
+/** FRC_FRAME_HALF and FRC_FRAME_CELL, the frame's floats (SPEC 19.1). */
+FRCW_EXPORT(frcw_frame_half) float frcw_frame_half(void)
+{
+    return FRC_FRAME_HALF;
+}
+
+FRCW_EXPORT(frcw_frame_cell) float frcw_frame_cell(void)
+{
+    return FRC_FRAME_CELL;
 }
 #endif
 

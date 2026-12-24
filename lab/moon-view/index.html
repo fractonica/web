@@ -1,0 +1,152 @@
+<!doctype html>
+<!--
+  Fractonica lab: the Earth seen from an observatory on the Moon, a prototype to look at and change.
+  NOT part of the site (public/ is the site): serve the repository's folder and open /lab/moon-view/
+  (see ../README.md). Colours and fonts are the app's token table; the astronomy is in model.js,
+  the map in land.js.
+  URL state: ?t=<Unix seconds>&site=medii|tranquility|smythii|shackleton&play=0|1&speed=<seconds a second>
+             &land=0|1&grid=0|1&trail=0|1&mirror=view|axis&anchor=eclipse|<lat>,<lon>
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>Earth from the Moon · Fractonica lab</title>
+    <link rel="stylesheet" href="lab.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Earth from the Moon</h1>
+        <p class="sub">Prototype · the octal year of Saros 141 from a lunar observatory</p>
+      </header>
+
+      <div class="stage">
+        <div class="column">
+          <figure class="earth">
+            <svg id="earth" viewBox="-1.4 -1.4 2.8 2.8" role="img" aria-label="The Earth as the observatory sees it"></svg>
+            <figcaption id="earth-caption"></figcaption>
+          </figure>
+        </div>
+
+        <figure class="mirror">
+          <svg id="mirror" viewBox="-1.12 -2.3 2.24 4.6" role="img" aria-label="The Earth's left half beside its mirror image, and below it the right half beside its mirror image"></svg>
+          <figcaption id="mirror-caption"></figcaption>
+        </figure>
+
+        <div class="side">
+          <figure class="sky">
+            <svg id="sky" role="img" aria-label="Where the Earth is in the Moon's fixed frame of 8 by 8 cells"></svg>
+            <svg id="nuclide" role="img" aria-label="The Nuclide the path is drawn for, its seven ζ, and where now is in it"></svg>
+            <figcaption id="sky-caption"></figcaption>
+          </figure>
+
+          <section class="octal" aria-label="The octal year">
+            <div class="octal-head">
+              <svg id="digits" role="img" aria-label="The octal reading as one-stroke quinary glyphs"></svg>
+              <div>
+                <div class="big" id="o-reading"></div>
+                <div class="small" id="o-year"></div>
+              </div>
+            </div>
+            <svg id="strip" role="img" aria-label="The eight octants of the octal year, with the solstices and equinoxes"></svg>
+          </section>
+
+          <dl id="reading" aria-live="off">
+            <div><dt>Time</dt><dd id="r-time"></dd></div>
+            <div><dt>Sun</dt><dd id="r-sun"></dd></div>
+            <div><dt>Earth</dt><dd id="r-phase"></dd></div>
+            <div><dt>In the sky</dt><dd id="r-sky"></dd></div>
+            <div><dt>Eclipse</dt><dd id="r-eclipse"></dd></div>
+            <div><dt>Anchor</dt><dd id="r-anchor"></dd></div>
+          </dl>
+        </div>
+      </div>
+
+      <section class="controls" aria-label="Controls">
+        <div class="row">
+          <button type="button" id="play" aria-pressed="false">Play</button>
+          <label>Speed
+            <select id="speed">
+              <option value="3600">an hour a second</option>
+              <option value="21600">6 hours a second</option>
+              <option value="86400">a day a second</option>
+              <option value="604800">a week a second</option>
+              <option value="3945600">an octant a second</option>
+            </select>
+          </label>
+          <button type="button" id="now">Now</button>
+          <label>Observatory
+            <select id="site"></select>
+          </label>
+          <label>Mirror along
+            <select id="mirror-about">
+              <option value="view">the view's vertical</option>
+              <option value="axis">the Earth's axis</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="row">
+          <label>Anchor
+            <select id="anchor-mode">
+              <option value="eclipse">the series' next eclipse, its greatest point</option>
+              <option value="place">a place</option>
+            </select>
+          </label>
+          <label>Lat <input type="number" id="anchor-lat" min="-90" max="90" step="0.1" /></label>
+          <label>Lon <input type="number" id="anchor-lon" min="-180" max="180" step="0.1" /></label>
+          <span class="hint">or click the Earth</span>
+        </div>
+
+        <div class="row">
+          <label class="wide">Place in the octal year
+            <input type="range" id="scrub" min="0" max="4095" step="1" value="0" />
+          </label>
+        </div>
+
+        <div class="row steps" role="group" aria-label="Step">
+          <span>Hour</span>
+          <button type="button" data-step="hour:-1" aria-label="Back one hour">−</button>
+          <button type="button" data-step="hour:1" aria-label="On one hour">+</button>
+          <span>Day</span>
+          <button type="button" data-step="day:-1" aria-label="Back one day">−</button>
+          <button type="button" data-step="day:1" aria-label="On one day">+</button>
+          <span>Octant</span>
+          <button type="button" data-step="octant:-1" aria-label="Back one octant">−</button>
+          <button type="button" data-step="octant:1" aria-label="On one octant">+</button>
+          <span>Octal year</span>
+          <button type="button" data-step="year:-1" aria-label="Back one octal year">−</button>
+          <button type="button" data-step="year:1" aria-label="On one octal year">+</button>
+        </div>
+
+        <div class="row steps" role="group" aria-label="Go to">
+          <span>Full Earth</span>
+          <button type="button" data-jump="full:-1" aria-label="The Full Earth before">←</button>
+          <button type="button" data-jump="full:1" aria-label="The next Full Earth">→</button>
+          <span>Quarter</span>
+          <button type="button" data-jump="quarter:-1" aria-label="The octal quarter before">←</button>
+          <button type="button" data-jump="quarter:1" aria-label="The next octal quarter">→</button>
+          <span>Eclipse</span>
+          <button type="button" data-jump="eclipse:-1" aria-label="The series' eclipse before">←</button>
+          <button type="button" data-jump="eclipse:1" aria-label="The series' next eclipse">→</button>
+          <select id="eclipse" aria-label="An eclipse of the series"></select>
+        </div>
+
+        <div class="row">
+          <fieldset>
+            <legend>Show</legend>
+            <label><input type="checkbox" id="land" checked /> land</label>
+            <label><input type="checkbox" id="grid" checked /> equator, tropics, polar circles</label>
+            <label><input type="checkbox" id="trail" checked /> the path through the Nuclide</label>
+          </fieldset>
+        </div>
+
+        <p class="note" id="site-note"></p>
+        <p class="note" id="note"></p>
+      </section>
+    </main>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

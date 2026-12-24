@@ -121,7 +121,7 @@ test('a journey: limb, mode, every screen, a tumbler, a scrub, back to NOW, the 
     assert.equal(await page.evaluate('[...document.querySelectorAll(".earth")].every((e) => e.hidden && e.textContent === "")'), true, 'PURE again: every Earth element empty');
 
     // 3. every screen by its sigil
-    for (const screen of ['ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math']) {
+    for (const screen of ['ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math', 'calendar', 'diary']) {
       await page.evaluate(`document.querySelector('.sigil-button[data-screen="${screen}"]').click()`);
       await page.settle();
       assert.equal((await page.evaluate(STATE))[0], screen);

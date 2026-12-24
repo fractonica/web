@@ -10,7 +10,8 @@
  * what browser zoom does to layout), and prefers-reduced-motion. For each view
  * it writes a PNG and asks the page:
  *   - is any visible text cut by the left or right edge of the window, or by a box that hides its overflow?
- *   - is any text smaller than 6.2 px (DESIGN.md section 3), zoom included?
+ *   - is any text smaller than 6.2 px (DESIGN.md section 3), zoom included? (not the DIARY's page pictures,
+ *     whose type is sized for paper)
  *   - does a box that scrolls show the .more-below fade (no scroll bar is drawn)?
  *   - does the page scroll sideways or down? does the screen's own box scroll?
  *   - did the console report anything?
@@ -58,6 +59,9 @@ export const AUDIT = `(() => {
     if (!node.textContent.trim()) continue;
     const el = node.parentElement;
     if (el.closest('.sr-only') || !el.getClientRects().length) continue;
+    // the DIARY's pages are pictures of paper (aria-hidden SVGs in mm): their type is sized for print, and the
+    // preview shows the page scaled down, as a thumbnail; the screen's own words around them are checked
+    if (el.closest('svg.dp')) continue;
     const style = getComputedStyle(el);
     if (style.visibility === 'hidden' || Number(style.opacity) === 0) continue;
     const range = document.createRange(); range.selectNodeContents(node);
@@ -101,7 +105,7 @@ if (import.meta.url === new URL(`file://${resolve(process.argv[1] ?? '')}`).href
   try {
     for (const [name, [width, height, scale, reducedMotion = false]] of Object.entries(SIZES)) {
       if (only.length && !only.includes(name)) continue;
-      for (const screen of ['now', 'ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math']) {
+      for (const screen of ['now', 'ladder', 'lens', 'wave', 'sequence', 'glyphs', 'math', 'calendar', 'diary']) {
         for (const mode of ['pure', 'earth']) {
           const page = await chrome.open(`${server.url}?t=1791460800&mode=${mode}&screen=${screen}&focus=6&level=6`, { width, height, scale, timezone: 'UTC', reducedMotion });
           await page.screenshot(`${out}/${name}-${screen}-${mode}.png`);

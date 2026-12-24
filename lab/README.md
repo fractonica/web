@@ -160,3 +160,91 @@ only to compare.
 
 Still open: where the one-stroke digit (the first 5) and the two-stroke glyph
 (5 × 5) go, once the counts above a Delta exist.
+
+## moon-view
+
+The Earth seen from an observatory on the Moon (2026-12-14): the owner's idea
+for showing the seasons of the octal year (8^15 = 2^45 cycles of the υ rung,
+depth 20, counted from the series' first eclipse, the owner's option A).
+From a fixed place on the near side the Earth hangs almost still in the sky.
+Its axis, its day and night, and the Sun overhead give away the season: the
+light reaches over the north pole in June and the south pole in December, and
+at an equinox the line of day and night runs through both poles. At every
+solar eclipse the observatory sees a Full Earth with the Moon's own shadow on
+it: the umbra's dark dot (total), the antumbra's ring (annular), or only the
+penumbra's soft disc (partial). `model.js` is the astronomy, with the design
+at its top; `land.js` is a symbolic low-polygon map; `main.js` draws them as
+SVG; `../test/lab-moon-view.test.js` holds the model.
+
+- The Earth: an orthographic disc as the site sees it, lunar north up and the
+  Moon's east on the left (as on a sky chart). Yellow: the line of day and
+  night, the tropics (dashed) and the Sun overhead; green dashed: the polar
+  circles; the axis runs through the disc, its pole marked where it faces the
+  Moon.
+- The mirror pair (the owner, 2026-12-14): the disc cut along a vertical
+  line, the left half beside its mirror image on top and the right half
+  beside its mirror image below, a symbolic fingerprint of the time of day.
+  The line is the view's own vertical (lunar north; the owner's choice: the
+  pair reads as two eyes opening and closing with the Earth's phase). The
+  switch "Mirror along" can make it the Earth's axis turned upright instead,
+  which is the meridian facing the Moon.
+- The anchor (the owner, 2026-12-14): one point of the Earth, red on every
+  disc (the Earth, the mirror pair, the small Earth in the sky), solid while
+  it faces the Moon and a ring (drawn through the globe) while it is on the
+  far side, so the Earth's turning shows. By default it is the greatest
+  point of the series' next eclipse (the one at the moment included, so at
+  an eclipse it sits in the shadow; for a partial eclipse, the ground under
+  the shadow axis's nearest approach); "a place" takes a latitude and
+  longitude, typed or clicked on the Earth. The series' next eclipse is the
+  owner's choice (in the system's terms an Alpha event: four of them make
+  an Alpha).
+- The frame (the owner, 2026-12-15): over centuries the libration fills a
+  near square, l from −8.117° to +8.131° and b ±6.847° (1613–2857, searched
+  at 3 hours and refined to the minute), and the Earth is never wider than
+  2.061° seen from the Moon's surface. So the sky is a FIXED frame of ±8.25°
+  in 8 × 8 cells of 2.0625°, each wider than the Earth: the cell under the
+  Earth's centre is lit, its row and column (0 1 … 7 from the north-east
+  corner) are two octal digits (SPEC 19.1), and the reading names it. Its
+  path is drawn for the Nuclide
+  running now (the core's level-4 cycle, 16.21 days, about 0.6 of a month of
+  libration, so the path never crosses itself), not around the moment: it
+  stays fixed through the Nuclide and the Earth moves along it, so each
+  Nuclide draws one shape that can be compared and sorted. A dot marks where
+  it starts, a tick each of its 77 Helions (longer at each ζ of 11), and an
+  arrow in the middle of each ζ points the way the Earth goes. The strip
+  under the chart gives the Nuclide (ε# in its Delta, its index, the Helion
+  running), its seven ζ, its dates and the phase through it.
+- (The Delta diagram, the anchor's path across the disc through a Delta, was
+  tried on 2026-12-14 and removed on 2026-12-15: the owner found it changed
+  too little.)
+- The octal year: the reading's four digits as one-stroke quinary glyphs
+  (8 states: 0 1 2 1• 0• −1• −2 −1, one octal digit each), the eight
+  octants with the year's solstices and equinoxes on them, and the dates of
+  the quarters (start, peak, node, valley).
+- Sites: Sinus Medii (default; the Earth near the zenith), Tranquility Base,
+  Mare Smythii (east limb: the Earth rises and sets with the libration) and
+  Shackleton's rim (the south pole).
+- Time: play at an hour to an octant a second, step an hour, a day, an octant
+  or an octal year, jump to the next or last Full Earth (new Moon), octal
+  quarter or eclipse of the series, or pick one of its 70 eclipses.
+
+The core now carries this model (2026-12-15, SPEC 18 and 19): the Octant
+(`frc_octant_at`: the 15 octal digits and the slip against the tropical
+year), the astronomy in float C without libm (`frc_moon_view`, within 3e-5°
+of `model.js`, which `core/tools/oracle/generate-moon.mjs` reads for its
+vectors), the land mask generated from `land.js` (`core/tools/land`), and the
+three pictures as rasters of inks for any screen (`frc_raster_earth`,
+`frc_raster_mirror`, `frc_raster_frame`; in the binding `frc.rasterEarth`
+…). The lab itself still draws with its own model, as SVG.
+
+The catalogue (Saros 141) is the core's; the octal reading is the catalogue
+position times P(19)/2^47 (the test checks it against the core's exact
+position). The Sun (Meeus ch. 25) and the Moon (Meeus ch. 47) are within
+about 10″ and 3″ of JPL's DE440 from 1613 to 2647 (35″ and 10″ at worst),
+so the shadow lands within 50 km of DE440's at every Saros 141 eclipse that
+DE440 covers. The address keeps the view:
+`?t=1263539193&site=medii&play=0&speed=86400&land=1&grid=1&trail=1&mirror=view&anchor=eclipse` (or `anchor=<lat>,<lon>`).
+
+Still open (the owner's to decide): what the observatory and the octal
+reading should become on a clock face; whether lunar north or the site's
+zenith should be up for a site near the limb; the Earth-Moon "seasons" the owner means to define from the Nuclides' shapes.

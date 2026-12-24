@@ -25,8 +25,9 @@ const exportList = readExportList(resolve(WEB, 'wasm/exports.txt'));
 const bindingSource = readFileSync(resolve(WEB, 'public/lib/fractonica.js'), 'utf8');
 const typesSource = readFileSync(resolve(WEB, 'public/lib/fractonica.d.ts'), 'utf8');
 
-/** The module must stay a small download; it was 45 KiB when this was written. */
-const SIZE_BUDGET = 64 * 1024;
+/** The module must stay a small download; it was 45 KiB when this was written, 92 KiB with SPEC 19
+ *  (the Moon's astronomy and the 12.6 KB land mask, 2026-12-15). */
+const SIZE_BUDGET = 96 * 1024;
 
 test('the module imports nothing and its memory cannot grow', (t) => {
   assert.deepEqual(moduleProblems(facts, exportList), []);
@@ -76,8 +77,7 @@ test('fractonica.js calls every function of the header', () => {
 
 test('every frcw_* export of the glue is used by the binding', () => {
   const unused = facts.functions.filter((name) => name.startsWith('frcw_') && !bindingSource.includes(`.${name}(`));
-  // read by this suite, not by the binding
-  assert.deepEqual(unused, ['frcw_scratch_used']);
+  assert.deepEqual(unused, []);
 });
 
 /** The method names a `declare class` body of fractonica.d.ts lists. */
