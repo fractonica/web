@@ -12,13 +12,14 @@
  *                the two discs one above the other; here they stand side by side (the owner, 2026-12-15), the
  *                upper (the left half) on the left.
  *
- * The Earth's face (land, sea, night, the Moon's shadow) is the core's raster of inks (frc.rasterEarth,
- * frc.rasterMirror), drawn on a canvas at about 400 pixels to the inch in PAPER.earth's colours and set in the page
+ * The Earth's face (land, sea, night, the Moon's shadow) is the core's raster of inks (drawing/earth.js:
+ * frc.rasterEarth, frc.rasterMirror), drawn on a canvas at about 400 pixels to the inch in PAPER.earth's colours and set in the page
  * as an image (a data: URL, which the CSP allows for images). No astronomy here: the angles are the core's; this
  * module only lays them on the page (east on the left and lunar north up, as the frame is drawn, SPEC 19.1).
  */
-import { Draw, Ink, Mirror } from '../../../lib/fractonica.js';
+import { Draw, Ink } from '../../../lib/fractonica.js';
 import { PAPER } from '../../design/tokens.js';
+import { EARTH_FIT, PAIR, canvasOf, channels, pairDiscs, paintInks } from '../../drawing/earth.js';
 import { svg } from '../../shell/dom.js';
 import { caps, fixed, lines, reading, text } from './diary-ink.js';
 
@@ -26,13 +27,6 @@ import { caps, fixed, lines, reading, text } from './diary-ink.js';
 const PX_PER_MM = 16;
 /** What the Earth's face shows on paper: land and night (and the Moon's shadow), its limb, the mirror's line. */
 const FACE = Draw.LAND | Draw.NIGHT | Draw.SHADOW | Draw.LIMB;
-/** The core's fitted radius: the image's side over this (frc_raster_earth without the axis). */
-const EARTH_FIT = 2.04;
-/**
- * How the core lays the pair (frc_raster_mirror, in radii): each disc in a box 2.24 wide, their centres 1.12 above
- * and below the middle of a picture 4.6 tall.
- */
-const PAIR = Object.freeze({ box: 2.24, offset: 1.12, tall: 4.6 });
 /** The gap between the two discs set side by side, in radii. */
 const PAIR_GAP = 0.3;
 
@@ -43,12 +37,6 @@ const PAIR_GAP = 0.3;
 export const FRAME_MARKS = Object.freeze({
   nuclide: (points, zeta) => Object.freeze({ tick: points, long: zeta * points, arrow: zeta * points }),
 });
-
-/** "#rrggbb" -> [r, g, b, 255] */
-function channels(hex) {
-  const n = Number.parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 255];
-}
 
 /** The colour of every ink (Ink, below 0x40), PAPER's: the face by its flags, the marks by what they are. */
 const PALETTE = (() => {
@@ -74,23 +62,8 @@ const PALETTE = (() => {
 /** Images already drawn, by what they show (a page drawn again, or the print, takes them from here). */
 const images = new Map();
 
-/** A blank canvas of width x height pixels. */
-function canvasOf(width, height) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  return canvas;
-}
-
 /** A raster of inks on a canvas, in PALETTE's colours. */
-function paint(pixels, width, height) {
-  const canvas = canvasOf(width, height);
-  const context = canvas.getContext('2d');
-  const data = context.createImageData(width, height);
-  for (let k = 0; k < pixels.length; k += 1) data.data.set(PALETTE[pixels[k]], 4 * k);
-  context.putImageData(data, 0, 0);
-  return canvas;
-}
+const paint = (pixels, width, height) => paintInks(pixels, width, height, PALETTE);
 
 /** An image `w` x `h` mm at (x, y) whose PNG `make()` draws (kept by `id`); null where the core has no answer. */
 function keptImage(id, make, x, y, w, h) {
@@ -123,16 +96,13 @@ export function mirrorPair(frc, t, x, y, diameter) {
     `pair:${t}:${rpx}`,
     () => {
       const side = Math.round(PAIR.box * rpx);
-      const tall = Math.round(PAIR.tall * rpx);
-      const whole = paint(frc.rasterMirror(frc.moonView(t), { draw: FACE | Draw.AXIS, mirror: Mirror.VIEW, radius: rpx }, side, tall), side, tall);
       const gap = Math.round(PAIR_GAP * rpx);
       const pair = canvasOf(2 * side + gap, side);
       const context = pair.getContext('2d');
       // the upper disc (the left half beside its mirror) on the left, the lower (the right half) on the right
-      const upper = Math.round(tall / 2 - PAIR.offset * rpx - side / 2);
-      const lower = Math.round(tall / 2 + PAIR.offset * rpx - side / 2);
-      context.drawImage(whole, 0, upper, side, side, 0, 0, side, side);
-      context.drawImage(whole, 0, lower, side, side, side + gap, 0, side, side);
+      const [left, right] = pairDiscs(frc, frc.moonView(t), rpx, { draw: FACE | Draw.AXIS, palette: PALETTE });
+      context.drawImage(left, 0, 0);
+      context.drawImage(right, side + gap, 0);
       return pair;
     },
     x,

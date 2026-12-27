@@ -61,3 +61,27 @@ export function octantPeriods(frc, cat, index, digits = 2) {
   }
   return starts.map((period, k) => Object.freeze({ digits: Object.freeze(period.digits), start: period.start, end: k + 1 < count ? starts[k + 1].start : next }));
 }
+
+/** The bits below the first `digits` octal digits of a value. */
+const bitsBelow = (frc, digits) => 3n * BigInt(frc.constants.OCTANT_DIGITS - digits);
+
+/** An Octant's value or slip cut to its first `digits` octal digits, as the iPhone's NOW reads it: "144 520". */
+export function octantFigure(frc, value, digits) {
+  return frc.formatOctal(value >> bitsBelow(frc, digits), digits, true);
+}
+
+/**
+ * When the first `digits` octal digits of the running Octant's value next change: the instant it reaches the next
+ * prefix, its end at the latest; null past the catalogue.
+ * @param {{ index: number, value: bigint, end: bigint | null }} octant cat.octantAt(t)
+ */
+export function octantNextChange(frc, cat, octant, digits) {
+  const below = bitsBelow(frc, digits);
+  const value = ((octant.value >> below) + 1n) << below;
+  if (value >> BigInt(frc.constants.OCTANT_BITS) !== 0n) return octant.end;
+  try {
+    return octantTime(frc, cat, octant.index, value);
+  } catch {
+    return null;
+  }
+}

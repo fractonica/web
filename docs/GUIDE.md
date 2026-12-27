@@ -65,6 +65,8 @@ it the limb: the scale of levels.
 | Wave arithmetic | MATH: a calculator of wave digits (a glyph with its dot, typed `9^` for the falling 9): add, subtract, interfere, scale, beat and carrier, computed on amplitudes and dots and played a state at a time on the circle of phases and the double arc wave; Up / Down in a field step a state |
 | The calendar | CALENDAR: a Nuclide (77 Helions, the month) cut into Tetrads (19 Helions, about four days: the solar sync, in four Pentads of 5 5 5 4 Helions, its days), as a month into weeks. Each Tetrad is named by the Helion it starts with and the one it ends at ("Lamech – Admin"), each Nuclide by its first Tetrad's start and its last one's end ("Lamech – Methuselah"); a yellow glyph gives the solar phase each Tetrad starts at (where in the local day, of 48: 00:00 is 0). A strip shows the Nuclide's Helions cut by the Tetrads, and its Delta's thirteen Nuclides are listed by name. ‹ › or ← / → go a Nuclide back or on, a click on a Helion or a Nuclide goes there (time travel) |
 | The diary | DIARY: a Delta (13 Nuclides) as a paper diary to print. A cover and an index; for every Nuclide a sheet with its phases as waves (δ large, α β γ below) and its Tetrads; for every Pentad a sheet with a section per Helion (number, glyph, name, lines to write on) and, on its back, a canvas and the 7 × 11 grid of the Nuclide. Choose the page (A5 by default), the order (pages; cut & stack: two pages on a sheet twice the size, cut down the middle and stacked; signatures: folded together), the Helion glyph and edge tabs; EXPORT PDF opens the print dialog (Save as PDF, margins none, actual size) and the steps to print, cut or fold are listed under it. ‹ › go a Delta back or on |
+| Screen saver | behind the half-filled ring beside the mode's mark: START shows the clock's faces one after another, two Flavons each, over the whole screen; any touch, click or key ends it |
+| Standby | the same panel, ON: the page films itself with the front camera round the chosen events of each Helion (ASCENT, PEAK, DESCENT, VALLEY), from a Flavon before to a Flavon after, with a strip that bears the moment; 65 Blinks are counted down before, a soft click each, and NOT THIS ONE lets an event pass. The stories stay in this browser: play, save as a file, delete. It films only while the page is seen, over https (or from localhost), once the browser may use the camera |
 | Modes | **PURE**: only Fractonica units, everywhere (labels for screen readers and the page title included). **EARTH**: adds the Gregorian translation, each line led by ⊕ (a column that is all Earth carries one ⊕ in its heading), in the browser's time zone: periods, frequencies and lengths in metres on the ladder and the lens, clock times at the thresholds, the date-time line of the timeline (its six fields are tumblers too) |
 | Across the scales | drag the limb, tap a letter, ← / →, the wheel or a pinch on the instrument; 14 levels, Alpha (72 years) to ξ (44 ms) |
 | Into a level | click the centre of the instrument: the LENS opens on the focus; Escape goes back |
@@ -84,7 +86,8 @@ The address bar is always a deep link:
 &theme=astrolabe|basalt
 ```
 
-Mode and focus are remembered (localStorage); a link overrides them. Each change of screen is a step in the
+Mode and focus are remembered (localStorage), as are the standby switch, its events and the name; a link overrides
+the first two, and a page frozen with `t=` leaves standby alone: it opens no camera and reads and writes no story. Each change of screen is a step in the
 browser's history, so Back (and the Android back gesture) goes back a screen; other changes replace the current
 step. The tab reads `Fractonica · δ#2 ε#7 34η 29ι` (the moment to the Preon: it changes every eight minutes or so).
 
@@ -183,6 +186,8 @@ clang and wasm-ld by itself (`CLANG=` and `WASM_LD=` override it) and refuses a 
 | `catalogue` | what the LADDER and the LENS read, without a browser: a rung's facts, SPEC 16.1's figures, the band rule from the core's edges against its bands, the lens at vector A and on all 63 rungs, the wheel's geometry |
 | `browser` | the page in headless Chrome: NOW reads vector A; pure mode leaves no Earth text anywhere; navigation by keys, limb, wheel, pinch; the cursor; out of catalogue; a running clock; a clean console |
 | `wave` | the WAVE without a browser: what it reads at vector A (the stamp term by term, the Sun's lane, the list of screen5.png), where a tumbler step, a key and a typed date lead (carries, the catalogue's edges, a step forth and back at 300 instants), the scrub (the core's instant at a phase) read back through the core, the wave's half-cycle bookkeeping and the geometry of a cell |
+| `standby` | the screen saver and standby without a browser: which event is next and when, the countdown 65ν … 1ν, the settings, a pinned page, a full storage |
+| `browser-standby` | the same in headless Chrome with its fake camera and a clock that can be moved: a whole capture and its file read back, the list, refusals, the saver ended by a press |
 | `browser-wave` | WAVE in headless Chrome: the positions of the design, scrubbing by pointer (direct, snapping, coasting, none under reduced motion), tumblers by key, drag and wheel, GO TO, the Sun's lane, the scrubbed moment on every screen, pure and Earth at every scale, the desktop arrangement, repaint rates |
 | `browser-journey` | one user's journey in headless Chrome (limb, mode, every screen, a tumbler, a scrub, back to NOW, the keyboard) with every figure held against the core asked in Node at vectors A, B and C; the clock running live; an idle NOW page measured with Chrome's Performance domain |
 | `browser-hosting` | the site under a sub-path (every request relative and answered) and offline (every screen with the network off; a reload served by the service worker) |
@@ -223,6 +228,7 @@ public/                  the site root, served as it is
                          live ring, the wave and the Sun's lane
     instrument/          the instrument and the limb control
     shell/               navigation chrome, screen mounting
+    saver/, standby/     the screen saver; the panel, the countdown, the film and the stories
     screens/             now/ ladder/ lens/ wave/ sequence/ glyphs/, contract.js
   sw.js                  the service worker (offline)
   icons/, manifest.webmanifest   favicon, touch and app icons (written by tools/icons.mjs)
@@ -242,11 +248,15 @@ test/                    the suites, helpers.js, native/dump.c
   anywhere a user can reach, labels and tooltips included. EARTH mode adds the Gregorian translation.
 - Nothing blinks, the text caret of the GO TO field and the tab's title included. The screen is redrawn when the
   core says something visible changes, never in a busy loop.
-- The page carries a Content-Security-Policy: its own files and the wasm only, no inline style.
+- The page carries a Content-Security-Policy: its own files and the wasm only (and a story played from memory), no
+  inline style.
 - One token table for colour and type; no colour or font is written anywhere else.
 
 ## Not yet
 
+- Standby was tried with Chrome's fake camera only: not with a real camera or microphone, not in Safari, not on a
+  phone. A host that sends a `Permissions-Policy` header must allow `camera`, `microphone`, `screen-wake-lock` and
+  `fullscreen` for the page.
 - The scale of the wave changes as a cut (no zoom between two levels); there is no pinch on the wave (the limb,
   the wheel and ← / → change its scale).
 - Tested in headless Chrome and headless Firefox on macOS. Safari (no headless mode) and real touch devices were

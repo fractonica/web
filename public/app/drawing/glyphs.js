@@ -33,14 +33,14 @@ export function crispUnit(frc, u, ratio) {
 
 /* ---- the quinary glyph (outline from the shim, model/shim-quinary-glyph.js) ---- */
 
-/** Path2D outlines of quinary states by "index@u". */
+/** Path2D outlines of quinary states by "index@u/strokes". */
 const quinaryOutlines = new Map();
-function quinaryPaths(index, u) {
-  const key = `${index}@${u}`;
+function quinaryPaths(index, u, strokes) {
+  const key = `${index}@${u}/${strokes}`;
   let found = quinaryOutlines.get(key);
   if (!found) {
     if (quinaryOutlines.size > 400) quinaryOutlines.clear();
-    const outline = quinaryOutline(index, { u });
+    const outline = quinaryOutline(index, { u }, strokes);
     found = { stroke: new Path2D(outline.stroke), fill: outline.dot ? circlePath(outline.dot.x, outline.dot.y, outline.dot.r) : null, lineWidth: outline.lineWidth };
     quinaryOutlines.set(key, found);
   }
@@ -73,13 +73,14 @@ export function quinaryExtent({ dy = 0 } = {}) {
 /**
  * Draw one quinary glyph on a canvas, centred on (x, y).
  * @param {CanvasRenderingContext2D & { ratio?: number }} ctx
- * @param {number} index the state, 0..47
- * @param {{ x: number, y: number, u: number, snap?: boolean }} place (x, y) the centre of the glyph box; u px per design unit
+ * @param {number} index the state, 0..47 (one stroke: 0..7)
+ * @param {{ x: number, y: number, u: number, snap?: boolean, strokes?: 1 | 2 }} place (x, y) the centre of the glyph
+ *   box; u px per design unit
  * @param {{ color: string, alpha?: number, glow?: { sigma: number, alpha: number } | null }} style
  */
-export function paintQuinary(ctx, index, { x, y, u, snap = false }, style) {
+export function paintQuinary(ctx, index, { x, y, u, snap = false, strokes = 2 }, style) {
   const ratio = ctx.ratio ?? 1;
-  const glyph = quinaryPaths(index, u);
+  const glyph = quinaryPaths(index, u, strokes);
   const top = y - QUINARY_BOX_CENTRE * u;
   // ink of an odd number of device pixels sits on a pixel centre, an even one on a pixel edge
   const odd = Math.round(glyph.lineWidth * ratio) % 2 === 1;

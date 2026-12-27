@@ -15,9 +15,10 @@
       Content-Security-Policy: only this site's own files; WebAssembly compiled from them ('wasm-unsafe-eval');
       the one inline script below by its hash (test/app.test.js fails, printing the right hash, when that script
       changes and the hash here does not); no style attribute or inline style; data: images for the favicon
-      main.js draws in the theme's colours; nothing may be framed in, posted or based elsewhere.
+      main.js draws in the theme's colours; blob: media for the stories this browser filmed (standby/); nothing may
+      be framed in, posted or based elsewhere.
     -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-IQaKmRUk8bscWnrPTEOqPWMYXRxTPMC5AEfNls+YRbI='; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-IQaKmRUk8bscWnrPTEOqPWMYXRxTPMC5AEfNls+YRbI='; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <!-- the plate (tokens.js color.plate; test/app.test.js holds it equal); app/main.js sets it per theme -->
     <meta name="theme-color" content="#0b0e12" />
     <title>Fractonica</title>
@@ -34,6 +35,7 @@
     <link rel="stylesheet" href="styles/math.css" />
     <link rel="stylesheet" href="styles/calendar.css" />
     <link rel="stylesheet" href="styles/diary.css" />
+    <link rel="stylesheet" href="styles/standby.css" />
     <link rel="modulepreload" href="lib/fractonica.js" />
   </head>
   <body>

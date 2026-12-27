@@ -54,24 +54,31 @@ const COMMAND_TIMEOUT = 60000;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /**
+ * Chrome's own fake camera and microphone, always allowed: a turning test picture and a beep. A test that films starts
+ * Chrome with these and never without them, so that the machine's real ones are never opened.
+ */
+export const FAKE_CAMERA = Object.freeze(['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']);
+
+/**
  * Start a headless Chrome.
- * @returns {Promise<{ open: (url: string, viewport?: { width?: number, height?: number, scale?: number, timezone?: string | null, locale?: string | null, reducedMotion?: boolean }) => Promise<Page>, close: () => Promise<void> }>}
+ * @param {{ args?: readonly string[] }} [options] more switches for its command line (FAKE_CAMERA)
+ * @returns {Promise<{ open: (url: string, viewport?: { width?: number, height?: number, scale?: number, timezone?: string | null, locale?: string | null, reducedMotion?: boolean, script?: string | null }) => Promise<Page>, close: () => Promise<void> }>}
  *   `timezone` (an IANA id such as "UTC") overrides the browser's zone, so Earth-mode pictures do not
  *   depend on the machine; `locale` ("de-DE") overrides the browser's language; `reducedMotion` emulates
- *   prefers-reduced-motion.
+ *   prefers-reduced-motion; `script` runs in the page before any of its own (a clock that can be moved, a refusal).
  * @typedef {{ ready: boolean, evaluate: (expression: string) => Promise<any>, screenshot: (file: string) => Promise<void>,
  *             console: { type: string, text: string }[], problems: () => { type: string, text: string }[],
  *             send: (method: string, params?: object) => Promise<any>, click: (x: number, y: number) => Promise<void>,
  *             drag: (x0: number, y0: number, x1: number, y1: number, steps?: number) => Promise<void>,
  *             key: (key: string) => Promise<void>, settle: () => Promise<any>, close: () => Promise<void> }} Page
  */
-export async function launchChrome() {
+export async function launchChrome({ args = [] } = {}) {
   if (!haveChrome()) throw new Error(`no browser at ${CHROME} (set CHROME=)`);
   // a profile of its own, so a Chrome the user has open is neither used nor disturbed
   const profile = mkdtempSync(join(tmpdir(), 'fractonica-chrome-'));
   const child = spawn(
     CHROME,
-    ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', 'about:blank'],
+    ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', ...args, 'about:blank'],
     { stdio: ['ignore', 'ignore', 'pipe'] },
   );
 
@@ -162,7 +169,7 @@ export async function launchChrome() {
       listeners.add(listener);
     });
 
-  async function open(url, { width = 1280, height = 800, scale = 2, timezone = null, locale = null, reducedMotion = false } = {}) {
+  async function open(url, { width = 1280, height = 800, scale = 2, timezone = null, locale = null, reducedMotion = false, script = null } = {}) {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const call = (method, params) => send(method, params, sessionId);
@@ -196,6 +203,7 @@ export async function launchChrome() {
     if (timezone) await call('Emulation.setTimezoneOverride', { timezoneId: timezone });
     if (locale) await call('Emulation.setLocaleOverride', { locale });
     if (reducedMotion) await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    if (script) await call('Page.addScriptToEvaluateOnNewDocument', { source: script });
     const loaded = once(sessionId, 'Page.loadEventFired', LOAD_TIMEOUT);
     await call('Page.navigate', { url });
     await loaded;
@@ -268,6 +276,9 @@ export async function launchChrome() {
     // still there 3 s on: no more asking
     await Promise.race([exited, sleep(3000).then(() => child.kill('SIGKILL'))]);
     socket.close();
+    // a helper process of Chrome may outlive it by minutes on a busy machine and holds this pipe open: Node would
+    // wait for it before it ends
+    child.stderr.destroy();
     await rm(profile, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
   }
 

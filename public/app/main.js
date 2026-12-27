@@ -1,6 +1,6 @@
 /**
  * main.js - the entry point: load the core, build the store, the ground, the
- * shell and the scheduler, and start.
+ * shell and the scheduler, start, and add standby (the screen saver's layer).
  *
  * Order matters once: the theme is applied before anything is drawn (CSS
  * reads the generated custom properties), and `data-ready="1"` is set on
@@ -18,6 +18,7 @@ import { createClock } from './model/clock.js';
 import { createStore } from './model/store.js';
 import { keepForOffline } from './shell/offline.js';
 import { createShell } from './shell/shell.js';
+import { createStandby } from './standby/standby.js';
 
 const root = document.getElementById('app');
 
@@ -30,7 +31,7 @@ try {
   const ground = createGround(document.getElementById('ground'));
   ground.draw();
   const clock = createClock(store);
-  createShell({ root, store, clock, ground });
+  const shell = createShell({ root, store, clock, ground });
   store.subscribe((changed) => {
     if (changed.has('theme')) {
       setIcon(frc, applyTheme(document.documentElement, store.state.theme));
@@ -38,6 +39,7 @@ try {
     }
   });
   clock.start();
+  createStandby({ store, clock, shell, root });
   // the first pass has drawn; one more frame lets the layout observers settle
   requestAnimationFrame(() => {
     document.documentElement.dataset.ready = '1';

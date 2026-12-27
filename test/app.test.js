@@ -342,7 +342,7 @@ test('tokens: two themes of one shape; colours are hex; CSS variables are genera
   for (const url of [manifest.start_url, manifest.scope, ...manifest.icons.map((icon) => icon.src)]) assert.ok(!url.startsWith('/'), `the manifest names ${url}`);
   // every variable the stylesheet uses is one the table generates
   // (lengths a stylesheet or a screen defines for itself are listed here)
-  const local = new Set(['--v', '--safe-top', '--safe-bottom', '--inset-top', '--column-scale', '--inset', '--rx', '--edge', '--c1', '--c2', '--c3', '--c4', '--c5', '--top', '--ring-scale', '--hit-top', '--hit-bottom', '--hit-left', '--hit-right', '--goto-scale', '--side-w', '--side-h', '--fit']);
+  const local = new Set(['--v', '--safe-top', '--safe-bottom', '--inset-top', '--column-scale', '--inset', '--rx', '--edge', '--c1', '--c2', '--c3', '--c4', '--c5', '--top', '--ring-scale', '--hit-top', '--hit-bottom', '--hit-left', '--hit-right', '--goto-scale', '--side-w', '--side-h', '--fit', '--covered']);
   for (const sheet of readdirSync(join(PUBLIC, 'styles'))) {
     const css = readFileSync(join(PUBLIC, 'styles', sheet), 'utf8');
     for (const [, name] of css.matchAll(/var\((--[a-z0-9-]+)/g)) assert.ok(name in set || local.has(name), `${sheet} uses ${name}, which tokens.js does not generate`);
@@ -667,6 +667,7 @@ test('the page\'s Content-Security-Policy: own files and the wasm only, and the 
   assert.ok(directives['script-src'].includes("'wasm-unsafe-eval'"), 'the module is compiled from bytes');
   assert.ok(!directives['script-src'].includes("'unsafe-inline'") && !directives['script-src'].includes("'unsafe-eval'"));
   assert.deepEqual(directives['style-src'], ["'self'"], 'no inline style, no style attribute');
+  assert.deepEqual(directives['media-src'], ["'self'", 'blob:'], 'a story kept here is played from memory, nothing else is');
   const inline = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => `'sha256-${createHash('sha256').update(match[1]).digest('base64')}'`);
   for (const hash of inline) assert.ok(directives['script-src'].includes(hash), `index.html's inline script changed: put ${hash} in script-src`);
   // nothing in the app sets a style attribute (the policy would refuse it): CSSOM properties only

@@ -11,8 +11,8 @@
  * one is still fading (a level too fast to fade) all make the change a cut.
  */
 
-/** Durations in ms (DESIGN.md section 10). */
-export const FADE = Object.freeze({ threshold: 600, bead: 400, glyph: 120, zoom: 320, screen: 240, mode: 200 });
+/** Durations in ms (DESIGN.md section 10; the screen saver's own, long ones: saver/saver.js). */
+export const FADE = Object.freeze({ threshold: 600, bead: 400, glyph: 120, zoom: 320, screen: 240, mode: 200, saver: 3000 });
 
 export const prefersReducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 

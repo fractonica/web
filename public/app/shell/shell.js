@@ -4,6 +4,7 @@
  *   #app [data-layout] [data-mode] [data-screen] [data-focus]
  *     .rail            (desktop: the left rail; phone: its children are laid out by the grid)
  *       .mode-toggle   the PURE / EARTH toggle: an empty ring, or the ring with its cross
+ *       .standby-mark  opens the STANDBY panel (standby/standby.js puts it there)
  *       .now-mark      the way back to the present, shown while the cursor is away, on every screen
  *       nav.sigils     the sigils: NOW, LADDER, LENS, WAVE, SEQUENCE, GLYPHS, MATH, CALENDAR, DIARY (inline SVG, no icon font)
  *     main#screen      the mounted screen
@@ -187,5 +188,6 @@ export function createShell({ root, store, clock, ground }) {
     clock.refreshSoon();
   });
 
-  return { app };
+  /** For standby/standby.js: its mark stands beside the mode's; it keeps the title true while it covers the page. */
+  return { app, modeToggle, title };
 }

@@ -134,7 +134,7 @@ p {
 }
 
 /*
- * Touch targets: a small engraved control (the NOW marks, the mode, the sigils, a tumbler, the ladder's focus
+ * Touch targets: a small engraved control (the NOW marks, the mode, standby's mark, the sigils, a tumbler, the ladder's focus
  * mark, the "go to" field, the GLYPHS converter's and the MATH calculator's fields and buttons) answers a finger over at
  * least 44 x 44 px around it, without changing what is drawn: an invisible ::before reaches out by half the
  * shortfall on each side (a pseudo-element is hit as its element). Where two controls stand closer than 44 px (the phone's WAVE: the mode, "go to", NOW and the
@@ -148,6 +148,7 @@ p {
 }
 
 .mode-toggle::before,
+.standby-mark::before,
 .now-mark::before,
 .sigil-button::before,
 .wave-now::before,

@@ -47,6 +47,9 @@ must not break, and how to do the common changes. Read section 1, then the part 
   Core 0.3.0 / SPEC 3.0.0 (2026-12-08, owner): the factor sequence is 5 5 5 13 7 11 9 4 (was 5 13 5 5 ...): a Beta
   holds 5 Gammas, a Delta 13 Nuclides, a Preon 25 Flavons, a Flavon 65 Blinks (γ δ λ μ τ υ … 2.6 times longer); the
   module is rebuilt and the tests hold SPEC 3.0.0's literals (vector A: `α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν`).
+  2026-12-25 (owner): the screen saver and STANDBY, behind a mark of their own beside the mode's: a page that is left
+  alone shows the clock's faces one after another, and films itself with the browser's camera round the chosen events
+  of each Helion (section 4.16; the note for all three clients is `docs/design/standby.md` of the iOS repository).
 - **Before you say something works:** `make check` (it rebuilds the module, compares it with the kept one, and runs
   every suite). For anything visible: `make shoot`, then LOOK at the PNGs (it also fails on any console error).
 - **In a hurry?** Section 4 is the app: where every screen, drawing primitive and piece of state lives.
@@ -78,7 +81,8 @@ must not break, and how to do the common changes. Read section 1, then the part 
    23:59 is 47), the CALENDAR's yellow glyph of a Tetrad's start (requested: `frc_civil_day_phase`).
    `app/model/shim-octant-period.js`: when an Octant's reading reaches a value (the start of υ cycle
    index · 2^45 + value, the core's `cat.cycleByIndex`), the 64 periods of its first two digits for the DIARY's
-   Octant map (requested: `frc_octant_time`).
+   Octant map (requested: `frc_octant_time`), an Octant's value as an octal figure and the instant it changes (the
+   screen saver; the same request).
    Deleted when the core covered them: `shim-band-edges.js` (`frc_band_edges`),
    `shim-scrub.js` (`frc_time_at_phase`, `frc_time_at_sync_phase`), `shim-signs.js` (`frc_format_count_signed`,
    `frc_format_span_signed`). `test/app.test.js` lists the shims by name (another needs a line there) and fails
@@ -113,7 +117,7 @@ must not break, and how to do the common changes. Read section 1, then the part 
 | `make serve` | serves `public/` at `http://127.0.0.1:8141/` (`PORT=`), correct MIME types, no cache |
 | `make test` | `node --test 'test/*.test.js'`: every suite (about 40 s; the browser suites are most of it) |
 | `node --test test/binding.test.js` | one suite |
-| `make shoot` | PNGs of every view into `build/shots/` (104 views); `make shoot SHOTS="now pure phone"` picks views; exits 1 on any console error |
+| `make shoot` | PNGs of every view into `build/shots/` (132 views); `make shoot SHOTS="now pure phone"` picks views; exits 1 on any console error |
 | `make audit` | every screen x mode at 320 / 375 / 393 phones, a phone on its side, 768 / 1024 / 1280 / 1920 windows, 200 % zoom, reduced motion into `build/sizes/`; exits 1 on text cut by the window's edge or by a box that hides its overflow, type under 6.2 px, a box that scrolls without the `.more-below` fade, sideways scroll or a console error |
 | `make idle` | main-thread time of live pages over 10 s each (Chrome's Performance domain; `DEFAULT_VIEWS` in tools/idle.mjs: the Helion on a phone and a desktop, budget 20 %; foci 9 and 13 on a desktop, NOW, WAVE and LENS, budget 35 % because headless Chrome rasterises without a GPU); exits 1 over a budget |
 | `make icons` | rewrites `public/icons/` (favicon SVG, touch icon, manifest PNGs) from `app/drawing/icon.js` |
@@ -147,6 +151,7 @@ web/
     icons/                        icon.svg (favicon), apple-touch-icon.png, icon-192/512(-maskable).png: written by
                                   tools/icons.mjs from app/drawing/icon.js, kept in the repository
     styles/app.css                layout and type of the shell and NOW; colours and fonts ONLY as var(--c-*) / var(--font-*)
+    styles/standby.css            the mark, the STANDBY panel, the saver, the countdown and the film, a story played
     styles/ladder.css  lens.css  wave.css  sequence.css  glyphs.css  math.css  calendar.css  diary.css   where the
                                   parts of the LADDER, the LENS, the WAVE, the SEQUENCE, the GLYPHS, the MATH, the
                                   CALENDAR and the DIARY stand (same rule; diary.css also inks the printed pages and
@@ -170,7 +175,7 @@ web/
       shim-helion-meaning.js      SHIM: helionMeaning, shownName / shownMeaning (YHWH for the 77th): not in the core yet
       shim-day-phase.js           SHIM: dayPhaseState, where in the local civil day an instant is, of 48: not in the core yet
       shim-octant-period.js       SHIM: octantValue, octantTime (when an Octant reads a value), octantPeriods (the 64
-                                  periods of its first two digits): not in the core yet
+                                  periods of its first two digits), octantFigure, octantNextChange: not in the core yet
       shim-quinary-glyph.js       SHIM: the 48-state quinary glyph: quinaryAt (state, nextChange), quinaryAtQuarter,
                                   quinaryOutline (SVG path), QUINARY_BOUNDS; one stroke (8 states, the GLYPHS
                                   screen): quinaryExtreme, quinaryStateCount, quinaryScalarState: not in the core yet
@@ -190,6 +195,8 @@ web/
                                   anchors: anchorPoints, paintAnchors; the Sun's lane: paintSunLane, sunLaneBox
       marks.js                    inline SVG: sigil, modeRing, pentadMark, beadRow, quarterMark, sunMark
       icon.js                     iconSvg: the app icon (the Helion's ring from the core's arcs, token colours)
+      earth.js                    the Earth from the Moon as pictures: pairDiscs, globePalette, createGlobes (the whole
+                                  Earth, or its mirrored pair; the DIARY, the saver and a story's strip)
       ground.js                   the plate: vignette + machining marks on a fixed canvas
     app/instrument/
       geometry.js                 fitInstrument (R and centre for a box), ringRadii, heroShape; REFERENCE sizes
@@ -204,6 +211,21 @@ web/
                                   watchOverflow (the .more-below fade of a box that scrolls)
       steady-caret.js             steadyCaret: a text caret that does not blink (CSS caret-animation, else drawn)
       offline.js                  keepForOffline: registers sw.js and hands it the list of what the page loaded
+    app/saver/                    the screen saver (section 4.16)
+      saver.js                    createSaver: the layer, the fades, a press or a key that ends it and does nothing else
+      saver-variants.js           the six pictures: ring, reading, earths, wave, sky, glyphs
+      saver-places.js             their order, the table of places and sizes, boxAt; no DOM
+    app/standby/                  STANDBY (section 4.16)
+      standby.js                  createStandby: the layers over the page, the scheduler of the present, a capture's course
+      standby-plan.js             which event is next and when (nextCapture, stageOf), the countdown (blinksLeft,
+                                  blinkStarts); no DOM
+      standby-settings.js         on, events, name: remembered, but never by a pinned page
+      standby-panel.js            the mark beside the mode's and the panel
+      capture-layer.js            the countdown and the film as they are seen
+      story-film.js               the camera into a canvas, with the strip, into a MediaRecorder; obstacle, openCamera
+      story-band.js               the strip over a film, and the frame's sizes
+      story-shelf.js              the stories in IndexedDB; one that finds no room waits in memory
+      story-player.js  story-words.js  emoji.js  sound.js (the clicks, the bell)  awake.js (screen lock, full screen)
     app/screens/
       contract.js                 WHAT A SCREEN IS (typedefs App, ScreenInstance) + the list of primitives
       now/now.js                  the NOW screen (instrument + panels); now-reading.js (its text, as data);
@@ -1017,6 +1039,32 @@ both sides and then cut a single A4 sheet in half"). Sigil: an open book with th
   @page size, Firefox asks for the paper); the tab and index links are buttons in the preview, not 44 px targets on
   a phone (the jumps are).
 
+### 4.16 The screen saver and STANDBY (`saver/`, `standby/`, `styles/standby.css`)
+
+- **`#layers`** follows `#app` and holds, each over the ones before: the panel, a story played, the saver, the
+  countdown and the film. `standby.js` `arrange()` is the one place that says which of them can be reached (`inert`),
+  rests the page's own scheduler under an opaque one and keeps the screen on. A layer takes the keyboard there, after
+  it is no longer inert: `focus()` on an inert element does nothing.
+- **Time** here is the PRESENT, never the cursor: a second `createClock` over a store that shows `store.now()`.
+  Every instant is the core's: an event is a Helion's own threshold, the times round it are whole Flavons
+  (`cat.cycleByIndex`), the countdown's number is the span from the running Blink's start to the film's, in Blinks.
+- **An event**, in Flavons: −2 the countdown (65 Blinks, a click each, all laid out on the AudioContext at once) and
+  the camera wakes; −1 the film; 0 the bell, mixed into the film alone; +1 the end, the story is kept, the saver comes
+  back. Come late, it goes on from there; from the event on it is let pass. A hidden page lets a countdown go, and ends
+  and keeps a film.
+- **The film** is the canvas that is seen: the camera's picture mirrored and cut to the iPhone's frame (360 × 720
+  under a strip of 84) with the strip of the running moment, 540 to 720 px wide, mp4 (H.264 / AAC) where the browser
+  writes it, else webm. A story bears Fractonica only, in both modes: its strip, its title, its file's name.
+- **The saver**: six variants, two Flavons each, 3 s in and 3 s out; a pinned page shows one, still. The iPhone's
+  `flower` is not among them: it exists here only in `lab/nuclide-phase`, with its own trigonometry (rule 1); `wave`
+  stands in its place. `document.querySelector('.saver').show('sky')` shows one variant for a tool or a test,
+  `show(null)` lets them go on.
+- **A pinned page** (`?t=`) reads and writes nothing (settings, stories), opens no camera and holds no screen lock.
+- **What is said when nothing is filmed** is in `story-words.js` `PROBLEMS`, one plain sentence each. A story the
+  storage has no room for stays in the list, in memory, until it is saved or room is made; no older one is touched.
+- **The bell** is synthesised (`sound.js`), not the iPhone's sound file.
+- **Not tried:** a real camera or microphone, Safari, a film in Firefox, a phone in the hand.
+
 ## 5. The binding: `public/lib/fractonica.js`
 
 ```js
@@ -1275,7 +1323,9 @@ platform's, appended by the app). In the app: `model/earth.js` chooses the forms
 
 - **`tools/serve.mjs`**: `startServer({ root, port, host, quiet })` → `{ url, port, close }`. MIME types for html,
   js, css, json, wasm, svg, png, ico, webmanifest. Never serves outside its root. `Cache-Control: no-cache`.
-- **`tools/chrome.mjs`**: `launchChrome()` → `{ open(url, { width, height, scale, timezone, reducedMotion }), close }`;
+- **`tools/chrome.mjs`**: `launchChrome({ args })` → `{ open(url, { width, height, scale, timezone, reducedMotion, script }), close }`
+  (`script` runs before the page's own; `args: FAKE_CAMERA` gives Chrome's own fake camera and microphone: a test that
+  films ALWAYS starts Chrome with them, the machine's real ones are never opened);
   a page has `ready`, `evaluate(expression)`, `screenshot(file)`, `console` / `problems()` (errors, warnings,
   uncaught exceptions, failed requests), `click(x, y)`, `drag(x0, y0, x1, y1, steps)`, `key('ArrowRight')` (arrows, Escape, Tab, Enter, Home, End, Page Up / Down),
   `send(method, params)` (any DevTools command), `settle()`, `close()`. It exists because `chrome --headless
@@ -1293,7 +1343,8 @@ platform's, appended by the app). In the app: `model/earth.js` chooses the forms
   30 62 (the plain ladder and lens views are at the Helion), `wave-<layout>-<mode>-f<NN>.png` at focus 3 and 9 and
   `wave-<layout>-<mode>-away.png` with a scrubbed cursor (`&at=`, 9 200 s after the frozen present: the NOW mark
   shows `+18ι 5λ`), `sequence-<layout>-<mode>-closing.png` at `?t=1792230000` (77η, the name shown as YHWH, in
-  vector A's Nuclide: the iOS app's closing pictures), all at `?t=1791460800` in zone UTC. Options `--t`, `--scale`, `--out`, `--tz <IANA | local>`, `--query "theme=basalt"`; other words
+  vector A's Nuclide: the iOS app's closing pictures), `standby-<layout>-<mode>.png` (the panel) and
+  `saver-<variant>-<layout>-<mode>.png`, all at `?t=1791460800` in zone UTC. Options `--t`, `--scale`, `--out`, `--tz <IANA | local>`, `--query "theme=basalt"`; other words
   filter (`now phone` = names with both parts; a full name picks one view). Console errors, warnings and uncaught
   exceptions are printed and make it exit 1.
 - **`tools/measure.mjs`**: prints left / right / top / bottom / centre / text baseline of elements by selector at a
@@ -1333,6 +1384,8 @@ platform's, appended by the app). In the app: `model/earth.js` chooses the forms
 | `browser-firefox.test.js` | headless Firefox: every screen x layout x mode ready, vector A, no console problem, nothing cut by the edge; keys, toggle, sigil. Skips without Firefox |
 | `zones.test.js` | EARTH mode off UTC, one child process per zone (`zone-probe.mjs`): vector A's date line in Kolkata, New York, St John's, Chatham, Lord Howe; the zone named in English under German, French, Russian; **the civil hour ticks of a sync held against the platform's own whole local hours** across a whole-hour and a half-hour change of offset |
 | `browser-device.test.js` | headless Chrome, the stage-6 review findings: touch targets by `elementFromPoint` (44 px, or shared where controls stand closer; the GLYPHS converter's field and choices, the MATH calculator's fields and buttons, the CALENDAR's steps and the DIARY's steps, choices, export and jumps too), no selection but the reading, Back and Escape through the history, a link that brings the same Blink back, `?t=` beyond a Date, a wall clock set back 5 s (NOW and LENS text follow), EARTH in Kolkata / New York / Berlin (de-DE), GO TO messages and the 16 px field, the title, named Tab stops, the closing instant, a WAVE anchor answering a finger 20 px from its ring and its 44 px label; every page with a clean console (a CSP violation is a console error) |
+| `standby.test.js` | the saver and STANDBY without a browser: the events in their order, their times as whole Flavons and what is done when one comes late, **the countdown 65ν … 1ν and a click where each Blink begins**, the settings and a pinned page, every variant at every place inside its room, the story's frame, its words (no Earth unit), what stands in the way of a film, a full shelf that loses nothing |
+| `browser-standby.test.js` | headless Chrome with its FAKE camera and a clock that can be moved: **one whole capture** (the countdown's readings, the clicks' times, the film; the file read back: its length, its size, the strip against the core's moment at four seconds, the bell at the event and nowhere else), play, save, delete with a second press; late captures, the square button, NOT THIS ONE, a reload; no camera, a refusal, a page that is not secure, a full storage; a pinned page; a press or a key that ends the saver and does nothing else; the mark's 44 px and the panel from 320 px; pictures in `build/standby/` |
 | `browser.test.js` | headless Chrome: NOW at 393 × 852 reads vector A; **pure mode leaves no Earth text in any text, aria-label or title of any screen**; Earth mode's lines; keys, limb tap and drag, wheel, pinch, centre → lens, Escape, sigils, Tab order and focus ring; the cursor and the NOW mark on every screen; out of catalogue (nothing lit); a running clock (repaints per second); Basalt; a clean console |
 
 Tests may do arithmetic (they hold the core against SPEC's figures). Nothing under `public/` may.

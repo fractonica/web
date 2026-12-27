@@ -32,6 +32,11 @@
  *   sequence-<layout>-<mode>-closing.png the SEQUENCE in the Helion that closes the circle (77η, shown as YHWH:
  *                                       at 1792230000, in the same Nuclide as vector A), as the iOS app's pictures
  *
+ *   standby-<layout>-<mode>.png         the STANDBY panel, over NOW
+ *   saver-<variant>-<layout>-<mode>.png the screen saver, each variant at the largest place in the middle (the
+ *                                       countdown and the film need a camera: test/browser-standby.test.js takes
+ *                                       their pictures with Chrome's fake one, into build/standby/)
+ *
  * To add a view of your own, push it in `views()` below: { name, query, width, height, scale, prepare? }
  * (`prepare(page)`: input given to the page before the picture, as `tapWavePeak`).
  *
@@ -49,6 +54,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { MODES, SCREENS } from '../public/app/model/url.js';
+import { VARIANTS } from '../public/app/saver/saver-places.js';
 import { haveChrome, launchChrome, CHROME } from './chrome.mjs';
 import { startServer } from './serve.mjs';
 
@@ -77,6 +83,17 @@ async function tapWavePeak(page) {
   await page.click(peak.x, peak.y);
   await page.settle();
 }
+
+/** A view's `prepare`: open the STANDBY panel and switch it on (a pinned page opens no camera). */
+async function openStandby(page) {
+  await page.evaluate('document.querySelector(".standby-mark").click(), document.querySelector("[aria-label=\\"Standby on\\"]").click()');
+  await page.settle();
+}
+/** A view's `prepare`: one variant of the screen saver (saver.js `show`). */
+const showSaver = (variant) => async (page) => {
+  await page.evaluate(`document.querySelector('.saver').show('${variant}')`);
+  await page.settle();
+};
 
 /** Command-line options: --name value; everything else is a filter word. */
 function parseArgs(argv) {
@@ -111,6 +128,12 @@ function views({ t, query, scale }) {
       list.push({ name: `wave-${layout}-${mode}-away`, query: `t=${t}&at=${BigInt(t) + WAVE_AWAY_SECONDS}&mode=${mode}&screen=wave&focus=6${more}`, ...size });
       // an anchor selected: a tap on the running Helion's peak, its label beside it
       list.push({ name: `wave-${layout}-${mode}-anchor`, query: `t=${t}&mode=${mode}&screen=wave&focus=6${more}`, prepare: tapWavePeak, ...size });
+    }
+    for (const mode of MODES) {
+      list.push({ name: `standby-${layout}-${mode}`, query: `t=${t}&mode=${mode}&screen=now&focus=6${more}`, prepare: openStandby, ...size });
+      for (const variant of VARIANTS) {
+        list.push({ name: `saver-${variant}-${layout}-${mode}`, query: `t=${t}&mode=${mode}&screen=now&focus=6${more}`, prepare: showSaver(variant), ...size });
+      }
     }
     for (const mode of MODES) {
       list.push({ name: `sequence-${layout}-${mode}-closing`, query: `t=${SEQUENCE_CLOSING_T}&mode=${mode}&screen=sequence&focus=6${more}`, ...size });

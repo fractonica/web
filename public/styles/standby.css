@@ -1,0 +1,570 @@
+/*
+ * standby.css - the mark beside the mode's, the STANDBY panel, the screen saver, the countdown and the film, a story
+ * played (app/standby/, app/saver/). The layers stand in #layers, after #app and over all of it.
+ * RULE (as in app.css): no colour and no font family here, only the custom properties generated from
+ * app/design/tokens.js. Nothing blinks or pulses: the saver's slow fade is the only thing that moves by itself.
+ */
+
+/* ---------------------------------------------------------------- the mark */
+
+.standby-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-etch3);
+}
+
+.standby-mark.lit {
+  color: var(--c-lumen);
+}
+
+/* phone: over the mode's ring, in the free inset at the top. Its hit area is the window's corner, 44 x 44 px; on a
+   low window it lies over the upper right of the mode's, which keeps its ring, its word and all that is left of
+   them. Where the device covers the inset (a safe area), it stands left of the mode's word instead. */
+#app[data-layout='phone'] .standby-mark {
+  --covered: min(1px, var(--safe-top));
+  --hit-top: -11px;
+  --hit-bottom: -15px;
+  --hit-left: -5px;
+  --hit-right: -21px;
+  position: absolute;
+  z-index: 4;
+  top: max(11px, min(calc(var(--inset-top) - 18px), calc(var(--inset-top) - 64px + 46 * var(--covered))));
+  right: calc(21px + 84 * var(--covered));
+}
+
+/* desktop: the two marks side by side at the top of the rail, a half of it each */
+#app[data-layout='desktop'] .standby-mark {
+  --hit-top: -13px;
+  --hit-bottom: -13px;
+  --hit-left: 0px;
+  --hit-right: 0px;
+  position: absolute;
+  top: clamp(8px, 5.9dvh, 47px);
+  left: 0;
+  width: 44px;
+}
+
+#app[data-layout='desktop'] .mode-toggle {
+  left: 44px;
+  z-index: 1; /* its area is over the rail's edge line, which takes one of its 44 px else */
+}
+
+/* -------------------------------------------------------------- the layers */
+
+#layers {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: default;
+}
+
+.standby-panel,
+.player,
+.saver,
+.capture {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: var(--c-void);
+  outline: none;
+}
+
+/* the mode's cross-fade does not reach out of #app: an Earth line here simply comes and goes */
+
+/* --------------------------------------------------------------- the panel */
+
+.standby-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+  background: var(--c-plate);
+}
+
+#layers[data-layout='desktop'] .standby-panel {
+  left: 88px;
+  right: auto;
+  width: min(430px, calc(100vw - 88px));
+  border-left: 1px solid var(--c-etch2);
+  border-right: 1px solid var(--c-etch2);
+}
+
+.sb-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--safe-top) + 18px) 24px 14px;
+}
+
+.sb-head .title {
+  margin: 0;
+  font-size: 9px;
+  line-height: 12px;
+  color: var(--c-ash);
+}
+
+.sb-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 0 24px calc(var(--safe-bottom) + 36px);
+}
+
+.sb-body::-webkit-scrollbar {
+  display: none;
+}
+
+.sb-section {
+  padding: 20px 0 24px;
+  border-top: 1px solid var(--c-etch2);
+}
+
+.sb-label {
+  margin: 0 0 18px;
+  font-size: 7px;
+  line-height: 9px;
+  color: var(--c-ash);
+}
+
+.sb-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 26px 8px;
+}
+
+#layers .gl-choice {
+  padding: 9px 11px;
+  border-color: var(--c-etch3);
+  color: var(--c-ash);
+  font-size: 7px;
+  line-height: 9px;
+  text-align: center;
+}
+
+#layers .gl-choice[aria-pressed='true'],
+#layers .gl-choice.sb-start,
+#layers .gl-choice.sure {
+  border-color: var(--c-lumen-dim);
+  color: var(--c-lumen);
+}
+
+@media (hover: hover) {
+  #layers .gl-choice:hover {
+    border-color: var(--c-lumen);
+  }
+}
+
+.sb-next {
+  margin-top: 18px;
+}
+
+.sb-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+}
+
+.sb-title {
+  font-family: var(--font-reading);
+  font-weight: var(--w-value);
+  font-size: 19px;
+  line-height: 25px;
+  color: var(--c-bone);
+}
+
+.sb-event {
+  font-size: 7.5px;
+  line-height: 10px;
+  color: var(--c-lumen);
+}
+
+.sb-in {
+  font-weight: var(--w-value);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--c-bone);
+}
+
+.standby-panel .earth {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.sb-words {
+  margin-top: 14px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--c-ash);
+}
+
+.sb-label + .sb-words {
+  margin-top: 0;
+}
+
+.sb-field {
+  position: relative;
+  margin: -10px 0 2px;
+}
+
+.sb-name {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--c-etch3);
+  border-radius: 0;
+  background: none;
+  color: var(--c-bone);
+  font-family: var(--font-reading);
+  font-weight: var(--w-value);
+  /* under 16 px an iPhone's browser zooms the page into a field */
+  font-size: 17px;
+  caret-color: var(--c-lumen);
+  caret-animation: manual; /* nothing blinks: shell/steady-caret.js */
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.sb-field .steady-caret {
+  top: 11px;
+  height: 21px;
+}
+
+.sb-name:focus {
+  border-bottom-color: var(--c-lumen);
+  outline: none;
+}
+
+.sb-stories {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sb-words:not([hidden]) + .sb-stories {
+  margin-top: 16px;
+}
+
+.sb-story {
+  position: relative;
+  padding: 0 0 6px 46px;
+}
+
+.sb-story + .sb-story {
+  margin-top: 26px;
+}
+
+.sb-emoji {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  font-size: 28px;
+  line-height: 34px;
+}
+
+.sb-by {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--c-ash);
+  overflow-wrap: anywhere;
+}
+
+.sb-stamp {
+  font-weight: var(--w-value);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--c-ash);
+}
+
+.sb-stamp .u {
+  color: var(--c-etch3);
+}
+
+.sb-story .sb-choices {
+  margin-top: 14px;
+}
+
+.sb-story .gl-choice {
+  min-width: 56px;
+}
+
+/* --------------------------------------------------------------- the saver */
+
+.saver {
+  cursor: none;
+  touch-action: none;
+}
+
+/* a press has ended it: what lies under it is seen, and the layer takes the rest of the press */
+.saver.leaving {
+  background: none;
+}
+
+.saver-room {
+  position: absolute;
+  top: max(24px, env(safe-area-inset-top, 0px));
+  right: max(24px, env(safe-area-inset-right, 0px));
+  bottom: max(24px, env(safe-area-inset-bottom, 0px));
+  left: max(24px, env(safe-area-inset-left, 0px));
+  visibility: hidden;
+}
+
+.saver-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 3000ms linear; /* instrument/motion.js FADE.saver */
+}
+
+.saver-stage.dark {
+  opacity: 0;
+}
+
+/* ended by a press, or a pinned page's one picture */
+.saver.leaving .saver-stage,
+.saver-stage.still {
+  transition: none;
+}
+
+/* ------------------------------------------------- the countdown, the film */
+
+.capture {
+  display: grid;
+  place-items: center;
+}
+
+.capture-count,
+.capture-film {
+  grid-area: 1 / 1;
+}
+
+.capture-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 5dvh, 44px);
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+}
+
+.capture-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  text-align: center;
+}
+
+.capture-title {
+  font-family: var(--font-reading);
+  font-weight: var(--w-reading);
+  font-size: 30px;
+  line-height: 36px;
+  color: var(--c-bone);
+}
+
+.capture-event {
+  font-size: 9.5px;
+  line-height: 12px;
+  color: var(--c-lumen);
+}
+
+.capture-stamp {
+  font-weight: var(--w-value);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--c-ash);
+}
+
+.capture-stamp .u {
+  color: var(--c-etch3);
+}
+
+.capture-dial {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.capture-ring {
+  display: block;
+}
+
+.capture-figure {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.capture-word {
+  font-size: 7.5px;
+  line-height: 10px;
+  color: var(--c-ash);
+}
+
+.capture-blinks {
+  min-height: 64px;
+  font-family: var(--font-reading);
+  font-weight: var(--w-reading);
+  font-size: 60px;
+  line-height: 64px;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-bone);
+}
+
+/* a phone on its side: the event beside the dial */
+@media (max-height: 460px) {
+  .capture-count {
+    display: grid;
+    grid-template: 'who dial' auto 'pass dial' auto / auto auto;
+    place-content: center;
+    place-items: center;
+    column-gap: 48px;
+  }
+
+  .capture-who {
+    grid-area: who;
+  }
+
+  .capture-dial {
+    grid-area: dial;
+  }
+
+  .capture-pass {
+    grid-area: pass;
+  }
+}
+
+.capture-film {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.capture-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity 240ms linear;
+}
+
+.capture-camera {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2px;
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.capture-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--safe-bottom) + 14px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.capture-stop {
+  border-radius: 50%;
+}
+
+.capture-rim {
+  fill: none;
+  stroke: var(--c-bone);
+  stroke-width: 3;
+}
+
+.capture-arc {
+  fill: none;
+  stroke: var(--c-now);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.capture-square {
+  fill: var(--c-now);
+}
+
+.capture-distance {
+  min-height: 16px;
+  font-weight: var(--w-value);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--c-bone);
+}
+
+.capture.writing .capture-canvas,
+.capture.writing .capture-foot {
+  opacity: 0.35;
+}
+
+/* -------------------------------------------------------------- the player */
+
+.player-hold {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.player-hold:focus-visible {
+  outline-offset: -6px;
+}
+
+.player-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.player-track {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: calc(var(--safe-bottom) + 18px);
+  height: 2px;
+  background: var(--c-etch3);
+}
+
+.player-line {
+  width: 0;
+  height: 100%;
+  background: var(--c-now);
+}
+
+/* at the foot, above the line: at the top it would lie over the story's strip */
+#layers .player-close {
+  position: absolute;
+  bottom: calc(var(--safe-bottom) + 40px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--c-plate);
+}
+
+/* beside the story, where the window is wide enough for that */
+#layers[data-layout='desktop'] .player-close {
+  top: 18px;
+  bottom: auto;
+  right: 24px;
+  left: auto;
+  transform: none;
+}
