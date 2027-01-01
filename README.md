@@ -4,7 +4,7 @@ The Fractonica clock in the browser: the C core compiled to WebAssembly, a JavaS
 
 ![The NOW screen on a desktop in EARTH mode: a ring of nested, alternating arcs around two phase glyphs, the full reading ε#5 34η 29ι 21λ 3ν with its Gregorian date, countdowns to the next Helion and θ thresholds, the solar sync and drift, and a list of the next thresholds](docs/hero.jpg)
 
-*The NOW screen at SPEC test vector A (2026-10-08T12:00:00Z), on a desktop in EARTH mode.*
+*An earlier desktop build at test vector A (2026-10-08T12:00:00Z) in EARTH mode. The screenshot uses SPEC 2.x. The current clock follows SPEC 3.1.0.*
 
 ## What it is
 
@@ -13,16 +13,17 @@ It counts time in nested cycles, from the Alpha (about 72 years) down through th
 and draws them as nested alternating arcs with phase glyphs.
 This repository is the web client, live at [fractonica.com](https://fractonica.com).
 The app never computes the clock itself: it asks the core, compiled to one WebAssembly module, and draws what it is told.
-It has nine screens, NOW, LADDER, LENS, WAVE, SEQUENCE, GLYPHS, MATH, CALENDAR and DIARY, and two modes: PURE shows only Fractonica units, and EARTH adds the Gregorian and SI translation beside them, marked ⊕.
+PURE shows only Fractonica units. EARTH adds Gregorian and SI readings, marked ⊕.
 
 ## The Fractonica repositories
 
-| Repository | What it is |
+| Repository | What it contains |
 |---|---|
-| [core](https://github.com/fractonica/core) | The clock itself: a dependency-free C99 library, and the specification |
-| [ios](https://github.com/fractonica/ios) | A SwiftUI app for iPhone, iPad and Mac, built on the core |
-| **[web](https://github.com/fractonica/web)** (this one) | The core as WebAssembly and the clock as a static site, live at [fractonica.com](https://fractonica.com) |
-| [esp32](https://github.com/fractonica/esp32) | ESP-IDF firmware for a small physical clock, with a host simulator; not yet run on hardware |
+| [core](https://github.com/fractonica/core) | C99 clock library and the [clock specification](https://github.com/fractonica/core/blob/main/docs/SPEC.md) |
+| **[web](https://github.com/fractonica/web)** (this repo) | Browser clock, WebAssembly module and JavaScript bindings for [fractonica.com](https://fractonica.com) |
+| [ios](https://github.com/fractonica/ios) | SwiftUI clock and journal for iPhone, iPad and Mac, plus Fractonica Device for iOS |
+| [android](https://github.com/fractonica/android) | Fractonica and Fractonica Device for Android, built with Kotlin and Compose |
+| [devices](https://github.com/fractonica/devices) | Hub, dashboard, CLI, SDK, node runtime, ESP32 firmware and the [standalone clock](https://github.com/fractonica/devices/tree/main/clock) |
 
 ## Quick start
 
@@ -31,38 +32,39 @@ You need Node 22 or later. Nothing has to be built first: the WebAssembly module
 ```sh
 git clone https://github.com/fractonica/web.git
 cd web
-make serve          # the clock at http://127.0.0.1:8141/
-make test           # every suite; a browser suite skips, saying why, without Chrome or Firefox
+make serve          # http://127.0.0.1:8141/ (leave running)
 ```
 
-A frozen, repeatable view: `http://127.0.0.1:8141/?t=1791460800`.
+Open [the clock at test vector A](http://127.0.0.1:8141/?t=1791460800) for a repeatable view.
 
-To rebuild the module, clone the core beside this repository, so that it sits at `../core`:
+## Screens and storage
+
+- **NOW**, **LADDER**, **LENS** and **WAVE** show the current moment, the 63 levels, one level in detail and a timeline you can scrub.
+- **SEQUENCE**, **GLYPHS** and **MATH** explore the 77 Helion names, quinary glyphs and wave arithmetic.
+- **CALENDAR** groups the Helions of a Nuclide into Tetrads. **DIARY** previews and exports a printable PDF for a Delta.
+- The screen saver and standby controls sit beside the mode switch. Standby capture needs a visible page, camera permission and HTTPS or localhost. Stories stay in that browser’s IndexedDB. Save a copy before clearing site data.
+
+The site uses plain ES modules and includes a service worker and installable manifest. Serve `public/` from
+a static host. The JavaScript binding and TypeScript declarations are in [public/lib/](public/lib/).
+
+## Tests and reproducible builds
+
+Run `make test` from `web/`. Browser tests use Chrome and Firefox. The native comparison needs a
+C compiler and the core sources. Check the test summary for skips.
+
+The checked-in WebAssembly module uses [core commit d3d93e3](https://github.com/fractonica/core/commit/d3d93e3025c046065488eba87d367a24323f628b).
+Newer core sources contain a finer coastline, so a rebuild from current main produces different bytes.
+To verify the shipped binary without changing an existing core checkout, use a separate clone and a
+Clang toolchain with the wasm32 target and `wasm-ld`.
 
 ```sh
-git clone https://github.com/fractonica/core.git ../core
-make wasm           # needs clang with the wasm32 target and wasm-ld
-make verify-wasm    # proves the kept module is byte for byte what the sources build
+git clone https://github.com/fractonica/core.git ../core-web-verify
+git -C ../core-web-verify switch --detach d3d93e3
+make CORE=../core-web-verify check
 ```
 
-`CORE=/path/to/core make wasm` builds from a core checkout somewhere else.
-
-## What is in it
-
-- No dependencies: no npm packages, no bundler, no framework, no web fonts, no CDN. The site is plain ES modules, HTML and CSS.
-- A small module: `public/fractonica.wasm` is 55,954 bytes (23,852 gzipped) with core 0.2.0. It has no imports and a fixed memory of 192 KiB.
-- The whole core API. The module exports all 119 public `frc_*` functions of the core's header. `public/lib/fractonica.js` wraps them for browsers and Node, with types in `fractonica.d.ts`.
-- Seven screens: NOW, LADDER (all 63 rungs of the catalogue), LENS (one rung in detail), WAVE (a timeline you can scrub), SEQUENCE (the 77 Helion names of a Nuclide), GLYPHS (every quinary glyph, and a converter from base 10) and MATH (a calculator of wave digits, played on the double arc wave). Phone and desktop layouts, from 320 px wide.
-- It works offline and installs as an app: a service worker and a web manifest. Every URL is relative, so the site runs from any static host or sub-path.
-- 29 test suites run with `node --test`. They include a byte-for-byte cross-check against a native build of the core, and browser tests in headless Chrome and Firefox.
-
-## Status
-
-Version 0.1.0, built on core 0.2.0.
-The site is deployed and live at [fractonica.com](https://fractonica.com).
-It is tested in headless Chrome and headless Firefox on macOS.
-Safari and real touch devices have not been tried.
-A few design details are not done yet; the guide lists them under "Not yet".
+`make check` compares the binary byte for byte and runs the tests. To intentionally update the
+shipped module, use `make wasm` with the desired core checkout at `../core` or pass `CORE=/path/to/core`.
 
 ## Documentation
 
