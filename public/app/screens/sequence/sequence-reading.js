@@ -6,8 +6,8 @@
  * Nothing is counted here. The entries are the core's own cycles: the Nuclide at the moment shown, its
  * children (the ζ cycles) and theirs (the Helions), asked by index (model/halves.js cyclesInside, the header's
  * rule); each Helion's number, term and name are read from its date, its place ("1 of 11") from the core's
- * place text. The meanings and the closing name are the shim's (model/shim-helion-meaning.js) until the core
- * writes them. The circle is these entries in order; the screen goes round it.
+ * place text. The core supplies the closing name too. The meanings come from model/shim-helion-meaning.js.
+ * The circle is these entries in order. The screen goes round it.
  *
  * Pure-safe: in PURE mode no entry carries an Earth text (`earth` is null); EARTH mode adds, for every entry,
  * when that name runs next (the running one now, the later names in this Nuclide, the earlier ones in the next).

@@ -67,9 +67,9 @@ must not break, and how to do the common changes. Read section 1, then the part 
    ahead, "+5.41 s": the core writes the minus of a negative duration, never a plus; requested: a signed form of
    `frc_format_duration`, as `frc_format_span_signed` is of `frc_format_span`). Every other Earth text is the
    core's (`frc_format_civil_text`, `frc_format_duration`, `frc_parse_civil`), chosen in `app/model/earth.js`,
-   which is not a shim. `app/model/shim-helion-meaning.js`: what the Helions' names mean ("gift" for Jesse) and the
-   name their circle closes on ("YHWH", "he who is", shown for the 77th; the owner's choice), copied letter for
-   letter from the iOS app's list (requested: `frc_format_helion_meaning`, `frc_format_helion_closing`, `_meaning`).
+   which is not a shim. `app/model/shim-helion-meaning.js`: the core supplies every name through `77η YHWH`.
+   The shim supplies the meanings ("gift" for Jesse, "he who is" for YHWH) from the iOS list until the core
+   provides `frc_format_helion_meaning`.
    `app/model/shim-quinary-glyph.js`: the two-stroke balanced quinary glyph that replaced the ternary pair, its
    count (state = floor(48 × the core's phase), in integers; the next state at `cat.timeAtPhase`), the Sun's
    odometer of two of them (`quinarySyncOdometer`: floor(48² × the sync phase) in base 48; the next state at
@@ -172,7 +172,7 @@ web/
       earth.js                    Earth-mode wording, the core's forms chosen per line (dateLine, clockTime, when,
                                   duration, civilTerms, zoneName, titleDate, parseEarthDate), the Sun's hour ticks
       shim-earth-text.js          SHIM: driftSeconds ("−48 469.99 s"), signedDuration ("+5.41 s"): not in the core yet
-      shim-helion-meaning.js      SHIM: helionMeaning, shownName / shownMeaning (YHWH for the 77th): not in the core yet
+      shim-helion-meaning.js      SHIM: the meanings of the 77 names. shownName calls the core for all 77.
       shim-day-phase.js           SHIM: dayPhaseState, where in the local civil day an instant is, of 48: not in the core yet
       shim-octant-period.js       SHIM: octantValue, octantTime (when an Octant reads a value), octantPeriods (the 64
                                   periods of its first two digits), octantFigure, octantNextChange: not in the core yet
