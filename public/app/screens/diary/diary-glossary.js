@@ -21,7 +21,7 @@
 import { CivilForm, DateForm, LevelKind, Unit } from '../../../lib/fractonica.js';
 import { civilText } from '../../model/earth.js';
 import { octantPeriods, octantTime, octantValue } from '../../model/shim-octant-period.js';
-import { CLOSING_NAME, shownMeaning, shownName, isClosing } from '../../model/shim-helion-meaning.js';
+import { shownMeaning, shownName, isClosing } from '../../model/shim-helion-meaning.js';
 import { QUINARY_STATES, quinaryAtQuarter, quinaryExtreme, quinaryScalarState, quinaryState } from '../../model/shim-quinary-glyph.js';
 import { OCTANT_GLYPHS } from './diary-reading.js';
 
@@ -142,6 +142,7 @@ export function readGlossary(frc, cat, diary, mode, { glyph = 'solar', tabs = tr
   const firstName = shownName(frc, 1);
   let lastNumber = helions;
   while (lastNumber > 1 && !isClosing(frc, lastNumber)) lastNumber -= 1;
+  const lastName = frc.formatHelionName(lastNumber);
   const nuclideLevel = L(Unit.NUCLIDE);
 
   /* ---- page 1: the calendar ---- */
@@ -167,7 +168,7 @@ export function readGlossary(frc, cat, diary, mode, { glyph = 'solar', tabs = tr
     `Below the ${majors[3]} the units are said in letters and counts, on every other letter: ${minors.slice(0, -1).join(', ')} and ${minors[minors.length - 1]}, the finest, one tick of real time. The letters between (${between.join(' ')}) are cycles with no names of their own.${earth ? ` The ${name(frc, Unit.HELION)}, ${name(frc, Unit.PREON)} and ${name(frc, Unit.FLAVON)} are used as hours, minutes and seconds are; a ${name(frc, Unit.NUCLIDE)} is about a week, a ${majors[3]} about a month.` : ''}`,
     `A date is written from the largest period down, each by its place: the majors in their parents, the ${name(frc, Unit.NUCLIDE)} in its ${majors[3]} (${letter(nuclideLevel)}#1 to ${letter(nuclideLevel)}#${count(frc.unitParts(Unit.DELTA))}), the ${name(frc, Unit.HELION)} by its number in its ${name(frc, Unit.NUCLIDE)} (1${letter(L(Unit.HELION))} to ${count(helions)}${letter(L(Unit.HELION))}), then the ${plural(frc, Unit.PREON)}, ${plural(frc, Unit.FLAVON)} and ${plural(frc, Unit.BLINK)} completed.${firstPentad ? ` This diary begins at ${frc.formatDate(cat.dateAt(firstPentad.start), DateForm.LETTERS, Unit.HELION)}.` : ''}`,
     `The ${name(frc, Unit.HELION)} locks to the Sun: ${count(frc.constants.SYNC_CYCLES)} ${plural(frc, Unit.HELION)}, a Tetrad, bring the Sun back to the same place in the sky. A Tetrad is cut on whole ${plural(frc, Unit.HELION)} into four Pentads, ${pentadWords}; each Pentad begins a quarter ${name(frc, Unit.HELION)} later in the Sun's round, and the short ${pentads[pentads.length - 1]?.name ?? 'Hypopentad'} brings it back. Tetrads and ${plural(frc, Unit.NUCLIDE)} are named by the ${plural(frc, Unit.HELION)} they run between.`,
-    `Each of the ${count(helions)} ${plural(frc, Unit.HELION)} of a ${name(frc, Unit.NUCLIDE)} bears a name: the generations of Luke 3.23–38, from ${firstName} to ${frc.formatHelionName(lastNumber)}. The same names come round in every ${name(frc, Unit.NUCLIDE)}, so a name says which ${name(frc, Unit.HELION)} of its ${name(frc, Unit.NUCLIDE)} it is; the last is written ${CLOSING_NAME}, ${shownMeaning(frc, lastNumber)}.`,
+    `Each of the ${count(helions)} ${plural(frc, Unit.HELION)} of a ${name(frc, Unit.NUCLIDE)} bears a name. The sequence follows Luke 3.23–38, beginning with ${firstName} and closing with ${lastName}, ${shownMeaning(frc, lastNumber)}. The same names come round in every ${name(frc, Unit.NUCLIDE)}, so a name says which ${name(frc, Unit.HELION)} of its ${name(frc, Unit.NUCLIDE)} it is.`,
     `This diary holds one ${majors[3]}, ${diary.delta.term} ${diary.delta.name}: its ${count(diary.counts.nuclides)} ${plural(frc, Unit.NUCLIDE)} and their ${count(diary.counts.helions)} ${plural(frc, Unit.HELION)}, one after another${firstTerm && lastTerm ? ` from ${firstTerm} 1${eta} to ${lastTerm} ${count(helions)}${eta}` : ''}${diary.earth ? ` (${diary.earth})` : ''}. The ${plural(frc, Unit.NUCLIDE)} are its sections; the Tetrads and Pentads run across them, ${count(diary.counts.tetrads)} Tetrads and ${count(diary.counts.pentads)} Pentads with ${plural(frc, Unit.HELION)} in it. Each ${name(frc, Unit.NUCLIDE)} opens with a sheet of its phases and its Tetrads; then each Pentad has a sheet of its own: its ${plural(frc, Unit.HELION)} on the front, with lines to write on, and on the back a canvas and the ${name(frc, Unit.NUCLIDE)}'s grid of ${frc.factor(nuclideLevel)} ${letter(nuclideLevel + 1)} by ${frc.factor(nuclideLevel + 1)} ${letter(nuclideLevel + 2)}, the Pentad's cells marked. A Pentad that a ${name(frc, Unit.NUCLIDE)}'s start cuts in two has a sheet in both sections, the other section's ${plural(frc, Unit.HELION)} small and faint on it, so every ${name(frc, Unit.HELION)} has one place to be written.`,
   ];
 
@@ -262,7 +263,7 @@ export function readGlossary(frc, cat, diary, mode, { glyph = 'solar', tabs = tr
     },
     {
       title: 'its back',
-      text: `The back of the sheet is a canvas to draw on. In its outer corner stands the Octant's phase at the sheet's date: the Octant counts the cycles of the ${letter(frc.constants.OCTANT_LEVEL)} rung from the series' first eclipse in ${count(frc.constants.OCTANT_DIGITS)} octal digits${earth ? ', and lasts about a year' : ''}; its first ${count(OCTANT_GLYPHS)} digits are drawn as one-stroke glyphs, 0 to 7 as ${octalWords}. Below the canvas is the grid of the ${name(frc, Unit.NUCLIDE)}'s ${count(helions)} ${plural(frc, Unit.HELION)}: ${frc.factor(nuclideLevel)} rows of ${frc.factor(nuclideLevel + 1)}, a row for each ${letter(nuclideLevel + 1)}, the Pentad's own cells in green and the last, ${CLOSING_NAME}'s, numbered in red.`,
+      text: `The back of the sheet is a canvas to draw on. In its outer corner stands the Octant's phase at the sheet's date: the Octant counts the cycles of the ${letter(frc.constants.OCTANT_LEVEL)} rung from the series' first eclipse in ${count(frc.constants.OCTANT_DIGITS)} octal digits${earth ? ', and lasts about a year' : ''}; its first ${count(OCTANT_GLYPHS)} digits are drawn as one-stroke glyphs, 0 to 7 as ${octalWords}. Below the canvas is the grid of the ${name(frc, Unit.NUCLIDE)}'s ${count(helions)} ${plural(frc, Unit.HELION)}: ${frc.factor(nuclideLevel)} rows of ${frc.factor(nuclideLevel + 1)}, a row for each ${letter(nuclideLevel + 1)}, the Pentad's own cells in green and the last, ${lastName}'s, numbered in red.`,
     },
     {
       title: 'colours',
@@ -278,7 +279,7 @@ export function readGlossary(frc, cat, diary, mode, { glyph = 'solar', tabs = tr
     ladder: Object.freeze(ladder),
     beyond,
     names: Object.freeze(names.map((column) => Object.freeze(column))),
-    namesSource: `${firstName} to ${CLOSING_NAME}  ·  Luke 3.23–38`,
+    namesSource: `${firstName} to ${lastName}  ·  Luke 3.23–38`,
     alphabet: Object.freeze(alphabet),
     alphabetText: Object.freeze(alphabetText),
     example,

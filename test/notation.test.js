@@ -112,7 +112,7 @@ test('SPEC 15.2 - 15.3: ordinals and cycle names', () => {
   assert.equal(frc.formatHelionName(cat.dateAt(A).eta), 'Jesse');
   assert.equal(frc.formatHelionName(1), 'Adam');
   assert.equal(frc.formatHelionName(70), 'Joseph II');
-  assert.equal(frc.formatHelionName(77), 'Jesus');
+  assert.equal(frc.formatHelionName(77), 'YHWH');
   assert.throws(() => frc.formatHelionName(0), (error) => error instanceof FractonicaError && error.status === 'FRC_ERR_ARG');
   assert.throws(() => frc.formatHelionName(78), (error) => error instanceof FractonicaError && error.status === 'FRC_ERR_ARG');
   // at A: the Delta, the Nuclide, the Helion and the theta cycle that are running

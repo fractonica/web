@@ -52,14 +52,15 @@ a static host. The JavaScript binding and TypeScript declarations are in [public
 Run `make test` from `web/`. Browser tests use Chrome and Firefox. The native comparison needs a
 C compiler and the core sources. Check the test summary for skips.
 
-The checked-in WebAssembly module uses [core commit d3d93e3](https://github.com/fractonica/core/commit/d3d93e3025c046065488eba87d367a24323f628b).
-Newer core sources contain a finer coastline, so a rebuild from current main produces different bytes.
-To verify the shipped binary without changing an existing core checkout, use a separate clone and a
-Clang toolchain with the wasm32 target and `wasm-ld`.
+The shipped module uses [core d3d93e3](https://github.com/fractonica/core/commit/d3d93e3025c046065488eba87d367a24323f628b)
+with [the updated notation table](https://github.com/fractonica/core/blob/06b757d85146e4c6ffbaaf48eaa950007ebfe626/src/frc_notation.c).
+The core now returns `YHWH` for `77η`. The web build retains the smaller coastline to fit its 96 KiB budget.
+Use a dedicated verification checkout and Clang with the wasm32 target and `wasm-ld` to reproduce it.
 
 ```sh
 git clone https://github.com/fractonica/core.git ../core-web-verify
 git -C ../core-web-verify switch --detach d3d93e3
+git -C ../core-web-verify restore --source=06b757d85146e4c6ffbaaf48eaa950007ebfe626 -- src/frc_notation.c
 make CORE=../core-web-verify check
 ```
 

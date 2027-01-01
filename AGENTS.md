@@ -688,7 +688,7 @@ under a fixed hairline. State: `store.state.cursor`
 
 ### 4.11 The SEQUENCE screen (`screens/sequence/`, `styles/sequence.css`)
 
-The names of the 77 Helions of a Nuclide (SPEC 15.7, Adam .. Jesus) on the rim of the LADDER's wheel, gathered in
+The names of the 77 Helions of a Nuclide (SPEC 15.7, Adam .. YHWH) on the rim of the LADDER's wheel, gathered in
 the Nuclide's 7 ζ of 11, ported from the iOS app's SEQUENCE (pictures: `../ios/docs/screens/sequence-*.png`). The
 last name closes the circle: it is shown as `YHWH`, "he who is", in the closing colour (hAlpha), and the wheel has
 no ends (after YHWH comes Adam). Sigil: seven arcs of a dashed circle (`drawing/marks.js`).
@@ -696,7 +696,7 @@ no ends (after YHWH comes Adam). Sigil: seven arcs of a dashed circle (`drawing/
 - **Reading** (`sequence-reading.js` `readSequence(frame, mode)`): the Nuclide at the moment shown and its children
   and theirs, asked of the core by index (`model/halves.js` `cyclesInside`); per entry the number, term and name
   from the Helion's date (`frc.formatDateTerm`, `frc.formatHelionName`), its place and its ζ's place
-  (`frc.formatCyclePlace`: "1 of 11", "4 of 7"), what the name means and the closing name from the shim
+  (`frc.formatCyclePlace`: "1 of 11", "4 of 7"), the meaning from the shim
   (`model/shim-helion-meaning.js` `shownName`, `shownMeaning`, `isClosing`). `running` is the index of the Helion
   of the moment (null outside the catalogue, where the first or last Nuclide's names are listed). The last Nuclide
   of the catalogue is cut short: the one before it is listed (same names). EARTH mode adds when each name runs

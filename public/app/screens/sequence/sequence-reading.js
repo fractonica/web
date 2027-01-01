@@ -31,7 +31,7 @@ export const WORDS = Object.freeze({ names: 'names', now: 'now', starts: 'starts
  * @property {number} number the Helion's number in its Nuclide, as the date says it (`eta`, 1..77)
  * @property {string} term "34η": the stamp's term
  * @property {string} name "Jesse": the core's name
- * @property {string} shown the name the entry is shown by: the core's, or "YHWH" for the one that closes the circle
+ * @property {string} shown the name the entry is shown by: the core's name, including YHWH
  * @property {string} meaning what the shown name means: "gift", "he who is" ('' where the shim has none)
  * @property {boolean} closing the entry the circle closes on (drawn in the one red)
  * @property {string} place "1 of 11": its place in its ζ (the core's text)

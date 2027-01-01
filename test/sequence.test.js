@@ -8,8 +8,7 @@
  * "α#6 β#4 γ#4 δ#2 ε#7 34η 29ι 8λ 8ν"): the 34th Helion of its Nuclide,
  * Jesse (SPEC 15.7), the first of the fourth ζ; and the iOS app's SEQUENCE
  * pictures (ios/docs/screens/sequence-*.png), which print the same rows. The
- * names are the core's; what they mean and the name the circle closes on are
- * the shim's (model/shim-helion-meaning.js), asked here, never copied.
+ * names come from the core. The shim supplies only their meanings.
  */
 process.env.TZ = 'UTC'; // Earth-mode readings use the platform's zone: fix it before any Date is made
 
@@ -18,7 +17,7 @@ import { test } from 'node:test';
 
 import { Unit } from '../public/lib/fractonica.js';
 import { createFrame } from '../public/app/model/frame.js';
-import { CLOSING_MEANING, CLOSING_NAME, helionMeaning } from '../public/app/model/shim-helion-meaning.js';
+import { helionMeaning } from '../public/app/model/shim-helion-meaning.js';
 import { dialIndexAt, spineIndexAt, spineY } from '../public/app/screens/sequence/sequence-ink.js';
 import { describeEntry, entryIndex, nearestPlace, readSequence } from '../public/app/screens/sequence/sequence-reading.js';
 import { A, B, C, cat, frc, makeRandom } from './helpers.js';
@@ -62,7 +61,7 @@ test('the SEQUENCE reads vector A: the 77 Helions of its Nuclide, Adam to YHWH, 
   assert.deepEqual(row(11), ['12η', 'Arphaxad', 'healer', '1 of 11', '2 of 7', true, false]);
   assert.deepEqual(row(28), ['29η', 'Amminadab', 'my kinsman is noble', '7 of 11', '3 of 7', false, false]);
   assert.deepEqual(row(33), ['34η', 'Jesse', 'gift', '1 of 11', '4 of 7', true, false]);
-  // the last closes the circle: shown as YHWH, "he who is", though the core names it Jesus
+  // the last closes the circle: shown as YHWH, "he who is"
   assert.deepEqual(row(76), ['77η', 'YHWH', 'he who is', '11 of 11', '7 of 7', false, true]);
   assert.equal(reading.entries[76].name, frc.formatHelionName(77));
   assert.equal(describeEntry(reading, 33, false), '34η, Jesse, gift, Helion 1 of 11, ζ 4 of 7, now');
@@ -71,7 +70,7 @@ test('the SEQUENCE reads vector A: the 77 Helions of its Nuclide, Adam to YHWH, 
   assert.equal(Object.isFrozen(reading) && Object.isFrozen(reading.entries) && Object.isFrozen(reading.entries[0]), true);
 });
 
-test('every entry is the core\'s: its number, term and name from its date, the meaning and the closing name from the shim', () => {
+test('every entry is the core\'s: its number, term and name from its date, the meaning from the shim', () => {
   const reading = read(A);
   reading.entries.forEach((entry, index) => {
     assert.equal(entry.number, index + 1);
@@ -79,8 +78,8 @@ test('every entry is the core\'s: its number, term and name from its date, the m
     assert.equal(entry.name, frc.formatHelionName(entry.number));
     const closing = index === 76;
     assert.equal(entry.closing, closing);
-    assert.equal(entry.shown, closing ? CLOSING_NAME : entry.name);
-    assert.equal(entry.meaning, closing ? CLOSING_MEANING : helionMeaning(entry.number));
+    assert.equal(entry.shown, entry.name);
+    assert.equal(entry.meaning, helionMeaning(entry.number));
     assert.ok(entry.meaning.length > 0, `${entry.term} has a meaning`);
     // seven ζ of eleven, the first of each opens it
     assert.deepEqual([entry.group, entry.local, entry.siblings, entry.opensGroup], [Math.floor(index / 11), index % 11, 11, index % 11 === 0]);
@@ -163,7 +162,7 @@ test('the ends of the catalogue: the first Nuclide, the last one cut short, and 
     const outside = read(t);
     assert.equal(outside.running, null, `at ${t}`);
     assert.equal(outside.entries.length, 77);
-    assert.deepEqual([outside.entries[0].shown, outside.entries[76].shown], ['Adam', CLOSING_NAME]);
+    assert.deepEqual([outside.entries[0].shown, outside.entries[76].shown], ['Adam', 'YHWH']);
     assert.equal(outside.entries.map((_, index) => describeEntry(outside, index, false)).some((words) => words.endsWith(', now')), false);
   }
 });

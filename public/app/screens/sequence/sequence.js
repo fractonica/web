@@ -2,8 +2,7 @@
  * sequence.js - the SEQUENCE screen: the names of the Helions of a Nuclide (SPEC 15.7), Adam to YHWH, on the
  * rim of the LADDER's wheel, gathered in their seven ζ of eleven (ported from the iOS app's SequenceScreen).
  *
- * The wheel has no ends: past YHWH, the entry that closes the circle (drawn in the one red; the core's last
- * name, Jesus, shown by the name the owner chose: model/shim-helion-meaning.js), it goes on with Adam. The
+ * The wheel has no ends: after YHWH, the closing entry drawn in red, comes Adam. The
  * entry at the wheel's middle is shown large: its name, what the name means, "HELION · n OF 11",
  * "ζ n OF 7 · NOW" when it is the running Helion, its term and the beads of its ζ. At the right edge every
  * entry is a tick on a spine (sequence-ink.js); a window wide enough holds a dial of all the names instead.
